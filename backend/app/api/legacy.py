@@ -40,12 +40,18 @@ def gemini_key() -> str:
     k = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if k:
         return k
-    try:
-        import subprocess
-        return subprocess.run(["/usr/bin/swift", str(FRONTEND_DIR / "keychain-gemini-read.swift")],
-                              capture_output=True, text=True, timeout=6).stdout.strip()
-    except Exception:  # noqa: BLE001
-        return ""
+    import subprocess
+    for cmd in (
+        ["/usr/bin/security", "find-generic-password", "-s", "AgenticOS.GoogleAIStudio", "-a", "workroom", "-w"],
+        ["/usr/bin/swift", str(FRONTEND_DIR / "keychain-gemini-read.swift")],
+    ):
+        try:
+            out = subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout.strip()
+            if out:
+                return out
+        except Exception:  # noqa: BLE001
+            continue
+    return ""
 
 
 async def cli_status(bin_: str, args: list[str], timeout: float = 2.5) -> dict:
