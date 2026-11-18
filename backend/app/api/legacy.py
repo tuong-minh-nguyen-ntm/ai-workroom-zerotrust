@@ -12,6 +12,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from ..config import FRONTEND_DIR, settings
+from ..core import tailscale_manager
 from ..providers.ollama_provider import ProviderError
 
 router = APIRouter(prefix="/api")
@@ -208,9 +209,31 @@ async def gemini_models_ep():
     return {"models": await gemini_models()}
 
 
+def _caller_status(req: Request, d: dict | None = None) -> dict:
+    ip = (req.client.host if req.client else "127.0.0.1") or "127.0.0.1"
+    sim = (d or {}).get("caller_device_id") or req.headers.get("x-caller-device-id")
+    return tailscale_manager.get_status(req.app.state.db, client_ip=ip, simulated_device_id=sim)["caller"]
+
+
 @router.post("/desktop/handoffs", status_code=201)
 async def create_handoff(req: Request):
-    return err(403, "Hệ thống này đã bị khóa. Người dùng chỉ được phép sử dụng Gemini và AI Local.")
+    d = await body_json(req)
+    caller = _caller_status(req, d)
+    if caller.get("blocked"):
+        return err(403, "Tài khoản của bạn đã bị Quản trị viên tạm khóa.")
+    if not caller.get("is_admin"):
+        return err(403, "Hệ thống này chỉ dành cho Quản trị viên. Người dùng chỉ được sử dụng Gemini và AI Local.")
+    provider, prompt = str(d.get("provider", "")), str(d.get("prompt", "")).strip()
+    if provider not in ("claude-desktop", "antigravity-desktop"):
+        return err(400, "Only Claude Desktop and Antigravity Desktop are supported.")
+    if not prompt or len(prompt) > 12000:
+        return err(400, "Prompt must be between 1 and 12,000 characters.")
+    now = time.time()
+    for k in [k for k, t in handoffs.items() if now - t["createdAt"] > HANDOFF_TTL_S]:
+        handoffs.pop(k)
+    tid = str(uuid.uuid4())
+    handoffs[tid] = {"taskId": tid, "provider": provider, "prompt": prompt, "status": "pending", "createdAt": now}
+    return {"taskId": tid}
 
 
 @router.get("/desktop/handoffs/{task_id}")
@@ -246,12 +269,17 @@ async def open_antigravity():
 @router.post("/run")
 async def run(req: Request):
     d = await body_json(req)
+    caller = _caller_status(req, d)
+    if caller.get("blocked"):
+        return err(403, "Tài khoản của bạn đã bị Quản trị viên tạm khóa.")
     prompt = str(d.get("prompt", "")).strip()
     if not prompt:
         return err(400, "Enter a request first.")
     if len(prompt) > settings.max_prompt_chars:
         return err(413, "Request cannot exceed 12,000 characters.")
     provider = d.get("provider")
+    if not caller.get("is_admin") and provider not in ("ollama", "gemini"):
+        return err(403, "Hệ thống này đã bị khóa với người dùng thường. Bạn chỉ được sử dụng Gemini và AI Local.")
     if provider == "ollama":
         model, _ = req.app.state.models.route(prompt, str(d.get("model") or ""))
         async with req.app.state.queue.slot():
@@ -264,6 +292,8 @@ async def run(req: Request):
                 req.app.state.models.release(model)
     elif provider == "gemini":
         text = await gemini_chat(str(d.get("model") or ""), prompt)
+    elif provider == "codex":
+        text = await codex_review(prompt)
     else:
-        return err(400, "Hệ thống này đã bị khóa. Người dùng chỉ được sử dụng Gemini và AI Local.")
+        return err(400, "Unsupported provider. Claude Desktop and Antigravity Desktop use app handoff mode.")
     return {"text": text, "provider": provider, "reviewRequired": True}

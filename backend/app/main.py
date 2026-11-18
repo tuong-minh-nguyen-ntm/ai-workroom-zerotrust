@@ -1,5 +1,6 @@
 import logging
 from contextlib import asynccontextmanager
+from urllib.parse import urlparse
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import HTTPException
@@ -8,6 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from .agents.service import AgentService
 from .api import legacy, v1
 from .config import FRONTEND_DIR, settings
+from .core import tailscale_manager
 from .core.model_manager import ModelManager
 from .core.queue import GenerationQueue
 from .db import DB
@@ -39,11 +41,26 @@ app.include_router(legacy.router)
 app.include_router(v1.router)
 
 
+def _allowed_origin(origin: str) -> bool:
+    try:
+        u = urlparse(origin)
+        host = (u.hostname or "").lower()
+        if not host:
+            return False
+        if host in ("127.0.0.1", "localhost", "::1") or host.endswith(".ts.net"):
+            return True
+        return tailscale_manager.is_tailscale_or_local_ip(host)
+    except Exception:  # noqa: BLE001
+        return False
+
+
 @app.middleware("http")
-async def same_origin_only(request: Request, call_next):
+async def same_origin_and_tailscale_guard(request: Request, call_next):
+    client_ip = (request.client.host if request.client else "127.0.0.1") or "127.0.0.1"
+    if not tailscale_manager.is_tailscale_or_local_ip(client_ip):
+        return JSONResponse({"error": "Access restricted to localhost and Tailscale network"}, status_code=403)
     origin = request.headers.get("origin")
-    allowed = {f"http://{settings.app_host}:{settings.app_port}", f"http://localhost:{settings.app_port}"}
-    if origin and origin not in allowed:
+    if origin and not _allowed_origin(origin):
         return JSONResponse({"error": "Origin not allowed"}, status_code=403)
     resp = await call_next(request)
     resp.headers["x-content-type-options"] = "nosniff"

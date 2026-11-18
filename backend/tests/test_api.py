@@ -227,6 +227,9 @@ def test_tailscale_two_admin_policy(client):
     r_auto = client.post("/api/v1/agents/automation/run", json={"prompt": "test", "caller_device_id": "nuz49r8KVR11CNTRL"})
     assert r_auto.status_code == 403
 
-    # Providers other than Gemini and AI Local (Ollama) are locked
-    assert client.post("/api/run", json={"provider": "codex", "prompt": "hi"}).status_code == 400
-    assert client.post("/api/desktop/handoffs", json={"provider": "claude-desktop", "prompt": "hi"}).status_code == 403
+    # Non-admins are blocked from providers other than Gemini and AI Local (Ollama)
+    assert client.post("/api/run", json={"provider": "codex", "prompt": "hi", "caller_device_id": "nuz49r8KVR11CNTRL"}).status_code == 403
+    assert client.post("/api/desktop/handoffs", json={"provider": "claude-desktop", "prompt": "hi", "caller_device_id": "nuz49r8KVR11CNTRL"}).status_code == 403
+
+    # Admins retain full original access to all providers (e.g., claude-desktop handoff)
+    assert client.post("/api/desktop/handoffs", json={"provider": "claude-desktop", "prompt": "hi", "caller_device_id": "macbook-pro-m4-pro"}).status_code == 201

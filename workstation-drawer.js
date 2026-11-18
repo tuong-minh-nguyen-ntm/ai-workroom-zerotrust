@@ -1,35 +1,45 @@
-/* Workroom Customization & Security Enforcement:
-   1. Clean Main Screen: Only Prompt Composer (#promptComposer) and Agent Interface (.spherepanel + .output-pane).
-   2. Status Indicator: Removed "WORKSPACE · ... OLLAMA 6 MODELS ..."; keeps ONLY green "READY" and orange "WORKING" pushed to top-right corner.
-   3. "New task" button replaced with "＋ New conversation" (starts a fresh conversation & resets Agent output stage).
-   4. Only GEMINI and AI LOCAL are available; Claude, Codex, Antigravity, and Multi-Agent are locked and hidden.
-   5. Slash '/' in prompt bar (#commandInput) allows both selecting existing skills AND adding new skills directly (+ Thêm Skill mới / 📁 Tải từ file).
-   6. Automations are locked and hidden for users without Administrator role.
-   7. Real-time Telemetry Pill (RAM, Temp °C, Used SSD) at LOCAL WORKSPACE + 2 Hamburger channels (Kết nối Tailscale & Quản lý người dùng). */
+/* Role-Based Workroom Controller:
+   - FOR ADMIN (MacBook Pro M4 Pro & iPhone 16 Pro Max -> body.is-admin-user):
+     Restores 100% of original machine settings & UI (all 6 agents: Multi-Agent, Claude, Codex, Gemini, Antigravity, Local Agent;
+     original status line; original "+ New task" button; all panels below; all tabs including Automations),
+     PLUS the real-time Telemetry Pill (RAM · TEMP · SSD) at LOCAL WORKSPACE, the 3-lines Hamburger menu
+     (Kết nối Tailscale & Quản lý người dùng), and '/' prompt bar skill creation.
+   - FOR NON-ADMIN USERS VIA TAILSCALE (body.non-admin-user):
+     1. Main screen only shows Prompt Composer, Agent Interface, AND keeps the Conversation History window below ("RECENT ACTIVITY").
+     2. Locks and hides Automation features.
+     3. Allows adding/using Skills via '/' in the prompt bar.
+     4. Restricts agents strictly to GEMINI and AI LOCAL (locks & hides Multi-Agent, Claude, Codex, Antigravity).
+     5. Replaces the long center status line with ONLY green "READY" and orange "WORKING" pushed to the top-right corner.
+     6. Changes "+ New task" button to "+ New conversation". */
 (() => {
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   let activeCallerId = localStorage.getItem('workroom:callerDeviceId') || 'macbook-pro-m4-pro';
   let currentIsAdmin = true;
 
-  // Remove any old v1 console drawer
   document.getElementById('lai-fab')?.remove();
   document.getElementById('lai-drawer')?.remove();
 
-  // =========================================================================
-  // CSS ENFORCEMENT
-  // =========================================================================
+  // Save original provider & agentView options so switching back to Admin restores 100% original options
+  const agentViewSelect = document.getElementById('agentView');
+  const abProviderSelect = document.getElementById('ab-provider');
+  const origAgentViewHTML = agentViewSelect ? agentViewSelect.innerHTML : '';
+  const origAbProviderHTML = abProviderSelect ? abProviderSelect.innerHTML : '';
+
   const style = document.createElement('style');
   style.textContent = `
-    /* 1. Main screen: ONLY show Agent Interface (.workroom-layout / .spherepanel / .output-pane) and Prompt Bar (#promptComposer) */
-    #agentBridge, #workroomHome, #taskBoard, #taskCount, #wfWrap {
+    /* =====================================================================
+       NON-ADMIN USER RESTRICTIONS (ONLY APPLIED WHEN body.non-admin-user)
+       ===================================================================== */
+    /* 1. Main screen: hide technical bridge & MCP cards, KEEP Agent + Prompt bar + Conversation History (#workroomHome > .section:last-child) */
+    body.non-admin-user #agentBridge,
+    body.non-admin-user #workroomHome > .section:first-child,
+    body.non-admin-user #taskBoard,
+    body.non-admin-user #taskCount,
+    body.non-admin-user #wfWrap {
       display: none !important;
     }
-    /* Hide Skills & Research tabs from top nav since Skills live inside '/' prompt bar */
-    #nav button[data-view="skills"],
-    #nav button[data-view="research"] {
-      display: none !important;
-    }
-    /* Lock & hide Automation features for non-admin users */
+
+    /* 2. Lock & hide Automation and top secondary nav tabs for non-admin users */
     body.non-admin-user #nav,
     body.non-admin-user #nav button[data-view="automations"],
     body.non-admin-user #view-automations,
@@ -39,17 +49,18 @@
       pointer-events: none !important;
     }
 
-    /* 2. Lock & hide all agents except GEMINI and AI LOCAL */
-    #agentChips button[data-pick-agent]:not([data-pick-agent="gemini"]):not([data-pick-agent="local"]) {
+    /* 3. Non-admin users can ONLY use GEMINI and AI LOCAL */
+    body.non-admin-user #agentChips button[data-pick-agent]:not([data-pick-agent="gemini"]):not([data-pick-agent="local"]) {
       display: none !important;
       pointer-events: none !important;
     }
 
-    /* 3. Status indicator: ONLY "READY" (green) or "WORKING" (orange) at top-right corner of Agent panel */
-    #connectionSummary {
+    /* 4. Non-admin status indicator: hide long text, push ONLY green READY / orange WORKING to top-right */
+    body.non-admin-user #connectionSummary,
+    body.non-admin-user .corestatus-prefix {
       display: none !important;
     }
-    .spherepanel .corestatus {
+    body.non-admin-user .spherepanel .corestatus {
       top: 56px !important;
       right: 18px !important;
       left: auto !important;
@@ -58,7 +69,7 @@
       z-index: 6 !important;
       pointer-events: none;
     }
-    #coreState {
+    body.non-admin-user #coreState {
       display: inline-flex;
       align-items: center;
       gap: 7px;
@@ -73,7 +84,7 @@
       box-shadow: 0 0 16px rgba(74, 222, 128, 0.2);
       transition: all .22s ease;
     }
-    #coreState::before {
+    body.non-admin-user #coreState::before {
       content: '';
       width: 7px;
       height: 7px;
@@ -81,19 +92,21 @@
       background: #4ade80;
       box-shadow: 0 0 8px #4ade80;
     }
-    #coreState.is-working {
+    body.non-admin-user #coreState.is-working {
       background: rgba(36, 22, 12, 0.92);
       border-color: rgba(251, 146, 60, 0.55);
       color: #fb923c !important;
       box-shadow: 0 0 18px rgba(251, 146, 60, 0.28);
     }
-    #coreState.is-working::before {
+    body.non-admin-user #coreState.is-working::before {
       background: #fb923c;
       box-shadow: 0 0 10px #fb923c;
       animation: pulse 1s infinite;
     }
 
-    /* 4. Slash '/' Skill Creator & Actions inside #slashPicker */
+    /* =====================================================================
+       SHARED FEATURES (TELEMETRY PILL, SLASH '/' SKILL CREATOR, TAILSCALE UI)
+       ===================================================================== */
     .slash-actions {
       border-top: 1px solid #2e2822;
       margin-top: 4px;
@@ -121,8 +134,6 @@
       border-color: #8cae67 !important;
       color: #fff !important;
     }
-
-    /* 5. Real-time Telemetry Pill at LOCAL WORKSPACE */
     .statuspill.telemetry-pill {
       display:flex; align-items:center; gap:9px; padding:5px 12px; cursor:pointer; user-select:none;
       border:1px solid #3c4a32; background:rgba(20,26,16,.92); border-radius:99px;
@@ -146,7 +157,6 @@
     .telemetry-pop-row { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #26211c; }
     .telemetry-pop-row:last-child { border-bottom:0; }
 
-    /* 6. Tailscale & User Management Views */
     .ts-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px; margin-bottom:14px; }
     .ts-badge { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:99px; font:600 10px var(--mono, monospace); }
     .ts-badge.admin { background:rgba(182,232,120,.16); color:#cbe89e; border:1px solid #4d6139; }
@@ -181,15 +191,19 @@
   };
 
   // =========================================================================
-  // 1. TOP-RIGHT STATUS: ONLY "READY" (GREEN) & "WORKING" (ORANGE)
+  // 1. WRAP "● WORKSPACE · " IN A SPAN SO IT SHOWS FOR ADMIN & HIDES FOR USER
   // =========================================================================
   const coreState = document.getElementById('coreState');
   if (coreState) {
-    // Strip "● WORKSPACE · " sibling text nodes inside parent span
     const parentSpan = coreState.parentElement;
-    if (parentSpan) {
+    if (parentSpan && !parentSpan.querySelector('.corestatus-prefix')) {
       [...parentSpan.childNodes].forEach(node => {
-        if (node !== coreState) node.remove();
+        if (node !== coreState && node.nodeType === Node.TEXT_NODE && node.textContent.trim()) {
+          const wrapSpan = document.createElement('span');
+          wrapSpan.className = 'corestatus-prefix';
+          wrapSpan.textContent = node.textContent;
+          parentSpan.replaceChild(wrapSpan, node);
+        }
       });
     }
     const syncCoreStateBadge = () => {
@@ -211,62 +225,67 @@
   }
 
   // =========================================================================
-  // 2. RESTRICT AGENTS TO ONLY "GEMINI" AND "AI LOCAL"
+  // 2. ROLE-BASED AGENT & BUTTON BEHAVIOR (ADMIN = ORIGINAL, USER = RESTRICTED)
   // =========================================================================
-  const agentViewSelect = document.getElementById('agentView');
-  const abProviderSelect = document.getElementById('ab-provider');
   const agentChips = document.getElementById('agentChips');
+  const newTaskBtn = document.getElementById('newTask');
 
-  function enforceAllowedAgents() {
-    // Clean #ab-provider options to only ollama & gemini
-    if (abProviderSelect) {
-      [...abProviderSelect.options].forEach(opt => {
-        if (!['ollama', 'gemini'].includes(opt.value)) opt.remove();
-      });
-    }
-    // Clean #agentView options to only local & gemini
-    if (agentViewSelect) {
-      [...agentViewSelect.options].forEach(opt => {
-        if (!['local', 'gemini'].includes(opt.value)) opt.remove();
-      });
-      if (!['local', 'gemini'].includes(agentViewSelect.value)) {
-        agentViewSelect.value = 'local';
-        try { localStorage.setItem('agentos:agentView', JSON.stringify('local')); } catch {}
-        agentViewSelect.dispatchEvent(new Event('change', { bubbles: true }));
+  function syncRoleBasedUI() {
+    if (currentIsAdmin) {
+      // Restore 100% original options for Admin (MacBook Pro M4 Pro & iPhone 16 Pro Max)
+      if (abProviderSelect && abProviderSelect.options.length < 6 && origAbProviderHTML) {
+        const cur = abProviderSelect.value;
+        abProviderSelect.innerHTML = origAbProviderHTML;
+        if ([...abProviderSelect.options].some(o => o.value === cur)) abProviderSelect.value = cur;
+      }
+      if (agentViewSelect && agentViewSelect.options.length < 6 && origAgentViewHTML) {
+        const cur = agentViewSelect.value;
+        agentViewSelect.innerHTML = origAgentViewHTML;
+        if ([...agentViewSelect.options].some(o => o.value === cur)) agentViewSelect.value = cur;
+      }
+      if (newTaskBtn) {
+        newTaskBtn.innerHTML = '＋ &nbsp; New task';
+        newTaskBtn.title = 'Create an agent workflow task';
+      }
+    } else {
+      // Non-admin user via Tailscale: only allow Gemini and AI Local
+      if (abProviderSelect) {
+        [...abProviderSelect.options].forEach(opt => {
+          if (!['ollama', 'gemini'].includes(opt.value)) opt.remove();
+        });
+      }
+      if (agentViewSelect) {
+        [...agentViewSelect.options].forEach(opt => {
+          if (!['local', 'gemini'].includes(opt.value)) opt.remove();
+        });
+        if (!['local', 'gemini'].includes(agentViewSelect.value)) {
+          agentViewSelect.value = 'local';
+          agentViewSelect.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      }
+      const localChipSpan = agentChips?.querySelector('button[data-pick-agent="local"] span');
+      if (localChipSpan && localChipSpan.textContent !== 'AI LOCAL') {
+        localChipSpan.textContent = 'AI LOCAL';
+      }
+      const modelWrap = document.getElementById('modelBtn')?.closest('.model');
+      if (modelWrap) modelWrap.hidden = false;
+      if (newTaskBtn) {
+        newTaskBtn.innerHTML = '＋ &nbsp; New conversation';
+        newTaskBtn.title = 'Bắt đầu cuộc hội thoại mới';
       }
     }
-    // Relabel chip "LOCAL AGENT" -> "AI LOCAL"
-    const localChipSpan = agentChips?.querySelector('button[data-pick-agent="local"] span');
-    if (localChipSpan && localChipSpan.textContent !== 'AI LOCAL') {
-      localChipSpan.textContent = 'AI LOCAL';
-    }
-    const coreWord = document.getElementById('coreWord');
-    if (coreWord && coreWord.textContent === 'LOCAL AGENT') {
-      coreWord.textContent = 'AI LOCAL';
-    }
-    // Ensure model selector button is always shown for Gemini & AI Local
-    const modelWrap = document.getElementById('modelBtn')?.closest('.model');
-    if (modelWrap) modelWrap.hidden = false;
   }
 
   if (agentChips) {
-    new MutationObserver(enforceAllowedAgents).observe(agentChips, { childList: true, subtree: true });
+    new MutationObserver(() => { if (!currentIsAdmin) syncRoleBasedUI(); }).observe(agentChips, { childList: true, subtree: true });
   }
-  enforceAllowedAgents();
-  setTimeout(enforceAllowedAgents, 150);
 
-  // =========================================================================
-  // 3. REPLACE "New task" WITH "＋ New conversation"
-  // =========================================================================
-  const newTaskBtn = document.getElementById('newTask');
+  // Intercept #newTask click ONLY when user is NOT an admin (so Admin keeps original "+ New task" modal!)
   if (newTaskBtn) {
-    newTaskBtn.innerHTML = '＋ &nbsp; New conversation';
-    newTaskBtn.setAttribute('aria-label', 'Start a new conversation');
-    newTaskBtn.title = 'Bắt đầu cuộc hội thoại mới';
     newTaskBtn.addEventListener('click', async e => {
+      if (currentIsAdmin) return; // Admin uses original openTaskModal()
       e.stopImmediatePropagation();
       e.preventDefault();
-      // 1. Clear prompt input & attachments
       const cmd = document.getElementById('commandInput');
       if (cmd) {
         cmd.value = '';
@@ -274,7 +293,6 @@
         cmd.dispatchEvent(new Event('input', { bubbles: true }));
       }
       document.querySelectorAll('#attachList .chip .x').forEach(btn => btn.click());
-      // 2. Clear current Agent output pane to start a clean conversation view
       const answerStack = document.getElementById('answerStack');
       const outputPane = document.querySelector('.output-pane');
       const outputEmpty = document.getElementById('outputEmpty');
@@ -283,17 +301,12 @@
       if (outputEmpty) outputEmpty.hidden = false;
       if (outputCount) outputCount.textContent = 'READY';
       if (outputPane) outputPane.hidden = true;
-      // 3. Create a new conversation session in backend SQLite
       try {
-        const r = await fetch('/api/v1/conversations', {
+        await fetch('/api/v1/conversations', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ title: 'New conversation' }),
         });
-        if (r.ok) {
-          const conv = await r.json();
-          localStorage.setItem('workroom:activeConversationId', conv.id);
-        }
       } catch {}
       cmd?.focus();
       showToast('Đã mở cuộc hội thoại mới (New conversation)');
@@ -301,7 +314,7 @@
   }
 
   // =========================================================================
-  // 4. ADD SKILLS VIA "/" IN THE PROMPT BAR (#commandInput / #slashPicker)
+  // 3. ADD SKILLS VIA "/" IN THE PROMPT BAR (#commandInput / #slashPicker)
   // =========================================================================
   const commandInput = document.getElementById('commandInput');
   const slashPicker = document.getElementById('slashPicker');
@@ -309,20 +322,7 @@
   const modalBack = document.getElementById('modalback');
   const modal = document.getElementById('modal');
 
-  function readLocalSkills() {
-    try {
-      return JSON.parse(localStorage.getItem('agentos:skillsLocal')) || [
-        { id: 'summarize', name: 'Summarize and extract actions', prompt: 'Summarize the content below as: 1) key points, 2) action items, 3) open questions. Clearly identify any inferences.' },
-        { id: 'compare', name: 'Compare options', prompt: 'Compare the options by goals, pros and cons, cost, and risks. End with a reasoned recommendation.' },
-        { id: 'research', name: 'Quick research', prompt: 'Research the topic below. Distinguish known facts from assumptions, list questions to verify, and provide a concise conclusion.' },
-      ];
-    } catch {
-      return [];
-    }
-  }
-
   function registerSkillInWorkroom(name, promptText) {
-    // Sync into workroom.js internal closure via synthetic JSON file drop on #skillFileInput
     if (skillFileInput && typeof DataTransfer !== 'undefined') {
       try {
         const dt = new DataTransfer();
@@ -333,12 +333,6 @@
         return;
       } catch {}
     }
-    // Fallback direct localStorage write
-    const list = readLocalSkills();
-    const existing = list.find(s => s.name.toLowerCase() === name.toLowerCase());
-    if (existing) existing.prompt = promptText;
-    else list.push({ id: crypto.randomUUID(), name, prompt: promptText, source: 'local' });
-    localStorage.setItem('agentos:skillsLocal', JSON.stringify(list));
   }
 
   function insertSkillIntoPrompt(promptText) {
@@ -365,7 +359,7 @@
       <p>Skill sau khi lưu có thể gọi nhanh bất cứ lúc nào bằng cách gõ <b>/tên-skill</b> trên thanh prompt.</p>
       <label for="newSkillName">TÊN SKILL (KHÔNG CẦN DẤU /)</label>
       <input id="newSkillName" maxlength="80" placeholder="VD: dịch-thuật, review-code, tóm-tắt..." value="${esc(prefillName)}">
-      <label for="newSkillPrompt">NỘI DUNG CHỈ DẪN / PROMPT CỦA SKILL</label>
+      <label for="newSkillPrompt">NỘI DUNG CHỈ DẦN / PROMPT CỦA SKILL</label>
       <textarea id="newSkillPrompt" maxlength="12000" placeholder="Nhập prompt mẫu sẽ được chèn khi bạn chọn /skill này..."></textarea>
       <div class="modalactions">
         <button type="button" class="btn" id="cancelNewSkill">HỦY</button>
@@ -400,7 +394,6 @@
     const match = before.match(/(?:^|\s)\/([^\s/]*)$/);
     if (!match) return;
     const typed = match[1].trim();
-    // Append the "+ Thêm Skill mới" & "📁 Tải Skill từ file" action footer inside #slashPicker
     if (!slashPicker.querySelector('.slash-actions')) {
       const actions = document.createElement('div');
       actions.className = 'slash-actions';
@@ -438,7 +431,7 @@
   }, true);
 
   // =========================================================================
-  // 5. COMPACT REAL-TIME TELEMETRY AT "LOCAL WORKSPACE" (.statuspill)
+  // 4. COMPACT REAL-TIME TELEMETRY AT "LOCAL WORKSPACE" (.statuspill)
   // =========================================================================
   const pill = document.querySelector('.topright .statuspill');
   const topright = document.querySelector('.topright');
@@ -525,9 +518,8 @@
   setInterval(refreshTelemetry, 2500);
 
   // =========================================================================
-  // 6. 3-LINES HAMBURGER MENU (#overflowMenu):
+  // 5. 3-LINES HAMBURGER MENU (#overflowMenu):
   //    ONLY 2 CHANNELS: "Kết nối Tailscale" & "Quản lý người dùng"
-  //    + LOCK & HIDE AUTOMATIONS FOR NON-ADMINS
   // =========================================================================
   const appRoot = document.querySelector('.app');
   const overflowMenu = document.getElementById('overflowMenu');
@@ -541,11 +533,11 @@
         <div class="secondaryhead">
           <div>
             <h1>Kết nối Tailscale</h1>
-            <p>Quản lý mạng Mesh VPN nội bộ. Quyền Bật / Tắt thủ công Tailscale và tính năng Automation chỉ cấp riêng cho <b>MacBook Pro M4 Pro</b> và <b>iPhone 16 Pro Max</b>.</p>
+            <p>Quản lý mạng Mesh VPN nội bộ. Quyền Bật / Tắt thủ công Tailscale chỉ cấp riêng cho <b>MacBook Pro M4 Pro</b> và <b>iPhone 16 Pro Max</b>.</p>
           </div>
           <div class="head-actions">
             <label style="font:11px var(--mono);color:#a49d95;display:flex;align-items:center;gap:6px">
-              Thiết bị đang thao tác:
+              Xem giao diện dưới quyền của:
               <select id="ts-caller-select" class="ts-input"></select>
             </label>
             <button class="btn" id="ts-refresh-btn">Làm mới trạng thái</button>
@@ -564,15 +556,15 @@
         </div>
         <div class="ts-grid">
           <div class="panel stat"><div class="statlabel">TRẠNG THÁI TAILSCALE</div><div class="statval" id="ts-st-state">--</div><div class="statfoot" id="ts-st-cli">Đang kiểm tra CLI</div></div>
-          <div class="panel stat"><div class="statlabel">ĐỊA CHỈ IP</div><div class="statval" id="ts-st-ip" style="font-size:18px">--</div><div class="statfoot" id="ts-st-lan">LAN IP: --</div></div>
+          <div class="panel stat"><div class="statlabel">ĐỊA CHỈ TRUY CẬP TAILSCALE</div><div class="statval" id="ts-st-ip" style="font-size:16px">--</div><div class="statfoot" id="ts-st-lan">LAN IP: --</div></div>
           <div class="panel stat"><div class="statlabel">THIẾT BỊ TRỰC TUYẾN</div><div class="statval" id="ts-st-online">0</div><div class="statfoot">Trong mạng Tailscale</div></div>
-          <div class="panel stat"><div class="statlabel">QUYỀN THIẾT BỊ HIỆN TẠI</div><div class="statval" id="ts-st-role" style="font-size:18px">--</div><div class="statfoot" id="ts-st-caller">--</div></div>
+          <div class="panel stat"><div class="statlabel">VAI TRÒ HIỆN TẠI</div><div class="statval" id="ts-st-role" style="font-size:18px">--</div><div class="statfoot" id="ts-st-caller">--</div></div>
         </div>
         <div class="panel">
-          <div class="paneltitle"><span>DANH SÁCH KẾT NỐI TRONG MẠNG TAILSCALE</span><small>CHỈ 2 THIẾT BỊ ADMIN ĐƯỢC ĐIỀU KHIỂN</small></div>
+          <div class="paneltitle"><span>DANH SÁCH THIẾT BỊ TRONG MẠNG TAILSCALE</span><small>CHỈ 2 THIẾT BỊ ADMIN ĐƯỢC BẬT/TẮT TAILSCALE</small></div>
           <div style="padding:12px;overflow-x:auto">
             <table class="ts-table" id="ts-conn-table">
-              <thead><tr><th>Thiết bị / Người dùng</th><th>Model</th><th>Địa chỉ IP / Hostname</th><th>Trạng thái</th><th>Vai trò & Quyền Bật/Tắt</th></tr></thead>
+              <thead><tr><th>Thiết bị / Người dùng</th><th>Model / OS</th><th>Tailscale IP / DNS</th><th>Trạng thái</th><th>Vai trò & Giao diện</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -589,7 +581,7 @@
         <div class="secondaryhead">
           <div>
             <h1>Quản lý người dùng</h1>
-            <p>Quản lý danh sách người dùng và phân quyền truy cập Tailscale. Chỉ <b>MacBook Pro M4 Pro</b> và <b>iPhone 16 Pro Max</b> giữ quyền Quản trị viên (Admin).</p>
+            <p>Quản lý người dùng truy cập qua Tailscale. Máy <b>MacBook Pro M4 Pro</b> và <b>iPhone 16 Pro Max</b> giữ toàn quyền gốc; người dùng thường sẽ dùng giao diện giới hạn (chỉ Gemini + AI Local + Lịch sử hội thoại).</p>
           </div>
           <div class="head-actions">
             <button class="btn" id="usr-go-tailscale">→ Sang trang Kết nối Tailscale</button>
@@ -605,14 +597,14 @@
             <button type="button" class="ts-btn" id="usr-add-btn">＋ Lưu người dùng</button>
           </div>
           <small style="display:block;margin-top:8px;color:#a49d95;font:11px var(--sans)">
-            🔒 <b>Chính sách bảo mật:</b> Quyền Quản trị viên (được phép bật/tắt thủ công Tailscale và dùng Automation) được khóa cứng cho <b>MacBook Pro M4 Pro</b> và <b>iPhone 16 Pro Max (n2dVtrEv6s11CNTRL / 16prm)</b>.
+            🔒 <b>Chính sách phân quyền:</b> <b>MacBook Pro M4 Pro</b> và <b>iPhone 16 Pro Max</b> có toàn quyền Quản trị viên (đầy đủ cài đặt gốc + bật/tắt Tailscale). Các người dùng khác qua Tailscale chỉ thấy giao diện Agent, thanh Prompt (/ skills), Lịch sử hội thoại và chỉ dùng được Gemini & AI Local.
           </small>
         </div>
         <div class="panel">
           <div class="paneltitle"><span>DANH SÁCH NGƯỜI DÙNG & PHÂN QUYỀN</span><small id="usr-count-label">0 NGƯỜI DÙNG</small></div>
           <div style="padding:12px;overflow-x:auto">
             <table class="ts-table" id="usr-table">
-              <thead><tr><th>Người dùng</th><th>Device ID</th><th>Thiết bị</th><th>Quyền hạn</th><th>Quyền Bật/Tắt & Automation</th><th>Trạng thái truy cập</th><th>Thao tác (Admin)</th></tr></thead>
+              <thead><tr><th>Người dùng</th><th>Device ID</th><th>Thiết bị</th><th>Quyền hạn</th><th>Giao diện & Quyền hạn</th><th>Trạng thái</th><th>Thao tác (Admin)</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -661,6 +653,7 @@
     currentIsAdmin = !!isAdmin;
     document.body.classList.toggle('non-admin-user', !currentIsAdmin);
     document.body.classList.toggle('is-admin-user', currentIsAdmin);
+    syncRoleBasedUI();
     if (!currentIsAdmin && document.getElementById('view-automations')?.classList.contains('active')) {
       switchCustomView('home');
     }
@@ -675,26 +668,26 @@
       const callerSel = document.getElementById('ts-caller-select');
       if (callerSel) {
         callerSel.innerHTML = (d.devices || []).map(dev =>
-          `<option value="${esc(dev.id)}" ${dev.id === activeCallerId ? 'selected' : ''}>${esc(dev.display_name)} (${dev.is_admin ? 'ADMIN' : 'USER'})</option>`
+          `<option value="${esc(dev.id)}" ${dev.id === activeCallerId ? 'selected' : ''}>${esc(dev.display_name)} (${dev.is_admin ? 'ADMIN · Toàn quyền gốc' : 'USER · Giao diện giới hạn'})</option>`
         ).join('');
       }
 
       const isAdmin = !!d.caller?.is_admin;
       applyAdminRoleUI(isAdmin);
-      const isRunning = !!d.running || !!d.manual_state;
+      const isRunning = !!d.running;
 
       const stState = document.getElementById('ts-st-state');
-      if (stState) stState.textContent = d.running ? 'CONNECTED' : (d.manual_state ? 'MANUAL ON' : 'STOPPED');
+      if (stState) stState.textContent = d.running ? 'CONNECTED' : 'STOPPED';
       const stCli = document.getElementById('ts-st-cli');
-      if (stCli) stCli.textContent = d.cli_available ? `Backend: ${d.backend_state}` : 'Chưa cài Tailscale CLI (Lưu trạng thái điều khiển)';
+      if (stCli) stCli.textContent = d.cli_available ? `Backend: ${d.backend_state}` : 'Chưa cài Tailscale CLI';
       const stIp = document.getElementById('ts-st-ip');
-      if (stIp) stIp.textContent = d.tailscale_ip || d.lan_ip || '127.0.0.1';
+      if (stIp) stIp.textContent = d.workroom_tailscale_url || d.tailscale_ip || d.lan_ip || '127.0.0.1';
       const stLan = document.getElementById('ts-st-lan');
-      if (stLan) stLan.textContent = `LAN IP: ${d.lan_ip}`;
+      if (stLan) stLan.textContent = `Tailscale IP: ${d.tailscale_ip || '--'} · LAN: ${d.lan_ip}`;
       const stOnline = document.getElementById('ts-st-online');
       if (stOnline) stOnline.textContent = `${d.online_count} / ${(d.devices || []).length}`;
       const stRole = document.getElementById('ts-st-role');
-      if (stRole) stRole.textContent = isAdmin ? 'QUẢN TRỊ VIÊN' : 'THÀNH VIÊN';
+      if (stRole) stRole.textContent = isAdmin ? 'QUẢN TRỊ VIÊN' : 'NGƯỜI DÙNG';
       const stCaller = document.getElementById('ts-st-caller');
       if (stCaller) stCaller.textContent = d.caller?.display_name || '--';
 
@@ -707,9 +700,9 @@
         btnOff.disabled = !isAdmin;
         if (addBtn) addBtn.disabled = !isAdmin;
         if (isAdmin) {
-          desc.innerHTML = `Thiết bị <b>${esc(d.caller.display_name)}</b> có quyền <b>Quản trị viên</b>. Bạn được phép Bật hoặc Tắt thủ công Tailscale và sử dụng Automation. (Trạng thái hiện tại: <b>${isRunning ? 'ĐANG BẬT' : 'ĐANG TẮT'}</b>)`;
+          desc.innerHTML = `Thiết bị <b>${esc(d.caller.display_name)}</b> là <b>Quản trị viên</b> (giữ 100% cài đặt gốc của máy chủ). Bạn có quyền Bật / Tắt thủ công Tailscale. Địa chỉ chia sẻ cho người dùng trong mạng Tailscale: <b>${esc(d.workroom_tailscale_url || 'http://100.85.233.91:4173')}</b>`;
         } else {
-          desc.innerHTML = `<span style="color:#f2ada8">🔒 Thiết bị <b>${esc(d.caller.display_name)}</b> không có vai trò Quản trị viên — Đã khóa nút Bật/Tắt Tailscale và ẩn tính năng Automation. Chỉ <b>MacBook Pro M4 Pro</b> và <b>iPhone 16 Pro Max</b> có quyền Quản trị viên.</span>`;
+          desc.innerHTML = `<span style="color:#f2ada8">🔒 Đang xem dưới góc nhìn người dùng thường (<b>${esc(d.caller.display_name)}</b>): Đã khóa Bật/Tắt Tailscale, ẩn Automation, chỉ mở Gemini & AI Local + Lịch sử hội thoại. (Chọn lại <b>MacBook Pro M4 Pro</b> ở góc phải trên để về quyền Quản trị viên gốc).</span>`;
         }
       }
 
@@ -723,12 +716,12 @@
       if (connTb) {
         connTb.innerHTML = (d.devices || []).map(dev => `
           <tr>
-            <td><b>${esc(dev.display_name)}</b> ${dev.is_self ? '<span class="ts-badge admin">Máy chủ này</span>' : ''}</td>
-            <td>${esc(dev.device_model)}</td>
-            <td style="font-family:var(--mono,monospace);font-size:11px">${esc((dev.ips || []).join(', ') || dev.hostname)}</td>
+            <td><b>${esc(dev.display_name)}</b> ${dev.is_self ? '<span class="ts-badge admin">Máy của bạn</span>' : ''}</td>
+            <td>${esc(dev.device_model)} · ${esc(dev.os)}</td>
+            <td style="font-family:var(--mono,monospace);font-size:11px">${esc((dev.ips || []).join(', '))}${dev.dns_name ? '<br><small style="color:#a49d95">' + esc(dev.dns_name) + '</small>' : ''}</td>
             <td><span class="ts-badge ${dev.online ? 'online' : 'offline'}">${dev.online ? '● ONLINE' : '○ OFFLINE'}</span></td>
             <td>
-              <span class="ts-badge ${dev.is_admin ? 'admin' : 'member'}">${dev.is_admin ? '★ QUẢN TRỊ VIÊN (Được Bật/Tắt)' : 'THÀNH VIÊN (Đã khóa Bật/Tắt & Automation)'}</span>
+              <span class="ts-badge ${dev.is_admin ? 'admin' : 'member'}">${dev.is_admin ? '★ QUẢN TRỊ VIÊN (Toàn quyền gốc + Bật/Tắt Tailscale)' : 'NGƯỜI DÙNG (Chỉ Gemini + AI Local + Lịch sử)'}</span>
             </td>
           </tr>
         `).join('');
@@ -743,8 +736,8 @@
             <td><b>${esc(dev.display_name)}</b></td>
             <td style="font-family:var(--mono,monospace);font-size:11px">${esc(dev.id)}</td>
             <td>${esc(dev.device_model)}</td>
-            <td><span class="ts-badge ${dev.is_admin ? 'admin' : 'member'}">${dev.is_admin ? '★ QUẢN TRỊ VIÊN' : 'THÀNH VIÊN'}</span></td>
-            <td>${dev.can_toggle_tailscale ? '<span style="color:#cbe89e;font-weight:600">✔ Toàn quyền (Tailscale & Automation)</span>' : '<span style="color:#a49d95">✖ Đã khóa & ẩn</span>'}</td>
+            <td><span class="ts-badge ${dev.is_admin ? 'admin' : 'member'}">${dev.is_admin ? '★ QUẢN TRỊ VIÊN' : 'NGƯỜI DÙNG'}</span></td>
+            <td>${dev.is_admin ? '<span style="color:#cbe89e;font-weight:600">✔ Đầy đủ cài đặt gốc + Bật/Tắt Tailscale</span>' : '<span style="color:#a49d95">Giới hạn: Gemini & AI Local + Lịch sử (Ẩn Automation)</span>'}</td>
             <td><span class="ts-badge ${dev.blocked ? 'offline' : 'online'}">${dev.blocked ? 'ĐÃ KHÓA' : 'HOẠT ĐỘNG'}</span></td>
             <td>
               ${dev.is_admin
@@ -841,5 +834,10 @@
     refreshTailscaleUI();
   });
 
+  // Reset activeCallerId to host admin by default on load if running on localhost
+  if (['127.0.0.1', 'localhost'].includes(location.hostname)) {
+    activeCallerId = 'macbook-pro-m4-pro';
+    localStorage.setItem('workroom:callerDeviceId', activeCallerId);
+  }
   refreshTailscaleUI();
 })();
