@@ -7,7 +7,7 @@ from ..providers.ollama_provider import ProviderError
 
 
 class GenerationQueue:
-    """Strictly processes 1 question at a time (`concurrent=1`); all other questions wait in FIFO queue."""
+    """Strictly processes 1 question at a time (`concurrent=1`); all other questions wait in a FIFO queue."""
 
     def __init__(self, concurrent: int = 1, queued: int = 30):
         self._sem = asyncio.Semaphore(concurrent)
@@ -19,7 +19,7 @@ class GenerationQueue:
     @asynccontextmanager
     async def slot(self, prompt: str = "", provider: str = "ollama", model: str = "", user: str = ""):
         if self.inflight >= self._limit:
-            raise ProviderError("Hàng chờ đã đạt giới hạn tối đa, vui lòng đợi câu trước hoàn tất.", 429, "QUEUE_FULL")
+            raise ProviderError("Generation queue is full, please wait for pending questions to finish.", 429, "QUEUE_FULL")
         qid = uuid.uuid4().hex[:8]
         self.inflight += 1
         self._items[qid] = {
@@ -36,7 +36,7 @@ class GenerationQueue:
             async with self._sem:
                 item = self._items.get(qid)
                 if item and item.get("cancelled"):
-                    raise ProviderError("Câu hỏi đã được huỷ khỏi hàng chờ.", 499, "QUEUE_CANCELLED")
+                    raise ProviderError("Question was cancelled from the waiting queue.", 499, "QUEUE_CANCELLED")
                 self.active += 1
                 if item:
                     item["status"] = "processing"

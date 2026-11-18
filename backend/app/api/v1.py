@@ -86,7 +86,7 @@ async def select_model(request: Request, body: ModelAction):
     if body.model != "auto":
         names = {m["name"] for m in await st.ollama.list_models()}
         if body.model not in names:
-            raise HTTPException(404, f"Model '{body.model}' chưa được cài. Không tự động tải.")
+            raise HTTPException(404, f"Model '{body.model}' is not installed. Auto-download is disabled.")
     s = app_settings.save(st.db, {"default_model": body.model})
     st.db.audit("user", "model.select", body.model)
     return {"default_model": s.default_model}
@@ -135,7 +135,7 @@ async def patch_roles(request: Request, patch: dict):
     new_roles = {**s.roles.model_dump(), **patch}
     for role, tag in new_roles.items():
         if tag not in names:
-            raise HTTPException(400, f"Model '{tag}' cho role '{role}' không tồn tại trong Ollama.")
+            raise HTTPException(400, f"Model '{tag}' for role '{role}' does not exist in Ollama.")
     saved = app_settings.save(st.db, {"roles": new_roles})
     st.db.audit("user", "models.roles.update", "", json.dumps(new_roles))
     return saved.roles.model_dump()
@@ -240,7 +240,7 @@ async def chat(request: Request, body: ChatRequest):
         else:
             rag_sys_msg = {
                 "role": "system",
-                "content": "Người dùng bật chế độ hỏi tài liệu RAG nhưng KHÔNG tìm thấy đoạn tài liệu nào khớp trong kho. Hãy thông báo rõ không tìm thấy bằng chứng trong kho tài liệu local trước khi trả lời chung.",
+                "content": "The user enabled RAG document search, but no matching excerpts were found in the local repository. State clearly that no evidence was found in the local documents before giving a general answer.",
             }
 
     st.db.add_message(cid, "user", body.message)
@@ -430,7 +430,7 @@ async def run_agent(request: Request, agent_name: str, payload: dict):
             request.app.state.db, client_ip=_caller_ip(request), simulated_device_id=payload.get("caller_device_id")
         )
         if not ts_st["caller"]["is_admin"]:
-            raise HTTPException(403, "Tính năng Automation bị khóa đối với người dùng không có vai trò Quản trị viên.")
+            raise HTTPException(403, "Automation features are locked for users without an Administrator role.")
     try:
         return await request.app.state.agents.create_and_run(agent_name, payload)
     except AgentError as e:
@@ -475,7 +475,7 @@ async def sys_memory(request: Request):
         "state": memory_manager.state(s.memory_profile),
         "profile": s.memory_profile,
         "resident_models": await request.app.state.ollama.loaded(),
-        "note": "Unified Memory 48GB chia sẻ giữa CPU/GPU/macOS. size_vram từ Ollama phản ánh bộ nhớ model đã cấp phát.",
+        "note": "48GB Unified Memory is shared across CPU, GPU, and macOS. size_vram from Ollama reflects allocated model memory.",
     }
 
 
@@ -572,7 +572,7 @@ async def get_queue(request: Request):
 @router.delete("/queue/{item_id}")
 async def cancel_queued_item(request: Request, item_id: str):
     if not request.app.state.queue.cancel_waiting(item_id):
-        raise HTTPException(404, "Câu hỏi không còn ở trạng thái chờ hoặc đã bắt đầu xử lý.")
+        raise HTTPException(404, "Question is no longer waiting in the queue or has already started processing.")
     return {"cancelled": True, "id": item_id}
 
 

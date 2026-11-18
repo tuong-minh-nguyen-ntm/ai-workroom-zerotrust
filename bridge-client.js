@@ -301,7 +301,7 @@
     } else {
       const toastEl = document.getElementById('toast');
       if (toastEl) {
-        toastEl.textContent = `Đã đưa câu hỏi vào hàng chờ (Vị trí chờ #${inFlightCount - 1})`;
+        toastEl.textContent = `Question added to waiting queue (Queue position #${inFlightCount - 1})`;
         toastEl.classList.add('show');
         setTimeout(() => toastEl.classList.remove('show'), 2200);
       }

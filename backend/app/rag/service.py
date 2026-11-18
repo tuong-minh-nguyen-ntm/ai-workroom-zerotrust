@@ -261,7 +261,7 @@ def citations(hits: list[dict]) -> list[dict]:
 def build_context(hits: list[dict]) -> str:
     parts = []
     for i, h in enumerate(hits):
-        loc = f"{h['filename']}" + (f", trang {h['page']}" if h["page"] else "") + (f", mục {h['heading']}" if h["heading"] else "")
+        loc = f"{h['filename']}" + (f", page {h['page']}" if h["page"] else "") + (f", section {h['heading']}" if h["heading"] else "")
         parts.append(f"[{i + 1}] ({loc})\n{h['text']}")
-    return ("Chỉ dùng các đoạn tài liệu sau để trả lời. Trích dẫn bằng [số]. Nếu tài liệu không chứa câu trả lời, "
-            "hãy nói rõ không tìm thấy bằng chứng trong kho tài liệu.\n\n" + "\n\n".join(parts))
+    return ("Use only the following document excerpts to answer. Cite sources as [number]. If the documents do not contain "
+            "the answer, state clearly that no evidence was found in the local document repository.\n\n" + "\n\n".join(parts))

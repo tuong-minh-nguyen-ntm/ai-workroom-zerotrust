@@ -124,7 +124,7 @@
   }
   function drawHistory() {
     const items = read('workHistory',[]);
-    historyRows.innerHTML = items.length ? items.slice(0,20).map((x, idx) => `<div class="route" data-hist-idx="${idx}"><div class="route-icon">${x.pendingHandoff?'…':x.handoff?'↗':x.ok?'✓':'!'}</div><div class="route-copy"><b>${esc(x.provider)} · ${esc(x.prompt.slice(0,100))}</b><small>${new Date(x.time).toLocaleString()} · ${x.pendingHandoff?'Waiting for a response from the desktop app':x.completed?'Received a response from the desktop app':x.handoff?'Handed off to the desktop app':x.ok?'Completed':'Error'} · ${esc(x.preview || '')}</small></div><button type="button" class="route-del" data-del-hist="${idx}" title="Xoá đoạn chat này" aria-label="Xoá đoạn chat này">×</button></div>`).join('') : '<div style="padding:14px;color:#827b73">No requests have been run from Workroom yet.</div>';
+    historyRows.innerHTML = items.length ? items.slice(0,20).map((x, idx) => `<div class="route" data-hist-idx="${idx}"><div class="route-icon">${x.pendingHandoff?'…':x.handoff?'↗':x.ok?'✓':'!'}</div><div class="route-copy"><b>${esc(x.provider)} · ${esc(x.prompt.slice(0,100))}</b><small>${new Date(x.time).toLocaleString()} · ${x.pendingHandoff?'Waiting for a response from the desktop app':x.completed?'Received a response from the desktop app':x.handoff?'Handed off to the desktop app':x.ok?'Completed':'Error'} · ${esc(x.preview || '')}</small></div><button type="button" class="route-del" data-del-hist="${idx}" title="Delete this chat entry" aria-label="Delete this chat entry">×</button></div>`).join('') : '<div style="padding:14px;color:#827b73">No requests have been run from Workroom yet.</div>';
   }
   drawHistory();
   historyRows.addEventListener('click', e => {

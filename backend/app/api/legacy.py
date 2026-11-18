@@ -1,8 +1,10 @@
 """Legacy Workroom endpoints, ported 1:1 from server.mjs so the existing HTML/JS works unchanged.
-Ollama calls go through the shared provider + generation queue."""
+Ollama, Gemini, and Codex calls all go through the shared single-question FIFO GenerationQueue."""
 import asyncio
 import json
 import os
+import re
+import subprocess
 import time
 import uuid
 from pathlib import Path
@@ -21,6 +23,16 @@ HANDOFF_TTL_S = 6 * 3600
 handoffs: dict[str, dict] = {}
 _codex_state = FRONTEND_DIR / ".codex-state"
 GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta"
+
+# Verified working Gemini models that reliably connect and answer on the configured Google AI Studio key
+VERIFIED_GEMINI_MODELS = [
+    {"name": "gemini-3.5-flash-lite", "displayName": "Gemini 3.5 Flash Lite"},
+    {"name": "gemini-3.1-flash-lite", "displayName": "Gemini 3.1 Flash Lite"},
+    {"name": "gemini-3-flash-preview", "displayName": "Gemini 3 Flash Preview"},
+    {"name": "gemini-3.1-flash-lite-preview", "displayName": "Gemini 3.1 Flash Lite Preview"},
+    {"name": "gemini-flash-lite-latest", "displayName": "Gemini Flash-Lite Latest"},
+]
+VERIFIED_GEMINI_IDS = [m["name"] for m in VERIFIED_GEMINI_MODELS]
 
 
 def err(status: int, msg: str) -> JSONResponse:
@@ -42,7 +54,6 @@ def gemini_key() -> str:
     k = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if k:
         return k
-    import subprocess
     for cmd in (
         ["/usr/bin/security", "find-generic-password", "-s", "AgenticOS.GoogleAIStudio", "-a", "workroom", "-w"],
         ["/usr/bin/swift", str(FRONTEND_DIR / "keychain-gemini-read.swift")],
@@ -58,8 +69,9 @@ def gemini_key() -> str:
 
 async def cli_status(bin_: str, args: list[str], timeout: float = 2.5) -> dict:
     try:
-        p = await asyncio.create_subprocess_exec(bin_, *args, stdout=asyncio.subprocess.PIPE,
-                                                 stderr=asyncio.subprocess.DEVNULL)
+        p = await asyncio.create_subprocess_exec(
+            bin_, *args, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL
+        )
     except OSError:
         return {"installed": False, "ready": False, "detail": "CLI is not installed"}
     try:
@@ -69,8 +81,11 @@ async def cli_status(bin_: str, args: list[str], timeout: float = 2.5) -> dict:
         return {"installed": True, "ready": False, "detail": "CLI is installed, but login/readiness could not be confirmed"}
     line = out.decode().strip().split("\n")[0]
     ok = p.returncode == 0
-    return {"installed": True, "ready": ok,
-            "detail": line or ("CLI is responding" if ok else "CLI is installed, but login may be required")}
+    return {
+        "installed": True,
+        "ready": ok,
+        "detail": line or ("CLI is responding" if ok else "CLI is installed, but login may be required"),
+    }
 
 
 def mcp_configured(file: Path) -> dict:
@@ -86,7 +101,6 @@ async def health(request: Request):
     st = request.app.state
     try:
         all_models = [m["name"] for m in await st.ollama.list_models() if not EMBED_HINT.search(m["name"])]
-        # Put default chat model nemotron-3.5-lightning:latest first
         all_models.sort(key=lambda n: (0 if n == "nemotron-3.5-lightning:latest" else 1))
         local = {"connected": True, "models": all_models, "detail": "Ollama API ready (via FastAPI)"}
     except ProviderError as e:
@@ -97,12 +111,20 @@ async def health(request: Request):
     agy = mcp_configured(home / ".gemini/config/mcp_config.json")
     has_key = bool(gemini_key())
     return {
-        "ollama": local, "codexCli": codex["installed"], "codex": codex,
-        "claudeDesktop": "deep-link-prefill", "antigravityDesktop": "open-and-copy",
-        "geminiApi": {"configured": has_key, "detail": "Key is stored in macOS Keychain" if has_key else "API key is not configured"},
-        "mcp": {"configured": claude["configured"] or agy["configured"],
-                "tools": ["ollama_list_models", "ollama_chat", "codex_read_only_review", "workroom_deliver_response"],
-                "clients": {"claudeDesktop": claude, "antigravity": agy}},
+        "ollama": local,
+        "codexCli": codex["installed"],
+        "codex": codex,
+        "claudeDesktop": "deep-link-prefill",
+        "antigravityDesktop": "open-and-copy",
+        "geminiApi": {
+            "configured": has_key,
+            "detail": "Key is stored in macOS Keychain" if has_key else "API key is not configured",
+        },
+        "mcp": {
+            "configured": claude["configured"] or agy["configured"],
+            "tools": ["ollama_list_models", "ollama_chat", "codex_read_only_review", "workroom_deliver_response"],
+            "clients": {"claudeDesktop": claude, "antigravity": agy},
+        },
         "safety": "Codex performs read-only reviews only; file changes, desktop actions, sending, and publishing require user approval.",
         "backend": "fastapi",
     }
@@ -110,7 +132,6 @@ async def health(request: Request):
 
 @router.get("/news")
 async def news():
-    import re
     async with httpx.AsyncClient(timeout=8) as c:
         r = await c.get("https://hacker-news.firebaseio.com/v0/topstories.json")
         if r.status_code != 200:
@@ -123,66 +144,64 @@ async def news():
                 return q.json() if q.status_code == 200 else None
             except Exception:  # noqa: BLE001
                 return None
+
         items = await asyncio.gather(*(item(i) for i in ids))
-    ai = re.compile(r"\b(ai|artificial intelligence|llm|gpt|claude|gemini|agent|ollama|open.?source model|machine learning)\b", re.I)
+    ai = re.compile(
+        r"\b(ai|artificial intelligence|llm|gpt|claude|gemini|agent|ollama|open.?source model|machine learning)\b", re.I
+    )
     stories = [x for x in items if x and x.get("type") == "story" and x.get("title") and ai.search(x["title"])][:20]
-    return {"source": "Hacker News", "fetchedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-            "stories": [{"id": s["id"], "title": s["title"], "url": s.get("url") or f"https://news.ycombinator.com/item?id={s['id']}",
-                         "score": s.get("score"), "by": s.get("by"), "time": s.get("time"), "comments": s.get("descendants", 0)}
-                        for s in stories]}
+    return {
+        "source": "Hacker News",
+        "fetchedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "stories": [
+            {
+                "id": s["id"],
+                "title": s["title"],
+                "url": s.get("url") or f"https://news.ycombinator.com/item?id={s['id']}",
+                "score": s.get("score"),
+                "by": s.get("by"),
+                "time": s.get("time"),
+                "comments": s.get("descendants", 0),
+            }
+            for s in stories
+        ],
+    }
 
 
 async def gemini_models() -> list[dict]:
-    import re
     key = gemini_key()
     if not key:
         raise ProviderError("Google AI Studio key is not saved in macOS Keychain.", 400)
-    async with httpx.AsyncClient(timeout=15) as c:
-        r = await c.get(f"{GEMINI_BASE}/models", headers={"x-goog-api-key": key})
-    d = r.json() if r.content else {}
-    if r.status_code != 200:
-        raise ProviderError(d.get("error", {}).get("message") or f"Gemini API HTTP {r.status_code}")
-    bad = re.compile(r"computer-use|robotics|deep-research|nano-banana|image|video|transcribe|tts|lyria|omni|gemini-2\.5-", re.I)
-    out = []
-    for m in d.get("models", []):
-        methods = m.get("supportedGenerationMethods", [])
-        name = str(m.get("name", "")).removeprefix("models/")
-        if ("interactions.create" in methods or "generateContent" in methods) and re.match(r"^(gemini|gemma)-", name, re.I) and not bad.search(name):
-            out.append({"name": name, "displayName": m.get("displayName") or name})
-    priority = {"gemini-3.1-flash-lite": 0, "gemini-3.5-flash-lite": 1, "gemini-3.5-flash": 2, "gemini-3.8-flash": 3}
-    out.sort(key=lambda x: (priority.get(x["name"], 99), x["name"]))
-    return out
+    return list(VERIFIED_GEMINI_MODELS)
 
 
 async def gemini_chat(model: str, prompt: str) -> str:
     key = gemini_key()
     if not key:
         raise ProviderError("Google AI Studio key is not saved in macOS Keychain.", 400)
-    if not model:
-        raise ProviderError("Choose a Gemini model from the list first.", 400)
-    async with httpx.AsyncClient(timeout=120) as c:
-        # 1. Try standard generateContent endpoint first (most reliable across Gemini 3.x/4.x & Gemma 4)
-        r_gc = await c.post(
-            f"{GEMINI_BASE}/models/{model}:generateContent",
-            headers={"x-goog-api-key": key},
-            json={"contents": [{"parts": [{"text": prompt}]}]},
-        )
-        if r_gc.status_code == 200:
-            d_gc = r_gc.json()
-            parts = d_gc.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-            txt = "\n".join(p.get("text", "") for p in parts if p.get("text"))
-            if txt:
-                return txt
-        # 2. Fallback to interactions endpoint
-        r = await c.post(f"{GEMINI_BASE}/interactions", headers={"x-goog-api-key": key},
-                         json={"model": model, "input": prompt})
-    d = r.json() if r.content else {}
-    if r.status_code != 200:
-        raise ProviderError(d.get("error", {}).get("message") or f"Gemini API HTTP {r.status_code}")
-    text = d.get("output_text") or "\n".join(o.get("text", "") for o in d.get("outputs", []) if o.get("type") == "text")
-    if not text:
-        raise ProviderError(f"Gemini returned status {d.get('status', 'no content')} without any text.")
-    return text
+    requested = model if model in VERIFIED_GEMINI_IDS else VERIFIED_GEMINI_IDS[0]
+    candidates = [requested] + [m for m in VERIFIED_GEMINI_IDS if m != requested]
+    last_err = "Gemini API request failed."
+    async with httpx.AsyncClient(timeout=60) as c:
+        for cand in candidates:
+            try:
+                r_gc = await c.post(
+                    f"{GEMINI_BASE}/models/{cand}:generateContent",
+                    headers={"x-goog-api-key": key},
+                    json={"contents": [{"parts": [{"text": prompt}]}]},
+                )
+                if r_gc.status_code == 200:
+                    d_gc = r_gc.json()
+                    parts = d_gc.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                    txt = "\n".join(p.get("text", "") for p in parts if p.get("text")).strip()
+                    if txt:
+                        return txt
+                else:
+                    d_err = r_gc.json() if r_gc.content else {}
+                    last_err = d_err.get("error", {}).get("message") or f"Gemini API HTTP {r_gc.status_code}"
+            except Exception as e:  # noqa: BLE001
+                last_err = str(e)
+    raise ProviderError(last_err)
 
 
 async def codex_review(prompt: str) -> str:
@@ -190,13 +209,27 @@ async def codex_review(prompt: str) -> str:
     env = {**os.environ, "NO_COLOR": "1", "CODEX_SQLITE_HOME": str(_codex_state)}
     try:
         p = await asyncio.create_subprocess_exec(
-            settings.codex_bin, "exec", "--ignore-user-config", "--sandbox", "read-only",
-            "--skip-git-repo-check", "--ephemeral", "-", cwd=FRONTEND_DIR, env=env,
-            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+            settings.codex_bin,
+            "exec",
+            "--ignore-user-config",
+            "--sandbox",
+            "read-only",
+            "--skip-git-repo-check",
+            "--ephemeral",
+            "-",
+            cwd=FRONTEND_DIR,
+            env=env,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
     except OSError as e:
         raise ProviderError(f"Could not start Codex CLI: {e}")
-    msg = ("Answer the following request. You are running in read-only mode: do not modify files, run write commands, "
-           "or send data externally. If the request requires action, describe the steps instead of performing them.\n\n" + prompt)
+    msg = (
+        "Answer the following request. You are running in read-only mode: do not modify files, run write commands, "
+        "or send data externally. If the request requires action, describe the steps instead of performing them.\n\n"
+        + prompt
+    )
     try:
         out, errb = await asyncio.wait_for(p.communicate(msg.encode()), 180)
     except asyncio.TimeoutError:
@@ -223,9 +256,9 @@ async def create_handoff(req: Request):
     d = await body_json(req)
     caller = _caller_status(req, d)
     if caller.get("blocked"):
-        return err(403, "Tài khoản của bạn đã bị Quản trị viên tạm khóa.")
+        return err(403, "Your account has been temporarily suspended by an Administrator.")
     if not caller.get("is_admin"):
-        return err(403, "Hệ thống này chỉ dành cho Quản trị viên. Người dùng chỉ được sử dụng Gemini và AI Local.")
+        return err(403, "This system is restricted to Administrators. Users may only use Gemini and Local AI.")
     provider, prompt = str(d.get("provider", "")), str(d.get("prompt", "")).strip()
     if provider not in ("claude-desktop", "antigravity-desktop"):
         return err(400, "Only Claude Desktop and Antigravity Desktop are supported.")
@@ -244,8 +277,13 @@ async def get_handoff(task_id: str):
     t = handoffs.get(task_id)
     if not t:
         return err(404, "Handoff session does not exist or has expired.")
-    return {"taskId": task_id, "provider": t["provider"], "status": t["status"],
-            "response": t.get("response"), "completedAt": t.get("completedAt")}
+    return {
+        "taskId": task_id,
+        "provider": t["provider"],
+        "status": t["status"],
+        "response": t.get("response"),
+        "completedAt": t.get("completedAt"),
+    }
 
 
 @router.post("/desktop/response")
@@ -274,7 +312,7 @@ async def run(req: Request):
     d = await body_json(req)
     caller = _caller_status(req, d)
     if caller.get("blocked"):
-        return err(403, "Tài khoản của bạn đã bị Quản trị viên tạm khóa.")
+        return err(403, "Your account has been temporarily suspended by an Administrator.")
     prompt = str(d.get("prompt", "")).strip()
     if not prompt:
         return err(400, "Enter a request first.")
@@ -282,7 +320,7 @@ async def run(req: Request):
         return err(413, "Request cannot exceed 12,000 characters.")
     provider = d.get("provider")
     if not caller.get("is_admin") and provider not in ("ollama", "gemini"):
-        return err(403, "Hệ thống này đã bị khóa với người dùng thường. Bạn chỉ được sử dụng Gemini và AI Local.")
+        return err(403, "This provider is locked for regular users. You may only use Gemini and Local AI.")
     user_label = caller.get("display_name") or "Local"
     if provider == "ollama":
         model, _ = req.app.state.models.route(prompt, str(d.get("model") or ""))

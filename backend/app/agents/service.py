@@ -25,23 +25,23 @@ class AgentError(Exception):
 
 def _resolve_in_workspaces(path_str: str, workspaces: list[str]) -> Path:
     if not workspaces:
-        raise AgentError("Chưa cấu hình workspace được cấp quyền trong Settings.")
+        raise AgentError("No authorized workspace is configured in Settings.")
     p = Path(path_str).expanduser()
     if not p.is_absolute():
         p = Path(workspaces[0]) / p
     rp = p.resolve()
     allowed = [Path(w).resolve() for w in workspaces]
     if not any(rp == w or w in rp.parents for w in allowed):
-        raise AgentError(f"Truy cập bị từ chối: '{path_str}' nằm ngoài workspace được cấp quyền.", 403)
+        raise AgentError(f"Access denied: '{path_str}' is outside the authorized workspace.", 403)
     if SECRET_PATTERNS.search(str(rp)):
-        raise AgentError(f"Truy cập bị từ chối: '{rp.name}' là file nhạy cảm/credential.", 403)
+        raise AgentError(f"Access denied: '{rp.name}' is a sensitive/credential file.", 403)
     return rp
 
 
 TOOL_REGISTRY = {
     "list_files": {
         "name": "list_files",
-        "description": "Liệt kê các file trong workspace được cấp quyền.",
+        "description": "List files inside the authorized workspace.",
         "schema": {"type": "object", "properties": {"subdir": {"type": "string"}}, "required": []},
         "permissions": ["read"],
         "timeout": 10,
@@ -50,7 +50,7 @@ TOOL_REGISTRY = {
     },
     "read_file": {
         "name": "read_file",
-        "description": "Đọc nội dung file trong workspace (chặn file .env, key, credential).",
+        "description": "Read file contents inside the workspace (blocks .env, keys, and credentials).",
         "schema": {"type": "object", "properties": {"path": {"type": "string"}, "max_lines": {"type": "integer"}}, "required": ["path"]},
         "permissions": ["read"],
         "timeout": 10,
@@ -59,7 +59,7 @@ TOOL_REGISTRY = {
     },
     "search_code": {
         "name": "search_code",
-        "description": "Tìm kiếm chuỗi hoặc symbol trong các file thuộc workspace.",
+        "description": "Search for a string or symbol across files in the workspace.",
         "schema": {"type": "object", "properties": {"query": {"type": "string"}}, "required": ["query"]},
         "permissions": ["read"],
         "timeout": 15,
@@ -68,7 +68,7 @@ TOOL_REGISTRY = {
     },
     "propose_patch": {
         "name": "propose_patch",
-        "description": "Đề xuất chỉnh sửa file với bản xem trước unified diff. Yêu cầu người dùng bấm Approve trước khi ghi.",
+        "description": "Propose a file modification with a unified diff preview. Requires user approval before writing.",
         "schema": {"type": "object", "properties": {"path": {"type": "string"}, "new_content": {"type": "string"}}, "required": ["path", "new_content"]},
         "permissions": ["write"],
         "timeout": 10,
@@ -77,7 +77,7 @@ TOOL_REGISTRY = {
     },
     "run_allowed_command": {
         "name": "run_allowed_command",
-        "description": "Chạy lệnh test/lint nằm trong allowlist. Yêu cầu người dùng bấm Approve trước khi thực thi.",
+        "description": "Run an allowlisted test/lint command. Requires user approval before execution.",
         "schema": {"type": "object", "properties": {"command": {"type": "string"}}, "required": ["command"]},
         "permissions": ["execute"],
         "timeout": 60,
@@ -135,13 +135,13 @@ class AgentService:
     def exec_read_file(self, workspaces: list[str], path: str, max_lines: int = 200) -> str:
         rp = _resolve_in_workspaces(path, workspaces)
         if not rp.is_file():
-            raise AgentError(f"File không tồn tại: {path}", 404)
+            raise AgentError(f"File not found: {path}", 404)
         lines = rp.read_text("utf-8", errors="replace").splitlines()
         return "\n".join(f"{i+1}: {line}" for i, line in enumerate(lines[:max_lines]))
 
     def exec_search_code(self, workspaces: list[str], query: str) -> list[dict]:
         if not query.strip():
-            raise AgentError("Query không được rỗng")
+            raise AgentError("Search query cannot be empty")
         root = _resolve_in_workspaces(".", workspaces)
         hits = []
         for p in sorted(root.rglob("*")):
@@ -175,16 +175,16 @@ class AgentService:
     def make_command_proposal(self, workspaces: list[str], allowed_cmds: list[str], command: str) -> dict:
         cmd = command.strip()
         if not any(cmd == a or cmd.startswith(a + " ") for a in allowed_cmds):
-            raise AgentError(f"Lệnh '{cmd}' không nằm trong allowlist ({', '.join(allowed_cmds)}).", 403)
+            raise AgentError(f"Command '{cmd}' is not in the allowlist ({', '.join(allowed_cmds)}).", 403)
         if any(ch in cmd for ch in (";", "&&", "||", "|", "`", "$(")):
-            raise AgentError("Không cho phép chuỗi ghép shell hoặc subshell.", 403)
+            raise AgentError("Chained shell operators or subshells are not permitted.", 403)
         cwd = str(_resolve_in_workspaces(".", workspaces))
         return {"type": "run_command", "tool": "run_allowed_command", "command": cmd, "cwd": cwd}
 
     # ---------- Agent Runners ----------
     async def create_and_run(self, agent: str, payload: dict) -> dict:
         if agent not in ("coding", "research", "automation"):
-            raise AgentError(f"Agent không hợp lệ: {agent}", 404)
+            raise AgentError(f"Invalid agent: {agent}", 404)
         tid, ts = str(uuid.uuid4()), now()
         self.db.execute(
             "INSERT INTO tasks(id,agent,status,input,steps,created_at,updated_at) VALUES(?,?,?,?,?,?,?)",
@@ -225,10 +225,9 @@ class AgentService:
             if action == "run_command":
                 prop = self.make_command_proposal(ws, s.allowed_commands, payload["command"])
                 steps.append({"tool": "run_allowed_command", "status": "awaiting_approval", "command": prop["command"]})
-                self._save_task(tid, "awaiting_approval", steps, result=f"Chờ xác nhận chạy lệnh: {prop['command']}", pending=prop)
+                self._save_task(tid, "awaiting_approval", steps, result=f"Awaiting approval to execute command: {prop['command']}", pending=prop)
                 return
 
-            # Default: read-only code analysis with Coding LLM
             ctx_parts = []
             if payload.get("path"):
                 content = self.exec_read_file(ws, payload["path"], int(payload.get("max_lines", 200)))
@@ -237,11 +236,11 @@ class AgentService:
             elif payload.get("query"):
                 hits = self.exec_search_code(ws, payload["query"])
                 steps.append({"tool": "search_code", "query": payload["query"], "hits": len(hits), "status": "done"})
-                ctx_parts.append("Kết quả tìm kiếm:\n" + json.dumps(hits[:15], ensure_ascii=False, indent=2))
+                ctx_parts.append("Search results:\n" + json.dumps(hits[:15], ensure_ascii=False, indent=2))
             else:
                 files = self.exec_list_files(ws)
                 steps.append({"tool": "list_files", "count": len(files), "status": "done"})
-                ctx_parts.append("Danh sách file trong workspace:\n" + "\n".join(files[:80]))
+                ctx_parts.append("Workspace file list:\n" + "\n".join(files[:80]))
 
             if tid in self._cancelled:
                 self._save_task(tid, "cancelled", steps, error="Cancelled by user")
@@ -250,9 +249,9 @@ class AgentService:
             model = payload.get("model") or s.roles.coding
             await self.models.ensure(model)
             prompt = (
-                "Bạn là Coding Assistant chạy ở chế độ READ-ONLY. Phân tích ngắn gọn, chính xác và đề xuất hướng xử lý/diff nếu cần.\n\n"
+                "You are a READ-ONLY Coding Assistant. Analyze concisely and accurately, and suggest patches or diffs if needed.\n\n"
                 + "\n\n".join(ctx_parts)
-                + f"\n\nYêu cầu: {payload.get('prompt', 'Giải thích cấu trúc và logic code này.')}"
+                + f"\n\nRequest: {payload.get('prompt', 'Explain the structure and logic of this code.')}"
             )
             steps.append({"tool": "llm_generate", "model": model, "status": "running"})
             self._save_task(tid, "running", steps)
@@ -273,7 +272,7 @@ class AgentService:
         s = app_settings.load(self.db)
         question = str(payload.get("prompt", "")).strip()
         if not question:
-            raise AgentError("Cần nhập câu hỏi research.")
+            raise AgentError("A research question is required.")
         steps = [{"step": "decompose_and_retrieve", "mode": "local_only (web_provider=not_configured)", "status": "running"}]
         try:
             hits = []
@@ -283,25 +282,24 @@ class AgentService:
                 hits = []
             steps[0].update(status="done", local_rag_hits=len(hits))
             notice = (
-                "⚠️ **Chế độ Research Local**: Chưa cấu hình Web Search Provider. "
-                "Báo cáo dưới đây CHỈ dựa trên kho tài liệu RAG local và kiến thức sẵn có của model local, không truy cập Internet.\n\n"
+                "⚠️ **Local Research Mode**: No Web Search Provider is configured. "
+                "The report below relies strictly on the local RAG document repository and local model knowledge (no Internet access).\n\n"
             )
-            src_block = ""
             if hits:
-                src_block = "Nguồn tài liệu local tìm thấy:\n" + "\n".join(
+                src_block = "Local document sources found:\n" + "\n".join(
                     f"- [{i+1}] {h['filename']} (chunk {h['chunk_index']}): {h['text'][:300]}" for i, h in enumerate(hits)
                 )
             else:
-                src_block = "(Không tìm thấy tài liệu local nào khớp trong RAG)."
+                src_block = "(No matching local documents found in RAG)."
 
             model = payload.get("model") or s.roles.chat
             await self.models.ensure(model)
             steps.append({"step": "synthesize", "model": model, "status": "running"})
             self._save_task(tid, "running", steps)
             prompt = (
-                f"Câu hỏi nghiên cứu: {question}\n\n{src_block}\n\n"
-                "Hãy phân rã vấn đề, tổng hợp câu trả lời rõ ràng bằng tiếng Việt. "
-                "Tách biệt rõ: (1) Thông tin trích dẫn từ tài liệu local [số], và (2) Suy luận/kiến thức nền của model."
+                f"Research question: {question}\n\n{src_block}\n\n"
+                "Decompose the problem and synthesize a clear answer. "
+                "Explicitly separate: (1) Information cited from local documents [number], and (2) Model reasoning/background knowledge."
             )
             self.models.acquire(model)
             try:
@@ -320,7 +318,7 @@ class AgentService:
         s = app_settings.load(self.db)
         wf_steps = payload.get("workflow") or [
             {"type": "rag_search", "query": payload.get("prompt", "")},
-            {"type": "summarize", "prompt": payload.get("prompt", "Tóm tắt kết quả")},
+            {"type": "summarize", "prompt": payload.get("prompt", "Summarize the findings")},
         ]
         log_steps = []
         acc_text = ""
@@ -333,7 +331,7 @@ class AgentService:
                 if stype in ("write_file", "run_command", "external_action"):
                     pending = {"type": stype, "step_index": idx, **st}
                     log_steps.append({"step": idx, "type": stype, "status": "awaiting_approval"})
-                    self._save_task(tid, "awaiting_approval", log_steps, result=acc_text or "Chờ phê duyệt bước có side-effect.", pending=pending)
+                    self._save_task(tid, "awaiting_approval", log_steps, result=acc_text or "Awaiting approval for side-effect step.", pending=pending)
                     return
                 if stype == "rag_search":
                     q = st.get("query") or payload.get("prompt", "")
@@ -347,7 +345,7 @@ class AgentService:
                     try:
                         out = await self.ollama.chat(
                             model,
-                            [{"role": "user", "content": f"{st.get('prompt', '')}\n\nDữ liệu đầu vào:\n{acc_text}"}],
+                            [{"role": "user", "content": f"{st.get('prompt', '')}\n\nInput data:\n{acc_text}"}],
                             self.models.options_for(model, {"max_tokens": 1024, "think": False}),
                         )
                     finally:
@@ -361,7 +359,7 @@ class AgentService:
     def cancel(self, tid: str) -> dict:
         t = self.get_task(tid)
         if not t:
-            raise AgentError("Task không tồn tại", 404)
+            raise AgentError("Task not found", 404)
         self._cancelled.add(tid)
         if t["status"] in ("running", "awaiting_approval", "queued"):
             self._save_task(tid, "cancelled", t["steps"], result=t.get("result"), error="Cancelled by user")
@@ -371,9 +369,9 @@ class AgentService:
     async def approve(self, tid: str) -> dict:
         t = self.get_task(tid)
         if not t:
-            raise AgentError("Task không tồn tại", 404)
+            raise AgentError("Task not found", 404)
         if t["status"] != "awaiting_approval" or not t.get("pending_action"):
-            raise AgentError("Task này không ở trạng thái chờ phê duyệt.", 400)
+            raise AgentError("This task is not awaiting approval.", 400)
         act = t["pending_action"]
         steps = t["steps"]
         s = app_settings.load(self.db)
@@ -383,7 +381,7 @@ class AgentService:
                 rp.write_text(act["new_content"], "utf-8")
                 steps.append({"tool": "write_file", "target": str(rp), "status": "approved_and_written"})
                 self.db.audit("user", "task.approve.write_file", str(rp), f"task={tid}")
-                self._save_task(tid, "completed", steps, result=f"Đã ghi thay đổi vào {rp.name}.")
+                self._save_task(tid, "completed", steps, result=f"Changes written to {rp.name}.")
             elif act["type"] == "run_command":
                 args = shlex.split(act["command"])
                 p = await asyncio.create_subprocess_exec(
@@ -396,7 +394,7 @@ class AgentService:
             else:
                 steps.append({"type": act["type"], "status": "approved"})
                 self.db.audit("user", "task.approve.generic", tid, act["type"])
-                self._save_task(tid, "completed", steps, result="Đã phê duyệt và hoàn tất bước.")
+                self._save_task(tid, "completed", steps, result="Step approved and completed.")
         except Exception as e:  # noqa: BLE001
             self._save_task(tid, "failed", steps, error=str(e))
         return self.get_task(tid)

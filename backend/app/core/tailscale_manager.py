@@ -31,7 +31,7 @@ DEFAULT_KNOWN_USERS = {
     },
     "nuz49r8KVR11CNTRL": {
         "id": "nuz49r8KVR11CNTRL",
-        "display_name": "Thịnh",
+        "display_name": "Thinh",
         "device_model": "Galaxy Note9",
         "os": "android",
         "role": "member",
@@ -124,7 +124,6 @@ def _load_saved_users(db) -> dict[str, dict]:
             except Exception:  # noqa: BLE001
                 pass
         db.set_setting("tailscale_users", saved)
-    # Remove duplicate raw self ID if present
     if "nJBwfzyJTC11CNTRL" in saved and SELF_KEY in saved:
         saved.pop("nJBwfzyJTC11CNTRL", None)
     for did, u in saved.items():
@@ -139,7 +138,7 @@ def _load_saved_users(db) -> dict[str, dict]:
 def _run_cli(*args: str, timeout: float = 8.0) -> subprocess.CompletedProcess:
     cli = find_cli()
     if not cli:
-        raise FileNotFoundError("Chưa cài đặt Tailscale CLI trên máy.")
+        raise FileNotFoundError("Tailscale CLI is not installed on this machine.")
     env = {**os.environ, "TAILSCALE_BE_CLI": "1"}
     return subprocess.run([cli, *args], capture_output=True, text=True, timeout=timeout, env=env)
 
@@ -226,9 +225,6 @@ def get_status(db, client_ip: str = "127.0.0.1", simulated_device_id: str | None
             "blocked": bool(saved.get("blocked", False)) and not admin,
         })
 
-    # Identify caller:
-    # 1. If a real remote Tailscale peer IP connects (not loopback/host LAN), always use their real IP identity!
-    # 2. If calling from host machine (loopback / host LAN / host Tailscale IP), allow simulated_device_id preview.
     clean_ip = (client_ip or "127.0.0.1").split("%")[0]
     self_dev = next((d for d in devices if d["is_self"]), None)
     host_ips = {"127.0.0.1", "::1", "localhost", "testclient", lan_ip, *(self_dev["ips"] if self_dev else [])}
@@ -253,7 +249,7 @@ def get_status(db, client_ip: str = "127.0.0.1", simulated_device_id: str | None
         "tailscale_ip": tailscale_ip,
         "workroom_tailscale_url": f"http://{tailscale_ip}:4173" if tailscale_ip else None,
         "online_count": sum(1 for d in devices if d["online"]),
-        "admin_policy": "Chỉ MacBook Pro M4 Pro và iPhone 16 Pro Max có quyền Quản trị viên được bật/tắt thủ công Tailscale.",
+        "admin_policy": "Only MacBook Pro M4 Pro and iPhone 16 Pro Max have Administrator rights to manually toggle Tailscale.",
         "allowed_admins": ["MacBook Pro M4 Pro", "iPhone 16 Pro Max"],
         "caller": {
             "ip": client_ip,
@@ -274,7 +270,7 @@ def toggle_tailscale(db, desired_on: bool, client_ip: str = "127.0.0.1", caller_
     status = get_status(db, client_ip=client_ip, simulated_device_id=caller_device_id)
     if not status["caller"]["is_admin"]:
         raise PermissionError(
-            "Từ chối truy cập (403): Chỉ Quản trị viên (MacBook Pro M4 Pro hoặc iPhone 16 Pro Max) mới có quyền bật hoặc tắt thủ công Tailscale."
+            "Access denied (403): Only Administrators (MacBook Pro M4 Pro or iPhone 16 Pro Max) can manually toggle Tailscale."
         )
     actor_name = status["caller"]["display_name"]
     cli = find_cli()
@@ -282,7 +278,7 @@ def toggle_tailscale(db, desired_on: bool, client_ip: str = "127.0.0.1", caller_
     if not cli:
         db.audit(actor_name, f"tailscale.manual_{'on' if desired_on else 'off'}", "tailscale", "CLI not found")
         updated = get_status(db, client_ip=client_ip, simulated_device_id=caller_device_id)
-        updated["notice"] = f"Đã ghi nhận lệnh {'BẬT' if desired_on else 'TẮT'} từ Quản trị viên ({actor_name})."
+        updated["notice"] = f"Recorded manual {'ON' if desired_on else 'OFF'} command from Administrator ({actor_name})."
         return updated
 
     action = "up" if desired_on else "down"
@@ -291,16 +287,16 @@ def toggle_tailscale(db, desired_on: bool, client_ip: str = "127.0.0.1", caller_
     updated = get_status(db, client_ip=client_ip, simulated_device_id=caller_device_id)
     if r.returncode != 0:
         err_msg = (r.stderr or r.stdout or f"tailscale {action} exited {r.returncode}").strip()
-        updated["notice"] = f"Lệnh `tailscale {action}` trả về cảnh báo: {err_msg}"
+        updated["notice"] = f"Command `tailscale {action}` returned a warning: {err_msg}"
     else:
-        updated["notice"] = f"Quản trị viên ({actor_name}) đã {'BẬT' if desired_on else 'TẮT'} kết nối Tailscale thành công."
+        updated["notice"] = f"Administrator ({actor_name}) turned Tailscale {'ON' if desired_on else 'OFF'} successfully."
     return updated
 
 
 def update_user(db, target_id: str, patch: dict, client_ip: str = "127.0.0.1", caller_device_id: str | None = None) -> dict:
     status = get_status(db, client_ip=client_ip, simulated_device_id=caller_device_id)
     if not status["caller"]["is_admin"]:
-        raise PermissionError("Chỉ Quản trị viên (MacBook Pro M4 Pro hoặc iPhone 16 Pro Max) mới được chỉnh sửa người dùng.")
+        raise PermissionError("Only Administrators (MacBook Pro M4 Pro or iPhone 16 Pro Max) can manage users.")
     users = _load_saved_users(db)
     cur = users.get(target_id, {"id": target_id, "display_name": target_id, "is_self": False})
     if "display_name" in patch and str(patch["display_name"]).strip():
@@ -323,11 +319,11 @@ def update_user(db, target_id: str, patch: dict, client_ip: str = "127.0.0.1", c
 def delete_user(db, target_id: str, client_ip: str = "127.0.0.1", caller_device_id: str | None = None) -> dict:
     status = get_status(db, client_ip=client_ip, simulated_device_id=caller_device_id)
     if not status["caller"]["is_admin"]:
-        raise PermissionError("Chỉ Quản trị viên mới được xoá người dùng.")
+        raise PermissionError("Only Administrators can delete users.")
     users = _load_saved_users(db)
     target = users.get(target_id)
     if target and is_strict_admin(target_id, target.get("hostname", ""), target.get("display_name", ""), bool(target.get("is_self"))):
-        raise ValueError("Không thể xoá thiết bị Quản trị viên gốc (MacBook Pro M4 Pro / iPhone 16 Pro Max).")
+        raise ValueError("Cannot delete a primary Administrator device (MacBook Pro M4 Pro / iPhone 16 Pro Max).")
     users.pop(target_id, None)
     db.set_setting("tailscale_users", users)
     db.audit(status["caller"]["display_name"], "tailscale.user.delete", target_id)

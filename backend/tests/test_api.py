@@ -170,11 +170,11 @@ def test_coding_research_automation_agents_and_security(client, tmp_path):
 
     # Outside workspace is blocked
     t_out = client.post("/api/v1/agents/coding/run", json={"path": "/etc/passwd"}).json()
-    assert t_out["status"] == "failed" and "ngoài workspace" in t_out["error"]
+    assert t_out["status"] == "failed" and "outside the authorized workspace" in t_out["error"]
 
     # Secret file .env is blocked
     t_env = client.post("/api/v1/agents/coding/run", json={"path": ".env"}).json()
-    assert t_env["status"] == "failed" and "nhạy cảm" in t_env["error"]
+    assert t_env["status"] == "failed" and "sensitive/credential" in t_env["error"]
 
     # Patch proposal requires approval
     target_file = ws / "_agent_test_note.md"
@@ -192,8 +192,8 @@ def test_coding_research_automation_agents_and_security(client, tmp_path):
     assert t_cmd["status"] == "failed" and "allowlist" in t_cmd["error"]
 
     # Research agent clearly states local-only mode
-    tr = client.post("/api/v1/agents/research/run", json={"prompt": "Tóm tắt kiến trúc hệ thống"}).json()
-    assert tr["status"] == "completed" and "Chế độ Research Local" in tr["result"]
+    tr = client.post("/api/v1/agents/research/run", json={"prompt": "Summarize system architecture"}).json()
+    assert tr["status"] == "completed" and "Local Research Mode" in tr["result"]
 
 
 def test_system_dashboard_and_diagnostics(client):
