@@ -354,4 +354,5 @@
     } catch (e) { result.classList.add('ab-error'); result.textContent = historyItem.handoff ? e.message : `Failed: ${e.message}`; historyItem.answer=result.textContent; historyItem.preview=e.message; window.dispatchEvent(new CustomEvent('agentos:run', { detail: historyItem })); }
     finally { if(coreState)coreState.textContent='READY'; window.dispatchEvent(new CustomEvent('agentos:thinking-stop')); }
   }, true);
+  const s = document.createElement('script'); s.src = '/workstation-drawer.js'; s.defer = true; document.head.appendChild(s);
 })();

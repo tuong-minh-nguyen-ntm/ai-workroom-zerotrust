@@ -243,9 +243,15 @@ async def run(req: Request):
         return err(413, "Request cannot exceed 12,000 characters.")
     provider = d.get("provider")
     if provider == "ollama":
+        model, _ = req.app.state.models.route(prompt, str(d.get("model") or ""))
         async with req.app.state.queue.slot():
-            text = await req.app.state.ollama.chat(str(d.get("model") or ""), [{"role": "user", "content": prompt}],
-                                                   {"max_tokens": settings.default_max_output_tokens})
+            await req.app.state.models.ensure(model)
+            req.app.state.models.acquire(model)
+            try:
+                opts = req.app.state.models.options_for(model, {"max_tokens": settings.default_max_output_tokens})
+                text = await req.app.state.ollama.chat(model, [{"role": "user", "content": prompt}], opts)
+            finally:
+                req.app.state.models.release(model)
     elif provider == "gemini":
         text = await gemini_chat(str(d.get("model") or ""), prompt)
     elif provider == "codex":

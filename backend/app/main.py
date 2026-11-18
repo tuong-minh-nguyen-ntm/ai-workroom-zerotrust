@@ -5,11 +5,14 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import HTTPException
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
+from .agents.service import AgentService
 from .api import legacy, v1
 from .config import FRONTEND_DIR, settings
+from .core.model_manager import ModelManager
 from .core.queue import GenerationQueue
 from .db import DB
 from .providers.ollama_provider import OllamaProvider, ProviderError
+from .rag.service import RagService
 
 logging.basicConfig(level=settings.app_log_level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 log = logging.getLogger("localai")
@@ -18,15 +21,20 @@ STATIC_EXT = {".html", ".js", ".css", ".json", ".svg", ".png", ".ico", ".woff2"}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    for sub in ("models", "databases", "documents/original", "documents/processed", "indexes", "cache", "logs", "backups"):
+        (settings.data_dir / sub).mkdir(parents=True, exist_ok=True)
     app.state.db = DB(settings.db_path)
     app.state.ollama = OllamaProvider(settings.ollama_base_url, settings.ollama_keep_alive, settings.ollama_timeout_s)
     app.state.queue = GenerationQueue(settings.max_concurrent_generations, settings.max_queued_generations)
+    app.state.models = ModelManager(app.state.ollama, app.state.db)
+    app.state.rag = RagService(app.state.db, app.state.ollama, settings.data_dir)
+    app.state.agents = AgentService(app.state.db, app.state.ollama, app.state.models, app.state.rag)
     log.info("db=%s ollama=%s", settings.db_path, settings.ollama_base_url)
     yield
     await app.state.ollama.client.aclose()
 
 
-app = FastAPI(title="LocalAI Workstation", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="LocalAI Workstation", version="1.0.0", lifespan=lifespan)
 app.include_router(legacy.router)
 app.include_router(v1.router)
 
@@ -52,7 +60,6 @@ async def http_error(_: Request, e: HTTPException):
     return JSONResponse({"error": e.detail}, status_code=e.status_code)
 
 
-# Serve the existing frontend files unchanged (only top-level whitelisted static files; no source/state leakage).
 @app.get("/")
 async def index():
     return FileResponse(FRONTEND_DIR / "index.html", headers={"cache-control": "no-store"})

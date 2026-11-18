@@ -21,7 +21,7 @@ class OllamaProvider:
 
     def capabilities(self) -> dict:
         return {"streaming": True, "cancellation": "close-connection", "list_models": True,
-                "loaded_status": True, "load_unload": "planned-phase-2", "pull": False}
+                "loaded_status": True, "load_unload": True, "embeddings": True, "tools": True, "pull": False}
 
     async def health(self) -> dict:
         try:
@@ -55,12 +55,52 @@ class OllamaProvider:
 
     def _payload(self, model: str, messages: list[dict], options: dict, stream: bool) -> dict:
         opts = {k: v for k, v in {"temperature": options.get("temperature"),
-                                  "num_predict": options.get("max_tokens")}.items() if v is not None}
+                                  "num_predict": options.get("max_tokens"),
+                                  "num_ctx": options.get("num_ctx")}.items() if v is not None}
         body = {"model": model, "messages": messages, "stream": stream,
-                "keep_alive": self.keep_alive, "options": opts}
+                "keep_alive": options.get("keep_alive", self.keep_alive), "options": opts}
         if options.get("think") is not None:
             body["think"] = options["think"]
+        if options.get("tools"):
+            body["tools"] = options["tools"]
         return body
+
+    async def _post(self, path: str, body: dict, timeout: float | None = None) -> dict:
+        try:
+            r = await self.client.post(f"{self.base}{path}", json=body,
+                                       **({"timeout": timeout} if timeout else {}))
+        except httpx.TimeoutException:
+            raise ProviderError("Ollama request timed out", 504, "PROVIDER_TIMEOUT")
+        except httpx.HTTPError as e:
+            raise ProviderError(f"Could not reach Ollama ({type(e).__name__})", 503, "PROVIDER_UNREACHABLE")
+        data = r.json() if r.content else {}
+        if r.status_code != 200:
+            raise ProviderError(data.get("error") or f"Ollama HTTP {r.status_code}",
+                                404 if r.status_code == 404 else 502)
+        return data
+
+    async def show(self, model: str) -> dict:
+        d = await self._post("/api/show", {"model": model}, 10)
+        info = d.get("model_info", {})
+        ctx = next((v for k, v in info.items() if k.endswith(".context_length")), None)
+        det = d.get("details", {})
+        return {"architecture": info.get("general.architecture"), "context_length": ctx,
+                "capabilities": d.get("capabilities", []), "quantization": det.get("quantization_level"),
+                "parameter_size": det.get("parameter_size"), "family": det.get("family")}
+
+    async def load(self, model: str, num_ctx: int, keep_alive) -> None:
+        await self._post("/api/generate", {"model": model, "keep_alive": keep_alive, "options": {"num_ctx": num_ctx}})
+
+    async def unload(self, model: str) -> None:
+        await self._post("/api/generate", {"model": model, "keep_alive": 0}, 30)
+
+    async def embed(self, model: str, texts: list[str]) -> list[list[float]]:
+        d = await self._post("/api/embed", {"model": model, "input": texts, "keep_alive": "2m"})
+        return d.get("embeddings", [])
+
+    async def chat_full(self, model: str, messages: list[dict], options: dict | None = None) -> dict:
+        """Non-streaming chat returning the full message (incl. tool_calls)."""
+        return (await self._post("/api/chat", self._payload(model, messages, options or {}, False))).get("message", {})
 
     async def chat(self, model: str, messages: list[dict], options: dict | None = None) -> str:
         if not model:
