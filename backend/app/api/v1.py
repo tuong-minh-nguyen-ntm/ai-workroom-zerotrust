@@ -425,6 +425,12 @@ async def list_tools(request: Request):
 
 @router.post("/agents/{agent_name}/run")
 async def run_agent(request: Request, agent_name: str, payload: dict):
+    if agent_name == "automation":
+        ts_st = tailscale_manager.get_status(
+            request.app.state.db, client_ip=_caller_ip(request), simulated_device_id=payload.get("caller_device_id")
+        )
+        if not ts_st["caller"]["is_admin"]:
+            raise HTTPException(403, "Tính năng Automation bị khóa đối với người dùng không có vai trò Quản trị viên.")
     try:
         return await request.app.state.agents.create_and_run(agent_name, payload)
     except AgentError as e:

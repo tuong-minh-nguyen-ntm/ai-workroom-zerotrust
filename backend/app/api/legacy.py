@@ -138,13 +138,15 @@ async def gemini_models() -> list[dict]:
     d = r.json() if r.content else {}
     if r.status_code != 200:
         raise ProviderError(d.get("error", {}).get("message") or f"Gemini API HTTP {r.status_code}")
-    bad = re.compile(r"computer-use|robotics|deep-research|nano-banana|image|video|transcribe|tts|lyria|omni", re.I)
+    bad = re.compile(r"computer-use|robotics|deep-research|nano-banana|image|video|transcribe|tts|lyria|omni|gemini-2\.5-", re.I)
     out = []
     for m in d.get("models", []):
         methods = m.get("supportedGenerationMethods", [])
         name = str(m.get("name", "")).removeprefix("models/")
         if ("interactions.create" in methods or "generateContent" in methods) and re.match(r"^(gemini|gemma)-", name, re.I) and not bad.search(name):
             out.append({"name": name, "displayName": m.get("displayName") or name})
+    priority = {"gemini-3.1-flash-lite": 0, "gemini-3.5-flash-lite": 1, "gemini-3.5-flash": 2, "gemini-3.8-flash": 3}
+    out.sort(key=lambda x: (priority.get(x["name"], 99), x["name"]))
     return out
 
 
@@ -208,18 +210,7 @@ async def gemini_models_ep():
 
 @router.post("/desktop/handoffs", status_code=201)
 async def create_handoff(req: Request):
-    d = await body_json(req)
-    provider, prompt = str(d.get("provider", "")), str(d.get("prompt", "")).strip()
-    if provider not in ("claude-desktop", "antigravity-desktop"):
-        return err(400, "Only Claude Desktop and Antigravity Desktop are supported.")
-    if not prompt or len(prompt) > 12000:
-        return err(400, "Prompt must be between 1 and 12,000 characters.")
-    now = time.time()
-    for k in [k for k, t in handoffs.items() if now - t["createdAt"] > HANDOFF_TTL_S]:
-        handoffs.pop(k)
-    tid = str(uuid.uuid4())
-    handoffs[tid] = {"taskId": tid, "provider": provider, "prompt": prompt, "status": "pending", "createdAt": now}
-    return {"taskId": tid}
+    return err(403, "Hệ thống này đã bị khóa. Người dùng chỉ được phép sử dụng Gemini và AI Local.")
 
 
 @router.get("/desktop/handoffs/{task_id}")
@@ -273,8 +264,6 @@ async def run(req: Request):
                 req.app.state.models.release(model)
     elif provider == "gemini":
         text = await gemini_chat(str(d.get("model") or ""), prompt)
-    elif provider == "codex":
-        text = await codex_review(prompt)
     else:
-        return err(400, "Unsupported provider. Claude Desktop and Antigravity Desktop use app handoff mode.")
+        return err(400, "Hệ thống này đã bị khóa. Người dùng chỉ được sử dụng Gemini và AI Local.")
     return {"text": text, "provider": provider, "reviewRequired": True}

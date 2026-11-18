@@ -222,3 +222,11 @@ def test_tailscale_two_admin_policy(client):
     # Other users (e.g., Thịnh, Huy) are strictly blocked (403 Forbidden) from toggling Tailscale
     r_mem = client.post("/api/v1/tailscale/toggle", json={"enabled": True, "caller_device_id": "nuz49r8KVR11CNTRL"})
     assert r_mem.status_code == 403
+
+    # Non-admins are blocked from running automation agent (403 Forbidden)
+    r_auto = client.post("/api/v1/agents/automation/run", json={"prompt": "test", "caller_device_id": "nuz49r8KVR11CNTRL"})
+    assert r_auto.status_code == 403
+
+    # Providers other than Gemini and AI Local (Ollama) are locked
+    assert client.post("/api/run", json={"provider": "codex", "prompt": "hi"}).status_code == 400
+    assert client.post("/api/desktop/handoffs", json={"provider": "claude-desktop", "prompt": "hi"}).status_code == 403
