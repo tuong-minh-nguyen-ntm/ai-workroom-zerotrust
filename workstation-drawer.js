@@ -21,14 +21,121 @@
   document.getElementById('lai-fab')?.remove();
   document.getElementById('lai-drawer')?.remove();
   document.getElementById('telemetryPop')?.remove();
+  document.getElementById('queuePop')?.remove();
 
-  // Ensure .statuspill is restored to original "● LOCAL WORKSPACE" (no RAM/TEMP/SSD)
+  // Replace .statuspill (old RAM/TEMP/SSD spot) with Live Question Waiting Queue indicator & dropdown
   const pill = document.querySelector('.topright .statuspill');
-  if (pill) {
+  const topright = document.querySelector('.topright');
+  let queuePop = null;
+
+  if (pill && topright) {
     pill.classList.remove('telemetry-pill');
-    pill.removeAttribute('title');
-    pill.innerHTML = '<i></i> LOCAL WORKSPACE';
+    pill.classList.add('queue-pill');
+    pill.title = 'Hàng chờ xử lý câu hỏi (Tối đa 1 câu/lần · Bấm để xem danh sách các câu đang chờ)';
+    pill.innerHTML = '<i id="qp-dot"></i><span id="qp-label">HÀNG CHỜ · 0 ĐANG CHỜ</span>';
+
+    queuePop = document.createElement('div');
+    queuePop.className = 'queue-pop';
+    queuePop.id = 'queuePop';
+    queuePop.innerHTML = `
+      <div class="queue-pop-head">
+        <span>● HÀNG CHỜ CÂU HỎI (1 CÂU / LẦN)</span>
+        <small id="qp-summary">0 ĐANG CHỜ</small>
+      </div>
+      <div id="qp-list" class="queue-pop-list">
+        <div class="queue-empty">Hiện không có câu hỏi nào trong phiên chờ.</div>
+      </div>
+    `;
+    topright.appendChild(queuePop);
+
+    pill.addEventListener('click', e => {
+      e.stopPropagation();
+      queuePop.classList.toggle('open');
+      document.getElementById('overflowMenu')?.classList.remove('open');
+      refreshQueueStatus();
+    });
+    document.addEventListener('click', e => {
+      if (queuePop && !queuePop.contains(e.target) && !pill.contains(e.target)) {
+        queuePop.classList.remove('open');
+      }
+    });
   }
+
+  let queueTimer = null;
+  async function refreshQueueStatus() {
+    try {
+      const r = await fetch('/api/v1/queue', { cache: 'no-store' });
+      if (!r.ok) return;
+      const q = await r.json();
+      const active = q.active || 0;
+      const queued = q.queued || 0;
+      const busy = active > 0 || queued > 0;
+
+      if (pill) {
+        pill.classList.toggle('is-busy', busy);
+      }
+      const lbl = document.getElementById('qp-label');
+      if (lbl) {
+        if (active > 0) {
+          lbl.textContent = queued > 0 ? `ĐANG XỬ LÝ 1 · CHỜ ${queued}` : `ĐANG XỬ LÝ 1 · CHỜ 0`;
+        } else {
+          lbl.textContent = `HÀNG CHỜ · ${queued} ĐANG CHỜ`;
+        }
+      }
+      const sum = document.getElementById('qp-summary');
+      if (sum) {
+        sum.textContent = `${active} ĐANG CHẠY · ${queued} CHỜ`;
+      }
+
+      const listEl = document.getElementById('qp-list');
+      if (listEl) {
+        const rows = [];
+        if (q.processing) {
+          rows.push(`
+            <div class="queue-item processing">
+              <div class="queue-item-top">
+                <span class="queue-tag active">● ĐANG XỬ LÝ (1/1)</span>
+                <small>${esc(q.processing.provider)}${q.processing.model ? ' · ' + esc(q.processing.model) : ''} · ${q.processing.wait_seconds}s</small>
+              </div>
+              <div class="queue-item-prompt">${esc(q.processing.prompt)}</div>
+            </div>
+          `);
+        }
+        for (const w of (q.waiting || [])) {
+          rows.push(`
+            <div class="queue-item waiting">
+              <div class="queue-item-top">
+                <span class="queue-tag wait">⏳ PHIÊN CHỜ #${w.position}</span>
+                <small>${esc(w.provider)}${w.model ? ' · ' + esc(w.model) : ''} · chờ ${w.wait_seconds}s</small>
+                <button type="button" class="queue-cancel-btn" data-cancel-qid="${esc(w.id)}" title="Huỷ câu hỏi này khỏi hàng chờ">×</button>
+              </div>
+              <div class="queue-item-prompt">${esc(w.prompt)}</div>
+            </div>
+          `);
+        }
+        listEl.innerHTML = rows.length ? rows.join('') : '<div class="queue-empty">Hiện không có câu hỏi nào trong phiên chờ.</div>';
+        listEl.querySelectorAll('[data-cancel-qid]').forEach(btn => {
+          btn.onclick = async e => {
+            e.stopPropagation();
+            const qid = btn.dataset.cancelQid;
+            await fetch(`/api/v1/queue/${encodeURIComponent(qid)}`, { method: 'DELETE' });
+            refreshQueueStatus();
+          };
+        });
+      }
+
+      // Poll faster while busy so user sees live transitions in the queue
+      clearTimeout(queueTimer);
+      queueTimer = setTimeout(refreshQueueStatus, busy ? 700 : 2500);
+    } catch {
+      clearTimeout(queueTimer);
+      queueTimer = setTimeout(refreshQueueStatus, 2500);
+    }
+  }
+  window.addEventListener('workroom:queue-refresh', refreshQueueStatus);
+  window.addEventListener('agentos:thinking-start', () => setTimeout(refreshQueueStatus, 50));
+  window.addEventListener('agentos:thinking-stop', () => setTimeout(refreshQueueStatus, 50));
+  refreshQueueStatus();
 
   // Fix 1: Set default Ollama model to nemotron-3.5-lightning:latest & clean up cached embedding model (bge-m3)
   try {
@@ -233,8 +340,130 @@
     }
 
     /* =====================================================================
-       3. SHARED FEATURES (HISTORY DELETE, SLASH '/' SKILL CREATOR, TAILSCALE UI)
+       3. SHARED FEATURES (QUEUE PILL, HISTORY DELETE, SLASH '/' SKILL CREATOR, TAILSCALE UI)
        ===================================================================== */
+    .statuspill.queue-pill {
+      cursor: pointer;
+      user-select: none;
+      transition: all .2s ease;
+    }
+    .statuspill.queue-pill:hover {
+      border-color: #8cae67;
+      color: #fff;
+      transform: translateY(-1px);
+    }
+    .statuspill.queue-pill.is-busy {
+      border-color: rgba(251, 146, 60, 0.65) !important;
+      color: #fdba74 !important;
+      background: rgba(36, 22, 12, 0.92) !important;
+    }
+    .statuspill.queue-pill.is-busy i {
+      background: #fb923c !important;
+      box-shadow: 0 0 8px #fb923c !important;
+    }
+    .queue-pop {
+      display: none;
+      position: absolute;
+      right: 44px;
+      top: 46px;
+      width: 340px;
+      padding: 12px 14px;
+      background: #161411;
+      border: 1px solid #3d362e;
+      border-radius: 13px;
+      z-index: 38;
+      box-shadow: 0 22px 52px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      font: 11px/1.5 var(--sans, -apple-system, sans-serif);
+      color: #d6cec3;
+    }
+    .queue-pop.open {
+      display: block;
+      animation: menuPop .2s cubic-bezier(.16, 1, .3, 1);
+    }
+    .queue-pop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font: 700 10px var(--mono, monospace);
+      color: #cbe89e;
+      letter-spacing: .5px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #2b251f;
+      margin-bottom: 8px;
+    }
+    .queue-pop-head small {
+      color: #a49d95;
+      font-weight: 500;
+    }
+    .queue-pop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+    .queue-empty {
+      padding: 12px 6px;
+      text-align: center;
+      color: #8f877d;
+      font: 11px var(--mono, monospace);
+    }
+    .queue-item {
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: #12100d;
+      border: 1px solid #2f2923;
+    }
+    .queue-item.processing {
+      border-color: rgba(74, 222, 128, 0.45);
+      background: rgba(20, 29, 17, 0.75);
+    }
+    .queue-item.waiting {
+      border-color: rgba(251, 146, 60, 0.4);
+      background: rgba(33, 22, 14, 0.65);
+    }
+    .queue-item-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+      font: 600 9.5px var(--mono, monospace);
+    }
+    .queue-item-top small {
+      color: #a49d95;
+      font-weight: 400;
+      margin-left: auto;
+    }
+    .queue-tag.active { color: #4ade80; }
+    .queue-tag.wait { color: #fb923c; }
+    .queue-item-prompt {
+      color: #ede6dc;
+      font-size: 12px;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      word-break: break-word;
+    }
+    .queue-cancel-btn {
+      width: 20px;
+      height: 20px;
+      border: 1px solid #4d332f;
+      border-radius: 5px;
+      background: #261614;
+      color: #f2ada8;
+      font: 13px/1 sans-serif;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .queue-cancel-btn:hover {
+      background: #3d1f1c;
+      color: #fff;
+      border-color: #c95b53;
+    }
     #historyRows .route {
       display: flex;
       align-items: center;

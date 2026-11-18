@@ -255,7 +255,7 @@ async def chat(request: Request, body: ChatRequest):
     rid = str(uuid.uuid4())
 
     if not body.stream:
-        async with st.queue.slot():
+        async with st.queue.slot(prompt=body.message, provider="ollama", model=chosen_model):
             await st.models.ensure(chosen_model)
             st.models.acquire(chosen_model)
             t0 = time.monotonic()
@@ -281,7 +281,7 @@ async def chat(request: Request, body: ChatRequest):
     async def gen():
         parts, finish, t0, ttft = [], "stop", time.monotonic(), None
         try:
-            async with st.queue.slot():
+            async with st.queue.slot(prompt=body.message, provider="ollama", model=chosen_model):
                 await st.models.ensure(chosen_model)
                 st.models.acquire(chosen_model)
                 _active_streams[rid] = cancel
@@ -562,6 +562,18 @@ async def tailscale_delete_user(request: Request, device_id: str, caller_device_
 @router.get("/system/tasks")
 async def sys_tasks(request: Request):
     return {"queue": request.app.state.queue.stats(), "tasks": request.app.state.agents.list_tasks(20)}
+
+
+@router.get("/queue")
+async def get_queue(request: Request):
+    return request.app.state.queue.stats()
+
+
+@router.delete("/queue/{item_id}")
+async def cancel_queued_item(request: Request, item_id: str):
+    if not request.app.state.queue.cancel_waiting(item_id):
+        raise HTTPException(404, "Câu hỏi không còn ở trạng thái chờ hoặc đã bắt đầu xử lý.")
+    return {"cancelled": True, "id": item_id}
 
 
 @router.get("/system/diagnostics")

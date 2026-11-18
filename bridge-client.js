@@ -288,12 +288,25 @@
     return outputs.length ? outputs.join('\n\n') : 'No agents are currently available in this workflow. Check the steps in Workflow.';
   }
 
+  let inFlightCount = 0;
   form?.addEventListener('submit', async (event) => {
     event.preventDefault(); event.stopImmediatePropagation();
     const prompt = document.getElementById('commandInput').value.trim();
     if (!prompt) { document.getElementById('commandInput').focus(); return; }
+    clearComposer();
     const selected = provider.value;
-    window.dispatchEvent(new CustomEvent('agentos:thinking-start'));
+    inFlightCount += 1;
+    if (inFlightCount === 1) {
+      window.dispatchEvent(new CustomEvent('agentos:thinking-start'));
+    } else {
+      const toastEl = document.getElementById('toast');
+      if (toastEl) {
+        toastEl.textContent = `Đã đưa câu hỏi vào hàng chờ (Vị trí chờ #${inFlightCount - 1})`;
+        toastEl.classList.add('show');
+        setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+    }
+    setTimeout(() => window.dispatchEvent(new CustomEvent('workroom:queue-refresh')), 80);
     const providerTitle = selected === 'multi' ? 'Multi-Agent' : selected === 'ollama' ? `Ollama · ${model.value}` : selected === 'gemini' ? `Gemini · ${selectedGeminiModel()?.displayName || localStorage.getItem('agentos:geminiModel') || 'model'}` : selected === 'codex' ? 'Codex' : selected === 'claude-desktop' ? 'Claude Desktop' : 'Antigravity Desktop';
     const historyItem = { provider: selected, title: providerTitle, prompt, time: new Date().toISOString(), ok: false, preview: '', answer: '' };
     result.classList.remove('ab-error'); result.textContent = '';
@@ -316,7 +329,6 @@
         historyItem.answer = savedChatId ? `Reopened the saved Claude chat${promptCopied ? ' and copied the prompt' : ''}. ${promptCopied ? 'Paste it into the chat and send it' : 'If the prompt was not copied automatically, click COPY PROMPT and paste it into the chat'}, Workroom is waiting for the MCP response. Session ID: ${handoff.taskId.slice(0, 8)}.` : `Opened Claude Desktop with the prompt prefilled. Send it in Claude; Workroom is waiting for the MCP response. To reuse this chat, save its URL in Claude settings. Session ID: ${handoff.taskId.slice(0, 8)}.`;
         historyItem.preview = historyItem.answer;
         result.textContent = historyItem.answer;
-        clearComposer();
         window.dispatchEvent(new CustomEvent('agentos:run', { detail: historyItem }));
         return;
       }
@@ -331,7 +343,6 @@
         historyItem.answer = `Prompt copied and Antigravity Desktop opened. Paste and send it in the app; Workroom is waiting for the MCP response. Session ID: ${handoff.taskId.slice(0, 8)}.`;
         historyItem.preview = historyItem.answer;
         result.textContent = historyItem.answer;
-        clearComposer();
         window.dispatchEvent(new CustomEvent('agentos:run', { detail: historyItem }));
         return;
       }
@@ -340,19 +351,35 @@
         result.textContent = summary;
         historyItem.ok = true; historyItem.answer = summary; historyItem.preview = summary.slice(0, 240);
         window.dispatchEvent(new CustomEvent('agentos:run', { detail: historyItem }));
-        clearComposer();
         return;
       }
-      const payload = { provider: selected, model: ['ollama','gemini'].includes(selected) ? model.value : undefined, prompt };
+      const payload = {
+        provider: selected,
+        model: ['ollama','gemini'].includes(selected) ? model.value : undefined,
+        prompt,
+        caller_device_id: localStorage.getItem('workroom:callerDeviceId') || undefined,
+      };
       const r = await fetch('/api/run', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
       const data = await r.json();
+      if (r.status === 499) return; // Cancelled from waiting queue
       if (!r.ok) throw new Error(data.error || `Bridge HTTP ${r.status}`);
       result.textContent = data.text || '(No content returned)';
       historyItem.ok = true; historyItem.answer = result.textContent; historyItem.preview = result.textContent.slice(0, 240);
       window.dispatchEvent(new CustomEvent('agentos:run', { detail: historyItem }));
-      clearComposer();
-    } catch (e) { result.classList.add('ab-error'); result.textContent = historyItem.handoff ? e.message : `Failed: ${e.message}`; historyItem.answer=result.textContent; historyItem.preview=e.message; window.dispatchEvent(new CustomEvent('agentos:run', { detail: historyItem })); }
-    finally { if(coreState)coreState.textContent='READY'; window.dispatchEvent(new CustomEvent('agentos:thinking-stop')); }
+    } catch (e) {
+      result.classList.add('ab-error');
+      result.textContent = historyItem.handoff ? e.message : `Failed: ${e.message}`;
+      historyItem.answer = result.textContent;
+      historyItem.preview = e.message;
+      window.dispatchEvent(new CustomEvent('agentos:run', { detail: historyItem }));
+    } finally {
+      inFlightCount = Math.max(0, inFlightCount - 1);
+      window.dispatchEvent(new CustomEvent('workroom:queue-refresh'));
+      if (inFlightCount === 0) {
+        if (coreState) coreState.textContent = 'READY';
+        window.dispatchEvent(new CustomEvent('agentos:thinking-stop'));
+      }
+    }
   }, true);
   const s = document.createElement('script'); s.src = '/workstation-drawer.js'; s.defer = true; document.head.appendChild(s);
 })();

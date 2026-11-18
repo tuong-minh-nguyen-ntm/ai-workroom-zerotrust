@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     codex_bin: str = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
 
     max_concurrent_generations: int = 1
-    max_queued_generations: int = 2
+    max_queued_generations: int = 30
     default_max_output_tokens: int = 2048
     max_prompt_chars: int = 12000
     history_char_budget: int = 24000  # crude token budget (~6k tokens) until Phase 2 tokenizer

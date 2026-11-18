@@ -283,9 +283,10 @@ async def run(req: Request):
     provider = d.get("provider")
     if not caller.get("is_admin") and provider not in ("ollama", "gemini"):
         return err(403, "Hệ thống này đã bị khóa với người dùng thường. Bạn chỉ được sử dụng Gemini và AI Local.")
+    user_label = caller.get("display_name") or "Local"
     if provider == "ollama":
         model, _ = req.app.state.models.route(prompt, str(d.get("model") or ""))
-        async with req.app.state.queue.slot():
+        async with req.app.state.queue.slot(prompt=prompt, provider="ollama", model=model, user=user_label):
             await req.app.state.models.ensure(model)
             req.app.state.models.acquire(model)
             try:
@@ -297,9 +298,12 @@ async def run(req: Request):
             finally:
                 req.app.state.models.release(model)
     elif provider == "gemini":
-        text = await gemini_chat(str(d.get("model") or ""), prompt)
+        gmodel = str(d.get("model") or "")
+        async with req.app.state.queue.slot(prompt=prompt, provider="gemini", model=gmodel, user=user_label):
+            text = await gemini_chat(gmodel, prompt)
     elif provider == "codex":
-        text = await codex_review(prompt)
+        async with req.app.state.queue.slot(prompt=prompt, provider="codex", model="codex-cli", user=user_label):
+            text = await codex_review(prompt)
     else:
         return err(400, "Unsupported provider. Claude Desktop and Antigravity Desktop use app handoff mode.")
     return {"text": text, "provider": provider, "reviewRequired": True}
