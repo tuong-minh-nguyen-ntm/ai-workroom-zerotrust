@@ -155,6 +155,19 @@ async def gemini_chat(model: str, prompt: str) -> str:
     if not model:
         raise ProviderError("Choose a Gemini model from the list first.", 400)
     async with httpx.AsyncClient(timeout=120) as c:
+        # 1. Try standard generateContent endpoint first (most reliable across Gemini 3.x/4.x & Gemma 4)
+        r_gc = await c.post(
+            f"{GEMINI_BASE}/models/{model}:generateContent",
+            headers={"x-goog-api-key": key},
+            json={"contents": [{"parts": [{"text": prompt}]}]},
+        )
+        if r_gc.status_code == 200:
+            d_gc = r_gc.json()
+            parts = d_gc.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+            txt = "\n".join(p.get("text", "") for p in parts if p.get("text"))
+            if txt:
+                return txt
+        # 2. Fallback to interactions endpoint
         r = await c.post(f"{GEMINI_BASE}/interactions", headers={"x-goog-api-key": key},
                          json={"model": model, "input": prompt})
     d = r.json() if r.content else {}
