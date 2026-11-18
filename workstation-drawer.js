@@ -19,6 +19,42 @@
   document.getElementById('lai-fab')?.remove();
   document.getElementById('lai-drawer')?.remove();
 
+  // Fix 1: Clean up any cached embedding model (bge-m3) from localStorage chat model selections & error history
+  try {
+    const savedOllama = localStorage.getItem('agentos:ollamaModel') || '';
+    if (/bge|embed/i.test(savedOllama)) {
+      localStorage.setItem('agentos:ollamaModel', 'qwen3:14b');
+    }
+    const byAgent = JSON.parse(localStorage.getItem('agentos:modelByAgent') || '{}');
+    if (byAgent.local && /bge|embed/i.test(byAgent.local)) {
+      byAgent.local = 'qwen3:14b';
+      localStorage.setItem('agentos:modelByAgent', JSON.stringify(byAgent));
+    }
+    const hist = JSON.parse(localStorage.getItem('agentos:workHistory') || '[]');
+    const cleanedHist = hist.filter(x => !String(x?.answer || x?.preview || '').includes('does not support chat'));
+    if (cleanedHist.length !== hist.length) {
+      localStorage.setItem('agentos:workHistory', JSON.stringify(cleanedHist));
+    }
+  } catch {}
+
+  // Fix 2: Prevent multiple/orphaned "AGENT IS THINKING..." cards & ensure WORKING state always resets
+  function clearAllThinkingCards() {
+    document.querySelectorAll('#outputScroll .thinking-card').forEach(el => el.remove());
+  }
+  window.addEventListener('agentos:thinking-start', () => {
+    setTimeout(() => {
+      const cards = [...document.querySelectorAll('#outputScroll .thinking-card')];
+      // Keep only the newest thinking card, remove any duplicates
+      cards.slice(1).forEach(el => el.remove());
+    }, 0);
+  });
+  window.addEventListener('agentos:thinking-stop', () => {
+    setTimeout(clearAllThinkingCards, 0);
+  });
+  window.addEventListener('agentos:run', () => {
+    setTimeout(clearAllThinkingCards, 0);
+  });
+
   // Save original provider & agentView options so switching back to Admin restores 100% original options
   const agentViewSelect = document.getElementById('agentView');
   const abProviderSelect = document.getElementById('ab-provider');

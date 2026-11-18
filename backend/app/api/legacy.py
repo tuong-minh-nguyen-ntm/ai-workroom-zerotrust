@@ -13,6 +13,7 @@ from fastapi.responses import JSONResponse
 
 from ..config import FRONTEND_DIR, settings
 from ..core import tailscale_manager
+from ..core.model_manager import EMBED_HINT
 from ..providers.ollama_provider import ProviderError
 
 router = APIRouter(prefix="/api")
@@ -84,8 +85,10 @@ def mcp_configured(file: Path) -> dict:
 async def health(request: Request):
     st = request.app.state
     try:
-        models = [m["name"] for m in await st.ollama.list_models()]
-        local = {"connected": True, "models": models, "detail": "Ollama API ready (via FastAPI)"}
+        all_models = [m["name"] for m in await st.ollama.list_models() if not EMBED_HINT.search(m["name"])]
+        # Put fast default chat model qwen3:14b first so fresh sessions pick a fast chat-capable LLM
+        all_models.sort(key=lambda n: (0 if n == "qwen3:14b" else 1))
+        local = {"connected": True, "models": all_models, "detail": "Ollama API ready (via FastAPI)"}
     except ProviderError as e:
         local = {"connected": False, "models": [], "detail": str(e)}
     codex = await cli_status(settings.codex_bin, ["login", "status"])
@@ -286,7 +289,10 @@ async def run(req: Request):
             await req.app.state.models.ensure(model)
             req.app.state.models.acquire(model)
             try:
-                opts = req.app.state.models.options_for(model, {"max_tokens": settings.default_max_output_tokens})
+                base_opts: dict = {"max_tokens": settings.default_max_output_tokens}
+                if "deepseek-r1" not in model:
+                    base_opts["think"] = False
+                opts = req.app.state.models.options_for(model, base_opts)
                 text = await req.app.state.ollama.chat(model, [{"role": "user", "content": prompt}], opts)
             finally:
                 req.app.state.models.release(model)

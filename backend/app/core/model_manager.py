@@ -50,9 +50,9 @@ class ModelManager:
         return min(ctx, native) if native else ctx
 
     def route(self, message: str, requested: str, task: str | None = None, has_image: bool = False) -> tuple[str, str]:
-        """Return (model, reason). Exact tag passes through; 'auto' uses task hint then keyword heuristics."""
+        """Return (model, reason). Exact tag passes through (unless it is an embedding model); 'auto' uses heuristics."""
         roles = self.settings().roles
-        if requested and requested != "auto":
+        if requested and requested != "auto" and not EMBED_HINT.search(requested):
             return requested, "explicit"
         if task in ("chat", "reasoning", "coding", "general", "lightweight"):
             return getattr(roles, task), f"task={task}"
