@@ -1,0 +1,653 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Workroom</title>
+<style>
+
+:root{--bg:#0b0908;--ink:#ede8e0;--soft:#b8b0a6;--dim:#958d83;--line:#2d2824;--panel:#151210;--green:#b6e878;--teal:#73d8c5;--amber:#e5b368;--red:#ef7c75;--violet:#b0a2e3;--core:#9a6bff;--mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--sans:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;color-scheme:dark}
+::selection{background:color-mix(in srgb,var(--core) 32%,#1d2515);color:#fff}
+*{box-sizing:border-box}
+html{scrollbar-width:thin;scrollbar-color:#433c34 #0e0c0b}
+body{margin:0;color:var(--ink);background:radial-gradient(ellipse 90% 50% at 50% -10%,color-mix(in srgb,var(--core) 9%,#14110e) 0%,var(--bg) 65%);font-family:var(--sans);font-size:13px;line-height:1.5;min-height:100vh;overflow-x:hidden;padding-bottom:46px;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.app{min-height:100vh}
+
+/* ===== Top Navigation Bar with 3D Pill Indicator ===== */
+.top{height:60px;border-bottom:1px solid #28231f;background:rgba(14,12,11,.84);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);display:flex;align-items:center;padding:0 26px;gap:16px;position:sticky;top:0;z-index:25;box-shadow:0 8px 32px rgba(0,0,0,.4)}
+.logo{font:600 13px var(--mono);letter-spacing:2px;color:#efe9df;display:flex;align-items:center;gap:10px;text-decoration:none;padding:6px 10px;border-radius:8px;transition:transform .25s cubic-bezier(.16,1,.3,1),background .2s}
+.logo:hover{background:rgba(255,255,255,.04);transform:translateY(-1px)}
+.logo i{width:9px;height:9px;background:var(--green);border-radius:50%;box-shadow:0 0 14px var(--green),0 0 4px #fff}
+.topnav{display:flex!important;align-items:center;gap:4px;margin-left:18px;padding:4px;background:#141210;border:1px solid #2b2621;border-radius:11px;box-shadow:inset 0 1px 2px rgba(0,0,0,.5)}
+.topnav button{height:32px;border:1px solid transparent;border-radius:8px;padding:0 14px;color:var(--soft);background:transparent;font:500 11px var(--mono);letter-spacing:.4px;transition:color .2s,background .22s,border-color .22s,transform .2s cubic-bezier(.16,1,.3,1),box-shadow .22s}
+.topnav button:hover{color:#fff;background:rgba(255,255,255,.04)}
+.topnav button.active{color:#12140e;background:var(--green);border-color:#d4f7a2;font-weight:600;box-shadow:0 4px 14px -2px rgba(182,232,120,.45),inset 0 1px 0 rgba(255,255,255,.45);transform:translateZ(4px)}
+.topright{margin-left:auto;display:flex;align-items:center;gap:10px;position:relative}
+.topbutton{border:1px solid #38312b;background:linear-gradient(180deg,#1d1916,#141210);color:#d5cdc2;padding:7px 11px;border-radius:8px;font:500 11px var(--mono);box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05);transition:transform .2s cubic-bezier(.16,1,.3,1),border-color .2s,color .2s,box-shadow .2s}
+.topbutton:hover{border-color:#7d6e57;color:#fff;transform:translateY(-1px);box-shadow:0 5px 14px rgba(0,0,0,.45)}
+.statuspill{display:flex;gap:7px;align-items:center;border:1px solid #3c4a32;color:#cbe89e;background:rgba(24,31,19,.85);padding:6px 11px;border-radius:99px;font:500 10px var(--mono);letter-spacing:.5px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.statuspill i{width:6px;height:6px;background:var(--green);border-radius:50%;box-shadow:0 0 8px var(--green);animation:pulse 2s infinite}
+.overflowmenu{display:none;position:absolute;right:0;top:46px;min-width:220px;padding:6px;background:#181512;border:1px solid #3d362e;border-radius:12px;z-index:30;box-shadow:0 20px 48px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.06);transform-origin:top right;animation:menuPop .22s cubic-bezier(.16,1,.3,1)}
+@keyframes menuPop{from{opacity:0;transform:scale(.94) translateY(-6px)}to{opacity:1;transform:none}}
+.overflowmenu.open{display:grid;gap:2px}
+.overflowmenu button{background:none;border:0;border-radius:8px;text-align:left;padding:9px 12px;color:#d6cec3;font:11px var(--mono);transition:background .15s,color .15s,padding-left .15s}
+.overflowmenu button:hover{background:#25201b;color:var(--green);padding-left:15px}
+
+/* ===== Views & 3D Perspective Stage ===== */
+.view{display:none;perspective:1400px}
+.view.active{display:block;animation:viewEnter .42s cubic-bezier(.16,1,.3,1) both}
+@keyframes viewEnter{from{opacity:0;transform:translateY(10px) rotateX(1.5deg)}to{opacity:1;transform:none}}
+.wrap{max-width:1380px;margin:auto;padding:24px 26px 42px;perspective:1400px}
+.secondary{max-width:1380px;margin:auto;padding:28px 26px 42px;perspective:1400px}
+.micro{font:500 10px var(--mono);letter-spacing:1.2px;color:var(--dim);text-transform:uppercase}
+.head,.secondaryhead{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;gap:16px}
+.head h1,.secondaryhead h1{font-size:clamp(22px,2.2vw,28px);font-weight:600;letter-spacing:-.03em;margin:0;color:#f5f0e8;text-shadow:0 2px 16px rgba(0,0,0,.5)}
+.head p,.secondaryhead p{margin:6px 0 0;color:var(--soft);font-size:13px;max-width:68ch}
+.head-actions{display:flex;gap:8px;align-items:center}
+
+/* ===== Tactile 3D Buttons & Controls ===== */
+.btn{border:1px solid #3c352e;background:linear-gradient(180deg,#211d19 0%,#161311 100%);color:#dfd7cc;padding:8px 13px;border-radius:8px;font:500 11px var(--mono);letter-spacing:.3px;box-shadow:0 3px 8px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.06);transition:transform .2s cubic-bezier(.16,1,.3,1),border-color .2s,color .2s,box-shadow .2s,background .2s}
+.btn:hover{color:#fff;border-color:#7d715e;transform:translateY(-1.5px);box-shadow:0 6px 16px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
+.btn:active{transform:translateY(0) scale(.97)}
+.btn.primary{background:linear-gradient(180deg,#d2f499 0%,#b0e26f 100%);border-color:#d8f8a4;color:#11140c;font-weight:600;box-shadow:0 4px 16px rgba(182,232,120,.3),inset 0 1px 0 rgba(255,255,255,.6)}
+.btn.primary:hover{background:linear-gradient(180deg,#dff9b0 0%,#beec82 100%);box-shadow:0 8px 22px rgba(182,232,120,.45),inset 0 1px 0 rgba(255,255,255,.8);color:#0b0d08}
+.btn.ghost{background:transparent;box-shadow:none}
+
+/* ===== 3D Surface Panels & Interactive Tilt Cards ===== */
+.grid{display:grid;gap:12px}
+.panel{border:1px solid #322c26;background:linear-gradient(155deg,#191613 0%,#12100e 100%);border-radius:14px;min-width:0;position:relative;box-shadow:0 12px 32px -8px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.05);transform-style:preserve-3d;transition:transform .28s cubic-bezier(.16,1,.3,1),border-color .25s,box-shadow .28s}
+.panel::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.045),transparent 60%);opacity:0;transition:opacity .3s}
+.panel:hover::after{opacity:1}
+.tilt-card{will-change:transform}
+.tilt-card:hover{border-color:#52483d;box-shadow:0 18px 40px -10px rgba(0,0,0,.7),0 0 24px -8px color-mix(in srgb,var(--core) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.09)}
+.paneltitle{min-height:44px;padding:6px 14px;border-bottom:1px solid #2a2520;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font:600 10px var(--mono);letter-spacing:.9px;color:#d8d0c5;background:rgba(255,255,255,.015);border-radius:14px 14px 0 0}
+.paneltitle small{font-size:10px;color:var(--soft);letter-spacing:.2px;font-weight:400}
+
+/* ===== Stats & Metrics ===== */
+.stat{padding:14px 16px;position:relative;overflow:hidden}
+.stat:before{content:'';position:absolute;right:-16px;top:-24px;width:84px;height:84px;border-radius:50%;background:radial-gradient(circle,rgba(182,232,120,.14),transparent 70%)}
+.statlabel{font:600 10px var(--mono);letter-spacing:.8px;color:var(--soft)}
+.statval{font:600 26px var(--mono);margin:8px 0 4px;color:#f3ede4;font-variant-numeric:tabular-nums}
+.statfoot{font:11px var(--mono);color:var(--dim)}
+
+/* ===== 3D Interactive Sphere Panel & Orbital Stage ===== */
+.spherepanel{height:min(76vh,760px)!important;min-height:600px;position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--core) 34%,#322c26);background:radial-gradient(ellipse 75% 65% at 50% 42%,color-mix(in srgb,var(--core) 22%,#171512) 0%,#12100e 48%,#0b0a09 86%);box-shadow:0 24px 60px -12px rgba(0,0,0,.75),0 0 50px -16px color-mix(in srgb,var(--core) 25%,transparent),inset 0 1px 0 rgba(255,255,255,.08);perspective:1000px}
+.spherepanel:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 25%,rgba(10,9,8,.88) 92%);pointer-events:none;z-index:1}
+.spherepanel:after{display:none!important}
+.spherepanel .paneltitle{position:relative;z-index:4;background:rgba(16,14,12,.68);backdrop-filter:blur(10px)}
+.spherepanel canvas{position:absolute;inset:44px 0 32px;width:100%;height:calc(100% - 76px);z-index:1;cursor:grab;animation:none!important}
+.spherepanel canvas:active{cursor:grabbing}
+.field-controls{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap}
+.field-controls select{display:none!important}
+
+.corestatus{position:absolute;z-index:3;top:56px;width:100%;display:flex;justify-content:center;gap:20px;font:500 10px var(--mono);letter-spacing:1.2px;color:var(--soft);pointer-events:none;text-shadow:0 2px 8px #000}
+.corestatus b{color:var(--green);font-weight:600}
+.sphere-word{position:absolute;z-index:3;top:43%!important;bottom:auto!important;width:100%;text-align:center;font:600 clamp(24px,3.2vw,36px) var(--mono);letter-spacing:9px;color:#f3f5ec;text-shadow:0 4px 28px var(--core),0 0 60px color-mix(in srgb,var(--core) 60%,transparent);pointer-events:none;transition:text-shadow .5s,color .4s,transform .25s ease-out;will-change:transform}
+.sphere-sub{position:absolute;z-index:3;top:51%!important;bottom:auto!important;display:block!important;width:100%;text-align:center;font:500 10px var(--mono);letter-spacing:2.4px;color:var(--soft);text-transform:uppercase;pointer-events:none;text-shadow:0 2px 10px #000;transition:color .4s,transform .25s ease-out}
+.sphere-word.swap{animation:wordSwap .75s cubic-bezier(.16,1,.3,1)}
+@keyframes wordSwap{0%{opacity:0;filter:blur(10px);transform:translateY(12px) scale(.92);letter-spacing:.5em}65%{opacity:1;filter:blur(0)}100%{opacity:1;filter:none;transform:none}}
+.sphere-sub.swap{animation:subSwap .75s .06s cubic-bezier(.16,1,.3,1) both}
+@keyframes subSwap{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.spherepanel.switching{animation:panelFlash .95s cubic-bezier(.16,1,.3,1)}
+@keyframes panelFlash{0%{box-shadow:inset 0 0 0 1.5px var(--core),inset 0 0 85px -10px var(--core),0 24px 60px -12px rgba(0,0,0,.75)}100%{box-shadow:inset 0 0 0 1px transparent,inset 0 0 0 transparent,0 24px 60px -12px rgba(0,0,0,.75)}}
+
+.agentchips{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.agentchips button{font:500 10px var(--mono);letter-spacing:.4px;color:var(--soft);border:1px solid #30362c;background:rgba(15,17,14,.85);padding:5px 10px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;transition:transform .2s cubic-bezier(.16,1,.3,1),border-color .2s,color .2s,box-shadow .2s,background .2s}
+.agentchips button i{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75;flex:none}
+.agentchips button:hover{color:#fff;border-color:#5b6753;transform:translateY(-1px)}
+.agentchips button.on{color:#fff;background:rgba(28,32,25,.96);border-color:var(--core);box-shadow:0 0 14px -2px color-mix(in srgb,var(--core) 60%,transparent),inset 0 1px 0 rgba(255,255,255,.12);transform:translateY(-1px)}
+.agentchips button.on i{opacity:1;box-shadow:0 0 8px currentColor}
+
+/* ===== Floating 3D Prompt Composer ===== */
+.composer{position:absolute;z-index:6;left:50%;bottom:20px;transform:translateX(-50%) translateZ(20px);width:min(800px,calc(100% - 32px));display:flex;flex-direction:column;padding:9px;background:rgba(24,21,18,.86);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid #3e372f;border-radius:22px;box-shadow:0 24px 56px rgba(0,0,0,.78),0 0 0 1px rgba(255,255,255,.04) inset;transition:transform .28s cubic-bezier(.16,1,.3,1),border-color .25s,box-shadow .28s}
+.composer:focus-within{transform:translateX(-50%) translateY(-2px) translateZ(26px);border-color:color-mix(in srgb,var(--core) 55%,#5f7a3f);box-shadow:0 28px 64px rgba(0,0,0,.85),0 0 32px -6px color-mix(in srgb,var(--core) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.09)}
+.composer.drag{border-color:var(--green);box-shadow:0 0 0 3px rgba(182,232,120,.2),0 24px 56px rgba(0,0,0,.8)}
+.attach-tray{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1),margin .28s}
+.attach-tray.has{grid-template-rows:1fr;margin-bottom:8px}
+.attach-list{min-height:0;max-height:92px;overflow-y:auto;overflow-x:hidden;display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:flex;align-items:center;gap:8px;max-width:230px;height:40px;padding:0 8px;background:#24201c;border:1px solid #3c352c;border-radius:12px;animation:chipIn .28s cubic-bezier(.2,.9,.3,1.2) both;transition:border-color .18s,transform .18s,background .18s}
+.chip:hover{border-color:#688446;background:#2b2620;transform:translateY(-1px)}
+.chip.out{animation:chipOut .18s both}
+.chip .thumb{width:28px;height:28px;border-radius:8px;object-fit:cover;flex:none;background:#12100f}
+.chip .ficon{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:8px;border:1px solid #3a4430;background:#1a2014;color:var(--green)}
+.chip .ficon svg{width:15px;height:15px}
+.chip .meta{min-width:0;display:flex;flex-direction:column;gap:1px}
+.chip .meta b{font:500 11px var(--sans);color:#ede8e0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip .meta small{font:9px var(--mono);color:var(--soft)}
+.chip .x{width:22px;height:22px;flex:none;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--soft);transition:background .18s,color .18s,transform .25s}
+.chip .x svg{width:12px;height:12px}
+.chip .x:hover{background:#3a1f1c;color:var(--red);transform:rotate(90deg)}
+@keyframes chipIn{from{opacity:0;transform:translateY(8px) scale(.9)}}
+@keyframes chipOut{to{opacity:0;transform:scale(.85)}}
+.pcard{display:flex;flex-direction:column;gap:9px;padding:12px 12px 9px;background:rgba(14,12,11,.9);border:1px solid #302a24;border-radius:16px;position:relative;transition:border-color .2s,box-shadow .2s}
+.composer:focus-within .pcard{border-color:#5f7a3f;box-shadow:0 0 0 3px rgba(182,232,120,.1)}
+.pcard textarea{display:block;width:100%;min-height:24px;max-height:180px;resize:none;border:0;outline:0;background:transparent;color:#f5f0e8;padding:0 4px;font:14px/1.55 var(--sans);overflow-y:auto;scrollbar-width:thin;scrollbar-color:#3a352f transparent}
+.pcard textarea::placeholder{color:var(--dim)}
+.ptools{display:flex;align-items:center;gap:7px}.spacer{flex:1}
+.ibtn{position:relative;width:36px;height:36px;flex:none;display:grid;place-items:center;border:1px solid #322c26;border-radius:11px;background:linear-gradient(180deg,#1c1815,#14110f);color:#cac2b7;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:background .18s,border-color .18s,color .18s,transform .18s cubic-bezier(.16,1,.3,1)}
+.ibtn svg{width:17px;height:17px;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.ibtn:hover{background:#26211c;border-color:#5c7640;color:#fff;transform:translateY(-1.5px)}
+.ibtn:active{transform:scale(.92)}
+.addfile:hover svg{transform:rotate(90deg)}
+.seg{display:flex;gap:3px;padding:3px;background:#141210;border:1px solid #302a24;border-radius:13px}
+.seg button{height:30px;display:flex;align-items:center;padding:0 8px;border:0;border-radius:10px;background:transparent;color:var(--soft);font:500 11px var(--sans);white-space:nowrap;transition:background .2s,color .2s,box-shadow .25s,transform .15s}
+.seg button svg{width:16px;height:16px;flex:none}
+.seg button span{max-width:0;margin-left:0;overflow:hidden;opacity:0;transition:max-width .3s cubic-bezier(.2,.8,.2,1),margin .3s,opacity .2s}
+.seg button:hover{background:#221e19;color:#fff}.seg button:active{transform:scale(.94)}
+.seg button[aria-checked=true]{background:#202b17;color:var(--green);box-shadow:inset 0 0 0 1px #4d6535,0 0 14px -4px var(--green)}
+.seg button[aria-checked=true] span{max-width:150px;margin-left:6px;opacity:1}
+.seg button[data-v=assist][aria-checked=true]{background:#2a2113;color:var(--amber);box-shadow:inset 0 0 0 1px #6d5430,0 0 14px -4px var(--amber)}
+.seg button[data-v=full][aria-checked=true]{background:#2a1715;color:var(--red);box-shadow:inset 0 0 0 1px #713a35,0 0 14px -4px var(--red)}
+.model{position:relative}
+.modelbtn{height:36px;display:flex;align-items:center;gap:7px;padding:0 11px;border:1px solid #322c26;border-radius:11px;background:linear-gradient(180deg,#1c1815,#14110f);color:#e5ded4;font:500 11px var(--sans);box-shadow:0 2px 5px rgba(0,0,0,.3);transition:background .18s,border-color .18s,color .18s,transform .18s}
+.modelbtn svg{width:15px;height:15px;color:var(--green)}.modelbtn .chev{width:13px;height:13px;color:var(--soft);transition:transform .25s}
+.modelbtn:hover{background:#26211c;border-color:#5c7640;color:#fff;transform:translateY(-1.5px)}
+.modelbtn[aria-expanded=true]{border-color:#688446;color:#fff}.modelbtn[aria-expanded=true] .chev{transform:rotate(180deg)}
+.modelmenu{position:absolute;left:0;bottom:calc(100% + 9px);min-width:220px;max-height:260px;overflow:auto;padding:6px;background:rgba(24,21,18,.96);backdrop-filter:blur(16px);border:1px solid #433b33;border-radius:14px;box-shadow:0 20px 48px rgba(0,0,0,.85);opacity:0;visibility:hidden;transform:translateY(8px) scale(.96);transform-origin:bottom left;transition:opacity .18s,transform .22s cubic-bezier(.16,1,.3,1),visibility .18s;z-index:20}
+.modelmenu.open{opacity:1;visibility:visible;transform:none}
+.modelmenu button{display:flex;width:100%;align-items:center;gap:9px;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:#d6cec3;font:12px var(--sans);text-align:left;transition:background .15s,color .15s,padding-left .18s}
+.modelmenu button:hover{background:#28231e;color:#fff;padding-left:13px}
+.modelmenu button small{margin-left:auto;font:9px var(--mono);color:var(--soft)}
+.modelmenu .tick{width:14px;height:14px;opacity:0;color:var(--green);flex:none}
+.modelmenu button[aria-checked=true]{color:var(--green);font-weight:500}.modelmenu button[aria-checked=true] .tick{opacity:1}
+.mic .wave{display:none}.mic.active .mc{display:none}.mic.active .wave{display:block}
+.mic.active{color:var(--red);background:#2a1816;border-color:#6a3a35}
+.mic.active:after{content:'';position:absolute;inset:-2px;border-radius:13px;border:1px solid var(--red);animation:ripple 1.2s infinite}
+.wave line{transform-box:fill-box;transform-origin:center;animation:bar .9s ease-in-out infinite}.wave line:nth-child(2){animation-delay:.15s}.wave line:nth-child(3){animation-delay:.3s}.wave line:nth-child(4){animation-delay:.45s}
+@keyframes ripple{from{opacity:.7;transform:scale(1)}to{opacity:0;transform:scale(1.5)}}
+@keyframes bar{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+.send{width:42px;height:36px;flex:none;display:grid;place-items:center;border:0;border-radius:12px;background:linear-gradient(180deg,#d2f499,#b0e26f);color:#12130d;overflow:hidden;box-shadow:0 4px 14px -2px rgba(182,232,120,.45);transition:background .2s,color .2s,box-shadow .25s,transform .18s cubic-bezier(.16,1,.3,1)}
+.send svg{width:17px;height:17px;transition:transform .25s}
+.send:hover{background:linear-gradient(180deg,#dff9b0,#beec82);box-shadow:0 8px 20px -3px rgba(182,232,120,.65);transform:translateY(-1.5px)}.send:hover svg{transform:translate(2px,-2px)}
+.send:active{transform:scale(.93)}
+.send.idle{background:#232b1b;color:#8ea370;box-shadow:none}.send.idle:hover{background:#2e3a24;color:#d6efab}
+.send.fly svg{animation:fly .5s cubic-bezier(.5,0,.8,.5)}
+@keyframes fly{40%{transform:translate(26px,-26px);opacity:0}41%{transform:translate(-26px,26px);opacity:0}to{transform:none;opacity:1}}
+
+/* ===== Model switch animations ===== */
+.modelbtn b{display:inline-block;transform-origin:50% 60%;perspective:300px}
+.modelbtn.fx{animation:mbtnGlow .9s ease-out}
+@keyframes mbtnGlow{0%{box-shadow:0 0 0 0 var(--mfx,#b6e878),0 0 22px -2px var(--mfx,#b6e878);border-color:var(--mfx,#b6e878)}100%{box-shadow:0 0 0 12px transparent,0 0 0 transparent}}
+.lbl-blur{animation:lblBlur .8s cubic-bezier(.2,.8,.2,1)}
+@keyframes lblBlur{0%{opacity:0;filter:blur(8px);letter-spacing:.5em}60%{opacity:1;filter:blur(1px)}100%{filter:none;letter-spacing:normal}}
+.lbl-rise{animation:lblRise .55s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes lblRise{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+.lbl-slide{animation:lblSlide .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes lblSlide{0%{opacity:0;transform:translateX(28px) skewX(-14deg)}100%{opacity:1;transform:none}}
+.lbl-flip{animation:lblFlip .65s cubic-bezier(.2,.8,.2,1)}
+@keyframes lblFlip{0%{opacity:0;transform:rotateX(90deg)}100%{opacity:1;transform:none}}
+.lbl-turn{animation:lblTurn .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes lblTurn{0%{opacity:0;transform:rotateY(-100deg) scale(.8)}100%{opacity:1;transform:none}}
+.lbl-pop{animation:lblPop .6s cubic-bezier(.3,1.6,.4,1)}
+@keyframes lblPop{0%{opacity:0;transform:scale(.3)}100%{opacity:1;transform:none}}
+.lbl-glitch{animation:lblGlitch .6s steps(1,end)}
+@keyframes lblGlitch{0%{opacity:0}12%{opacity:1;transform:translate(-3px,1px);color:#73d8c5}24%{transform:translate(3px,-1px);color:#ed7871}36%{transform:translate(-2px,0);clip-path:inset(0 0 55% 0)}48%{transform:translate(2px,1px);clip-path:inset(45% 0 0 0)}60%{transform:none;clip-path:none;color:inherit}}
+.lbl-type{animation:lblType .7s steps(14,end)}
+@keyframes lblType{0%{clip-path:inset(0 100% 0 0)}100%{clip-path:inset(0 0 0 0)}}
+
+/* ===== Secondary Views, Lists, Tables, Modals ===== */
+.route{padding:11px 14px;display:flex;align-items:center;gap:11px;border-bottom:1px solid #26221e;transition:background .18s}
+.route:hover{background:rgba(255,255,255,.02)}
+.route:last-child{border:0}
+.route-icon{width:28px;height:28px;border:1px solid #3c362f;background:#1a1714;border-radius:8px;display:grid;place-items:center;color:var(--green);font:600 11px var(--mono);flex:none}
+.route-copy{flex:1;min-width:0}
+.route-copy b{font-size:12px;font-weight:500;color:#ece5dc;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.route-copy small{display:block;color:var(--soft);font:10px var(--mono);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.feedrow{padding:12px 14px;border-bottom:1px solid #26221e;display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:12px;transition:background .18s}
+.feedrow:hover{background:rgba(255,255,255,.025)}
+.feedrow:last-child{border-bottom:0}
+.score{font:600 11px var(--mono);color:var(--amber);background:rgba(229,179,104,.1);border:1px solid rgba(229,179,104,.28);border-radius:6px;padding:4px 6px;text-align:center;font-variant-numeric:tabular-nums}
+.feedrow b,.feedrow a{font-size:13px;line-height:1.45;font-weight:500;color:#eee7dd;transition:color .15s}
+.feedrow a:hover{color:var(--green)}
+.feedrow small{display:block;font:10px var(--mono);color:var(--soft);margin-top:4px}
+
+.badge{display:inline-flex;align-items:center;border:1px solid #485439;background:rgba(182,232,120,.1);color:#cbe89e;padding:3px 7px;border-radius:6px;font:600 9px var(--mono);letter-spacing:.4px;white-space:nowrap}
+.badge.yellow{color:#e8c47c;border-color:#665130;background:rgba(229,179,104,.1)}
+.badge.purple{color:#c6b8eb;border-color:#4e4463;background:rgba(176,162,227,.1)}
+
+.section{margin-top:16px}
+.cardgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.autosgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px}
+.autosgrid .panel{padding:16px;display:block;min-width:0}
+.autosgrid .panel>p{overflow-wrap:anywhere;color:var(--soft);font-size:12px;line-height:1.6;margin:10px 0 14px}
+.autosgrid .panel>.auto-review{min-width:0}
+.simplegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.searchbox{background:#141210;border:1px solid #3c352e;border-radius:8px;padding:8px 12px;color:#eee7dd;outline:none;font:11px var(--mono);min-width:210px;transition:border-color .2s,box-shadow .2s}
+.searchbox::placeholder{color:var(--dim)}
+.searchbox:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(182,232,120,.14)}
+
+.skill{padding:16px;display:flex;flex-direction:column;gap:10px}
+.skilltop{display:flex;align-items:center;gap:10px}
+.skillico{width:30px;height:30px;border:1px solid #424d34;background:rgba(182,232,120,.08);border-radius:8px;display:grid;place-items:center;color:var(--green);font:12px var(--mono);flex:none}
+.skilltop b{font:600 13px var(--sans);color:#f0eae1}
+.skill p{font-size:12px;line-height:1.55;color:var(--soft);margin:0;flex:1}
+
+.pipeline-steps{display:flex;align-items:stretch;gap:7px;padding:10px 0;flex-wrap:wrap}
+.pipeline-step{min-width:120px;display:flex;align-items:center;gap:8px;border:1px solid #3a332c;background:#161311;padding:8px 11px;border-radius:8px}
+.pipeline-step b{color:var(--green);font:600 11px var(--mono)}
+.step-name{font:12px var(--sans);color:#eee7dc}
+.pipeline-step:not(:last-child):after{content:'→';color:var(--dim);margin-left:auto}
+
+.task-board{position:absolute;z-index:3;left:4%;right:4%;bottom:112px;max-height:32%;overflow:auto}
+.task-active{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;background:rgba(18,20,16,.88);backdrop-filter:blur(12px);border:1px solid #424d35;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.task-active b,.task-active small{display:block;margin-top:3px}
+.task-active b{font-size:13px;color:#f2ede4}
+.task-active small{font:10px var(--mono);color:var(--soft)}
+
+.toast{position:fixed;bottom:22px;right:22px;z-index:40;padding:11px 16px;border:1px solid #5c7640;border-radius:10px;background:rgba(26,32,20,.95);backdrop-filter:blur(10px);color:#dcf5b5;font:500 11px var(--mono);box-shadow:0 14px 36px rgba(0,0,0,.6);opacity:0;transform:translateY(10px) scale(.96);transition:.24s cubic-bezier(.16,1,.3,1);pointer-events:none}
+.toast.show{opacity:1;transform:none}
+
+.modalback{position:fixed;inset:0;background:rgba(6,5,4,.76);backdrop-filter:blur(6px);z-index:35;display:none;place-items:center;padding:16px}
+.modalback.show{display:grid;animation:fadeIn .2s ease-out}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{width:min(460px,100%);background:linear-gradient(160deg,#1c1815,#13100e);border:1px solid #4d443a;padding:22px;border-radius:16px;box-shadow:0 28px 70px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.08);animation:modalIn .28s cubic-bezier(.16,1,.3,1)}
+@keyframes modalIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+.modal h2{font-size:17px;font-weight:600;margin:0 0 6px;color:#f5f0e8}
+.modal p{font-size:12px;color:var(--soft);margin:0 0 14px}
+.modal label{display:block;color:var(--soft);font:600 10px var(--mono);letter-spacing:.6px;margin:14px 0 6px;text-transform:uppercase}
+.modal input,.modal textarea,.modal select{width:100%;border:1px solid #3d362e;background:#0e0c0b;border-radius:8px;padding:10px 12px;font:12px var(--sans);color:#f2ede4;outline:none;transition:border-color .2s,box-shadow .2s}
+.modal input:focus,.modal textarea:focus,.modal select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(182,232,120,.14)}
+.modal textarea{min-height:84px;line-height:1.5}
+.modalactions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.mobile{display:none!important}
+.statgrid,.vitals,.midgrid,.below,.dashboard,.dock,.termdrawer{display:none!important}
+
+/* workflow picker inside prompt bar */
+.wfwrap{position:relative}.wfwrap[hidden]{display:none}
+.wfmenu{min-width:340px;max-height:min(470px,70vh);padding:12px;left:0}
+.wf-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font:600 10px var(--mono);letter-spacing:.06em;color:var(--soft);padding:2px 2px 6px}
+.wf-reset,.wf-add{border:1px solid #38312a;background:#181512;color:#d8d0c5;font:500 10px var(--mono);padding:6px 10px;border-radius:8px;transition:background .15s,border-color .15s,color .15s}
+.wf-reset:hover,.wf-add:hover{background:#25211c;border-color:#5c7640;color:#fff}
+.wf-sum{font:10px/1.5 var(--mono);color:var(--dim);padding:0 2px 8px}
+.wf-list{position:relative;display:flex;flex-direction:column;gap:5px}
+.wf-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border:1px solid #322c26;border-radius:10px;background:#171411;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;outline:0;transition:border-color .15s,background .15s}
+.wf-row:hover{border-color:#52483d;background:#1c1815}
+.wf-row b{color:var(--green);font:600 10px var(--mono);min-width:12px}
+.wf-row .step-name{font:500 12px var(--sans);color:#f0eae1}
+.wf-row small{margin-left:auto;font:9px var(--mono);color:var(--soft)}
+.wf-row .step-remove{font-size:15px;line-height:1;padding:2px 6px;border:0;background:transparent;color:var(--soft);border-radius:6px;cursor:pointer}.wf-row .step-remove:hover{background:#322220;color:var(--red)}
+.wf-row.dragging{position:relative;z-index:3;cursor:grabbing;border-color:#5f7a3f;background:#202b17;box-shadow:0 12px 28px #000c,0 0 0 1px #4d653566;transition:none}
+.wf-row.dragging .step-grip{color:var(--green)}
+.wf-addlist{display:none;flex-wrap:wrap;gap:6px;padding:8px 0 0}.wf-addlist.open{display:flex}
+.wf-addlist button{border:1px dashed #5c7640;background:#141a10;color:var(--green);font:11px var(--sans);padding:5px 10px;border-radius:8px}.wf-addlist button:hover{background:#202b17}
+.wf-addlist em{font:10px var(--mono);color:var(--soft);font-style:normal;padding:4px 0}
+.wf-foot{display:flex;align-items:center;gap:10px;padding:10px 0 0;flex-wrap:wrap}
+.wf-foot small{margin-left:0;font:9px var(--mono);color:var(--soft)}
+.slash-picker{position:absolute;z-index:30;left:12px;bottom:100%;margin-bottom:8px;width:min(380px,calc(100% - 24px));max-height:260px;overflow:auto;padding:6px;background:rgba(24,21,18,.96);backdrop-filter:blur(14px);border:1px solid #51483d;border-radius:12px;box-shadow:0 18px 42px rgba(0,0,0,.8)}.slash-picker[hidden]{display:none}.slash-picker button{display:block;width:100%;padding:9px 11px;border:0;border-radius:8px;background:transparent;color:#ede8e0;text-align:left}.slash-picker button:hover,.slash-picker button[aria-selected=true]{background:#24291c}.slash-picker button b{font:600 11px var(--mono);color:var(--green)}.slash-picker button small{display:block;margin-top:3px;color:var(--soft);font:10px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auto-review{margin-top:12px;padding:12px;border:1px solid #66502e;border-radius:10px;background:#17130e}
+.auto-review small{display:block;color:#e5c27e;font:600 9px var(--mono);margin-bottom:6px;letter-spacing:.5px}
+.auto-review pre{white-space:pre-wrap;max-height:190px;overflow:auto;color:#ddd5ca;font:11px/1.55 var(--sans);margin:0}
+.auto-review .review-actions{display:flex;gap:8px;margin-top:10px}
+#promptComposer{overflow:visible}#promptComposer .pcard{position:relative}
+
+.auto-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.auto-topic{min-width:0;overflow-wrap:anywhere;font-size:15px;font-weight:600;transition:color .18s}
+.auto-topic.is-on{color:var(--green)}.auto-topic.is-off{color:var(--red)}
+.auto-toggle{position:relative;width:44px;height:24px;flex:none;padding:2px;border:1px solid var(--red);border-radius:14px;background:#2a1715;cursor:pointer;transition:background .18s,border-color .18s}
+.auto-toggle span{display:block;width:18px;height:18px;border-radius:50%;background:var(--red);transform:translateX(0);transition:transform .2s cubic-bezier(.16,1,.3,1),background .18s}
+.auto-toggle.is-on{border-color:#5c7640;background:#202b17}.auto-toggle.is-on span{transform:translateX(20px);background:var(--green)}
+.auto-toggle:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+@keyframes pulse{0%,100%{opacity:.55;box-shadow:0 0 3px var(--green)}50%{opacity:1;box-shadow:0 0 12px var(--green)}}
+@media(max-width:860px){
+  .top{height:54px;padding:0 12px}
+  .topnav{display:none!important}
+  .wrap,.secondary{padding:18px 12px 36px}
+  .head,.secondaryhead{align-items:flex-start;flex-direction:column;gap:10px}
+  .head-actions{width:100%;flex-wrap:wrap}
+  .spherepanel{min-height:520px;height:70vh!important}
+  .agentchips button{padding:4px 8px;font-size:9px}
+  .simplegrid{grid-template-columns:repeat(2,1fr)}
+  .cardgrid,.autosgrid{grid-template-columns:1fr}
+  .topright .statuspill{display:none}
+}
+@media(max-width:560px){
+  .composer{width:calc(100% - 16px);bottom:14px;padding:6px}
+  .seg button span,.modelbtn b{display:none}
+  .ptools{gap:4px}
+  .wfwrap{position:static}.wfmenu{left:8px;right:8px;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .tilt-card{transform:none!important}
+}
+
+</style>
+</head><body><div class="app">
+<header class="top"><button class="topbutton mobile" id="mobileNav">☰</button><a class="logo" href="#home" aria-label="Go to model workspace" title="Go to home"><i></i> AI <span style="color:#726b62;font-weight:400">/ WORKROOM</span></a><nav class="topnav" id="nav" aria-label="Secondary navigation"></nav><div class="topright"><span class="statuspill"><i></i> LOCAL WORKSPACE</span><button class="topbutton" id="menuToggle" aria-expanded="false" aria-label="Open navigation" title="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg></button><div class="overflowmenu" id="overflowMenu"><button data-view="skills">Skills</button><button data-view="automations">Automations</button><button data-view="research">AI research news</button></div></div></header>
+<section class="view active" id="view-home"><div class="wrap"><div class="head"><div><h1>AI Workroom</h1></div><div class="head-actions"><button class="btn primary" id="newTask">＋ &nbsp; New task</button></div></div>
+<div class="panel spherepanel"><div class="paneltitle"><span>AGENT ACTIVITY FIELD</span><div class="field-controls"><small id="taskCount"></small><div class="agentchips" id="agentChips" role="radiogroup" aria-label="Choose agent mode"></div><select id="agentView" aria-label="Choose agent mode" hidden><option value="multi">Multi-Agent</option><option value="claude">Claude</option><option value="codex">Codex</option><option value="gemini">Gemini</option><option value="antigravity">Antigravity</option><option value="local">Local Agent</option></select></div></div><canvas id="particles" aria-hidden="true"></canvas><div class="corestatus"><span>● WORKSPACE · <b id="coreState">READY</b></span><span id="connectionSummary">4 AGENTS · CONNECTION NOT CONFIGURED</span></div><div class="sphere-word" id="coreWord">CLAUDE</div><div class="sphere-sub" id="coreSub" aria-hidden="true"></div><div id="taskBoard" class="task-board"></div><form class="composer" id="promptComposer" aria-label="Prompt composer"><div class="attach-tray" id="attachTray" aria-live="polite"><div class="attach-list" id="attachList"></div></div><div class="pcard"><textarea id="commandInput" rows="1" placeholder="Message Agentic OS" aria-label="Enter a request"></textarea><div class="ptools"><button type="button" class="ibtn addfile" id="addAttachment" aria-label="Add file" title="Add an image or file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><input type="file" id="fileInput" multiple hidden><div class="seg" role="radiogroup" aria-label="Automation approval mode" id="approvalSeg"><button type="button" role="radio" aria-checked="true" data-v="manual" title="Manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span>Manual</span></button><button type="button" role="radio" aria-checked="false" data-v="assist" title="Ask me to approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>Ask me to approve</span></button><button type="button" role="radio" aria-checked="false" data-v="full" title="Full access"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span>Full access</span></button></div><div class="model"><button type="button" class="modelbtn" id="modelBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Choose model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><b id="modelLabel">Claude Sonnet</b><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="modelmenu" id="modelMenu" role="menu"></div></div><div class="wfwrap" id="wfWrap" hidden><button type="button" class="modelbtn" id="wfBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Arrange agent workflow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h3a4 4 0 0 1 4 4v0M7 18h3a4 4 0 0 0 4-4v0M14 12h3"/></svg><b id="wfLabel">Workflow</b><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="modelmenu wfmenu" id="wfMenu" role="dialog" aria-label="Multi-agent workflow"><div class="wf-head"><span>WORKFLOW · DRAG TO REORDER</span><button type="button" class="wf-reset" id="wfReset">Reset</button></div><div class="wf-sum" id="wfSum"></div><div id="pipelineSteps" class="wf-list" role="list"></div><div class="wf-addlist" id="wfAddList"></div><div class="wf-foot"><button type="button" class="wf-add" id="addAgentStep">＋ Add agent</button><small>Each step passes its result to the next agent</small></div></div></div><span class="spacer"></span><button type="button" class="ibtn mic" id="voiceButton" aria-label="Turn microphone on" title="Turn microphone on"><svg class="mc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg><svg class="wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="8" x2="5" y2="16"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="13" y1="6" x2="13" y2="18"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="21" y1="9" x2="21" y2="15"/></svg></button><button type="submit" class="send idle" id="runCommand" aria-label="Send prompt" title="Send (Enter)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div></div></form></div></div></section>
+<section class="view" id="view-skills"><div class="secondary"><div class="secondaryhead"><div><h1>Skills</h1><p>Install a skill from an .md or .txt file. Type / in the prompt bar to choose an installed skill.</p></div><div class="head-actions"><input class="searchbox" id="skillSearch" placeholder="Search skills" aria-label="Search skills"><button class="btn" id="installSkill">Install skill</button><input type="file" id="skillFileInput" accept=".md,.txt,.json,text/plain,application/json" multiple hidden></div></div><div class="grid cardgrid" id="skillsAll"></div></div></section>
+<section class="view" id="view-automations"><div class="secondary"><div class="secondaryhead"><div><h1>Automations</h1><p>Schedules run on this machine while the web bridge is active. AI research news schedules auto-approve and refresh their data.</p></div><div class="head-actions"><button class="btn" id="toggleAll">Pause all</button></div></div><div class="panel section" style="padding:10px 12px;margin:0 0 12px;color:#a49d95">Schedules run while Workroom is open. AI research news is auto-approved; stories older than 24 hours are removed automatically.</div><div class="grid simplegrid" style="margin-bottom:12px"><div class="panel stat"><div class="statlabel">ACTIVE</div><div class="statval" id="autoLive">0</div><div class="statfoot">Local schedules</div></div><div class="panel stat"><div class="statlabel">RUNS</div><div class="statval" id="autoRuns">0</div><div class="statfoot">In this browser</div></div><div class="panel stat"><div class="statlabel">NEEDS REVIEW</div><div class="statval" id="autoReview">0</div><div class="statfoot">Results are saved in history</div></div><div class="panel stat"><div class="statlabel">PAUSED</div><div class="statval" id="autoPaused">0</div><div class="statfoot">Can be resumed</div></div></div><div class="grid autosgrid" id="automationsAll"></div></div></section>
+<div class="slash-picker" id="slashPicker" role="listbox" aria-label="Installed skills" hidden></div>
+<section class="view" id="view-research"><div class="secondary"><div class="secondaryhead"><div><h1>AI research news</h1><p>AI news from Hacker News; refreshes every 15 minutes and keeps stories from the last 24 hours.</p></div><div class="head-actions"><button class="btn" id="syncResearch">Sync news</button></div></div><div class="panel section" style="padding:9px 12px;margin:0 0 10px;color:#a49d95">Source: Hacker News top stories, filtered for AI-related titles and stories from the last 24 hours. The list refreshes every 15 minutes.</div><div class="panel"><div class="paneltitle"><span>LATEST STORIES</span><small id="newsUpdated">Not synced yet</small></div><div id="hnfull" style="min-height:100px"></div></div></div></section>
+</div>
+<div class="modalback" id="modalback"><div class="modal" id="modal"></div></div><div class="toast" id="toast"></div>
+<script>
+(() => {
+  const definitions = {
+    claude: { name: 'Claude', role: 'Planning' },
+    codex: { name: 'Codex', role: 'Research' },
+    gemini: { name: 'Gemini API · checking', role: 'Google AI Studio' },
+    local1: { name: 'Ollama · checking', role: 'Connecting' },
+    local2: { name: 'Ollama · checking', role: 'Connecting' },
+    local3: { name: 'Ollama · checking', role: 'Connecting' },
+    local4: { name: 'Ollama · checking', role: 'Connecting' },
+    anti: { name: 'Antigravity Desktop', role: 'Error checking' }
+  };
+  const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem('agentos:'+key)) ?? fallback; } catch { return fallback; } };
+  const write = (key, value) => { try { localStorage.setItem('agentos:'+key, JSON.stringify(value)); } catch {} };
+  let pipeline = read('pipeline', ['codex','claude','local1','local2','local3','local4','anti']).filter(id => definitions[id]);
+  let tasks = read('tasks', []);
+  const host = document.getElementById('pipelineSteps');
+  const board = document.getElementById('taskBoard');
+  const modalBack = document.getElementById('modalback');
+  const modal = document.getElementById('modal');
+  let toastTimer;
+  window.__setOllamaPipelineModels = (models, connected) => {
+    const ids = ['local1','local2','local3','local4'];
+    const lastKnown = ['gemma3:4b','qwen2.5-coder:7b','gemma3:12b','qwen2.5:14b'];
+    ids.forEach((id, i) => {
+      const model = models[i] || (!connected ? lastKnown[i] : '');
+      definitions[id].name = model ? `Ollama · ${model}` : `Ollama · model ${i + 1} not installed`;
+      definitions[id].role = models[i] ? 'READY · LOCAL' : connected ? 'NOT INSTALLED' : model ? 'WAITING FOR CONNECTION' : 'NOT INSTALLED';
+    });
+    if (Array.isArray(models) && models.length) {
+      const fx = [
+        {label:'pop',field:'ring',hue:145},
+        {label:'slide',field:'spin',hue:130},
+        {label:'rise',field:'tilt',hue:160},
+        {label:'type',field:'ripple',hue:175}
+      ];
+      AGENT_MODELS.local = models.map((m, i) => ({
+        id: m,
+        name: m,
+        desc: 'Ollama · Local AI',
+        ...fx[i % fx.length]
+      }));
+      const stored = localStorage.getItem('agentos:ollamaModel');
+      const match = AGENT_MODELS.local.find(m => m.id === stored) || AGENT_MODELS.local[0];
+      if (match) {
+        modelChoice.local = match.id;
+        write('modelByAgent', modelChoice);
+        if (currentAgent() === 'local') applyModel(match, false, false);
+      }
+    }
+    drawPipeline(); drawTask();
+  };
+  window.__setGeminiPipelineModel = (model, ready) => {
+    definitions.gemini.name = model ? `Gemini · ${model.displayName || model.name}` : 'Gemini API · not connected';
+    definitions.gemini.role = ready ? 'READY · GOOGLE AI' : 'NOT CONNECTED';
+    drawPipeline(); drawTask();
+  };
+  const toast = message => { const el=document.getElementById('toast'); el.textContent=message; el.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove('show'),2200); };
+  function drawPipeline(){ host.innerHTML = pipeline.map((id,i)=>`<div class="wf-row" role="listitem" tabindex="0" draggable="false" data-agent="${id}" aria-label="Step ${i+1}: ${definitions[id].name}. Press the up or down arrow to move"><span class="step-grip" aria-hidden="true">⠿</span><b>${i+1}</b><span class="step-name">${definitions[id].name}</span><small>${definitions[id].role}</small><button type="button" class="step-remove" data-remove-agent="${id}" aria-label="Remove ${definitions[id].name}">×</button></div>`).join(''); if(window.__wfSync)window.__wfSync(); }
+  function drawTask(){ const task=tasks[0]; document.getElementById('taskCount').textContent=tasks.length?`${tasks.length} TASKS IN QUEUE`:''; board.innerHTML=task?'<div class="task-active"><div><span class="micro">CURRENT TASK</span><b></b><small></small></div><button class="btn" id="editTaskPipeline">EDIT ORDER</button></div>':''; if(task){board.querySelector('b').textContent=task.name;board.querySelector('small').textContent=task.status+' · '+task.sequence.map(id=>definitions[id]?.name||id).join(' → ');} }
+  function addTask(text, sequence=pipeline){const task={name:text,sequence:[...sequence],status:'WAITING',createdAt:new Date().toISOString()};tasks.unshift(task);write('tasks',tasks);drawTask();document.getElementById('commandInput').value='';toast('Task added to the local queue');}
+  function editSequence(base, onSave){const value=prompt('Enter agent IDs in order, separated by commas. IDs: '+Object.keys(definitions).join(', '),base.join(','));if(value===null)return;const next=value.split(',').map(x=>x.trim()).filter(x=>definitions[x]);if(!next.length){toast('Invalid order');return;}onSave(next);}
+  function openTaskModal(){let chosen=[...pipeline];modal.innerHTML='<h2>Create an agent workflow task</h2><p>The task will pass through each agent in the selected order.</p><label>TASK</label><input id="taskName" placeholder="Example: Research this week’s AI news and summarize it"><label>AGENT ORDER</label><div id="taskSequence" class="pipeline-steps compact"></div><button type="button" class="btn" id="customizeTask">CUSTOMIZE FOR THIS TASK</button><div class="modalactions"><button class="btn" id="cancelTask">CANCEL</button><button class="btn primary" id="saveTask">CREATE TASK</button></div>';const seq=document.getElementById('taskSequence');const draw=()=>seq.innerHTML=chosen.map((id,i)=>`<div class="pipeline-step"><b>${i+1}</b><span class="step-name">${definitions[id].name}</span></div>`).join('');draw();document.getElementById('customizeTask').onclick=()=>editSequence(chosen,n=>{chosen=n;draw()});document.getElementById('cancelTask').onclick=()=>modalBack.classList.remove('show');document.getElementById('saveTask').onclick=()=>{const name=document.getElementById('taskName').value.trim();if(name){addTask(name,chosen);modalBack.classList.remove('show')}};modalBack.classList.add('show');document.getElementById('taskName').focus();}
+  const composer=document.getElementById('promptComposer'), commandInput=document.getElementById('commandInput'), sendBtn=document.getElementById('runCommand');
+  const svgX='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+  const svgFile='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>';
+  const svgTick='<svg class="tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
+  const approvalLabels={manual:'Manual',assist:'Ask me to approve',full:'Full access'};
+  // Models per agent. label = text animation, field = particle-sphere effect (each pair is unique).
+  const AGENT_MODELS={
+    multi:[
+      {id:'seq',name:'Sequential',desc:'Run agents one after another',label:'rise',field:'ring',hue:34},
+      {id:'par',name:'Parallel',desc:'Run at the same time',label:'slide',field:'ripple',hue:48},
+      {id:'auto',name:'Automatic',desc:'Selected by router',label:'flip',field:'shimmer',hue:160}
+    ],
+    claude:[
+      {id:'fable',name:'Claude Fable 5.1',desc:'Premium',label:'blur',field:'shimmer',hue:300},
+      {id:'opus',name:'Claude Opus 5.5',desc:'Deep reasoning',label:'pop',field:'implode',hue:12},
+      {id:'sonnet',name:'Claude Sonnet 5.5',desc:'Balanced',label:'blur',field:'ring',hue:18},
+      {id:'haiku',name:'Claude Haiku 5.5',desc:'Nhanh',label:'glitch',field:'spin',hue:32}
+    ],
+    codex:[
+      {id:'astra',name:'GPT-6 Astra',desc:'Most capable',label:'type',field:'tilt',hue:205},
+      {id:'astra-mini',name:'GPT-6 Astra Mini',desc:'Nhanh',label:'glitch',field:'tilt',hue:190},
+      {id:'codex-mini',name:'Codex Mini',desc:'Cost efficient',label:'type',field:'spin',hue:220}
+    ],
+    gemini:[
+      {id:'gemini-pending',name:'Gemini · loading model',desc:'Google AI Studio',label:'turn',field:'ripple',hue:195}
+    ],
+    antigravity:[
+      {id:'agy-pro',name:'Gemini Pro',desc:'Reasoning',label:'turn',field:'ripple',hue:275},
+      {id:'agy-flash',name:'Gemini Flash',desc:'Nhanh',label:'flip',field:'implode',hue:260}
+    ],
+    local:[
+      {id:'local1',name:'Local model 1',desc:'Process requests',label:'pop',field:'ring',hue:145},
+      {id:'local2',name:'Local model 2',desc:'Process requests',label:'slide',field:'spin',hue:130},
+      {id:'local3',name:'Local model 3',desc:'Process requests',label:'rise',field:'tilt',hue:160},
+      {id:'local4',name:'Local model 4',desc:'Process requests',label:'type',field:'ripple',hue:175}
+    ]
+  };
+  const agentSelectEl=document.getElementById('agentView');
+  const currentAgent=()=>AGENT_MODELS[agentSelectEl.value]?agentSelectEl.value:'multi';
+  const modelChoice=read('modelByAgent',{});
+  const currentModels=()=>AGENT_MODELS[currentAgent()];
+  const currentModel=()=>currentModels().find(m=>m.id===modelChoice[currentAgent()])||currentModels()[0];
+  window.__setGeminiModels = models => {
+    if (!Array.isArray(models) || !models.length) return;
+    AGENT_MODELS.gemini = models.map(m=>({id:m.name,name:m.displayName||m.name,desc:'Google AI Studio · API',label:'turn',field:'ripple',hue:195}));
+    const stored = localStorage.getItem('agentos:geminiModel');
+    const match = AGENT_MODELS.gemini.find(m=>m.id===stored) || AGENT_MODELS.gemini[0];
+    modelChoice.gemini = match.id; write('modelByAgent',modelChoice);
+    if (currentAgent()==='gemini') applyModel(match,false,false);
+  };
+  let approvalValue='manual', modelValue='', voiceOn=false, uid=0; const attached=[];
+  const updateHint=()=>{};
+  const updateSend=()=>sendBtn.classList.toggle('idle',!commandInput.value.trim()&&!attached.length);
+  const autosize=()=>{commandInput.style.height='auto';commandInput.style.height=Math.min(commandInput.scrollHeight,180)+'px';updateSend();};
+  commandInput.addEventListener('input',autosize);
+  commandInput.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();composer.requestSubmit();}});
+  // approval segmented control
+  const seg=document.getElementById('approvalSeg');
+  seg.addEventListener('click',e=>{const bt=e.target.closest('button[data-v]');if(!bt)return;approvalValue=bt.dataset.v;seg.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',String(x===bt)));updateHint();if(approvalValue==='full')toast('Full access: the agent can run without asking again');});
+  // model menu
+  const modelBtn=document.getElementById('modelBtn'), modelMenu=document.getElementById('modelMenu');
+  const escapeModelText=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const drawModels=()=>{const cur=currentModel().id;modelMenu.innerHTML=currentModels().map(m=>'<button type="button" role="menuitemradio" aria-checked="'+(m.id===cur)+'" data-m="'+escapeModelText(m.id)+'">'+svgTick+'<span>'+escapeModelText(m.name)+'</span><small>'+escapeModelText(m.desc)+'</small></button>').join('');};
+  const setMenu=open=>{modelMenu.classList.toggle('open',open);modelBtn.setAttribute('aria-expanded',String(open));};
+  const LABEL_FX=['lbl-blur','lbl-rise','lbl-slide','lbl-flip','lbl-turn','lbl-pop','lbl-glitch','lbl-type'];
+  const labelEl=document.getElementById('modelLabel');
+  function applyModel(m,animate,sphereFx){
+    modelValue=m.name;labelEl.textContent=m.name;drawModels();
+    if(!animate)return;
+    labelEl.classList.remove(...LABEL_FX);modelBtn.classList.remove('fx');void labelEl.offsetWidth;
+    modelBtn.style.setProperty('--mfx','hsl('+m.hue+',65%,62%)');
+    labelEl.classList.add('lbl-'+m.label);modelBtn.classList.add('fx');
+    if(sphereFx&&window.__modelFx)window.__modelFx(m);
+  }
+  modelBtn.addEventListener('click',e=>{e.stopPropagation();setMenu(!modelMenu.classList.contains('open'));});
+  modelMenu.addEventListener('click',e=>{const it=e.target.closest('[data-m]');if(!it)return;const m=currentModels().find(x=>x.id===it.dataset.m);if(!m)return;modelChoice[currentAgent()]=m.id;write('modelByAgent',modelChoice);if(currentAgent()==='gemini'){window.dispatchEvent(new CustomEvent('agentos:gemini-model-select',{detail:{name:m.id}}));window.__setGeminiPipelineModel?.({name:m.id,displayName:m.name},true);}else if(currentAgent()==='local'){window.dispatchEvent(new CustomEvent('agentos:ollama-model-select',{detail:{name:m.id}}));}applyModel(m,true,true);setMenu(false);});
+  document.addEventListener('click',e=>{if(!e.target.closest('.model'))setMenu(false);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setMenu(false);});
+  // attachments
+  const fileInput=document.getElementById('fileInput'), tray=document.getElementById('attachTray'), list=document.getElementById('attachList');
+  const fmtSize=n=>n<1024?n+' B':n<1048576?Math.round(n/1024)+' KB':(n/1048576).toFixed(1)+' MB';
+  const syncTray=()=>{tray.classList.toggle('has',attached.length>0);updateSend();};
+  function chipEl(a){const el=document.createElement('div');el.className='chip';el.dataset.id=a.id;const ext=(a.file.name.split('.').pop()||'file').slice(0,4).toUpperCase();
+    el.innerHTML=(a.url?'<img class="thumb" alt="">':'<span class="ficon">'+svgFile+'</span>')+'<span class="meta"><b></b><small></small></span><button type="button" class="x" aria-label="Remove file">'+svgX+'</button>';
+    if(a.url)el.querySelector('img').src=a.url;
+    el.querySelector('b').textContent=a.file.name;el.querySelector('b').title=a.file.name;
+    el.querySelector('small').textContent=(a.url?'IMAGE':ext)+' · '+fmtSize(a.file.size);return el;}
+  function addFiles(files){let skipped=0;[...files].forEach(f=>{if(attached.length>=10){skipped++;return;}if(attached.some(a=>a.file.name===f.name&&a.file.size===f.size&&a.file.lastModified===f.lastModified))return;
+    const a={id:++uid,file:f,url:f.type.startsWith('image/')?URL.createObjectURL(f):null};attached.push(a);list.appendChild(chipEl(a));});
+    if(skipped)toast('Up to 10 files per message');syncTray();}
+  function removeAttach(id){const i=attached.findIndex(a=>a.id===id);if(i<0)return;const [a]=attached.splice(i,1);if(a.url)URL.revokeObjectURL(a.url);const el=list.querySelector('[data-id="'+id+'"]');if(el){el.classList.add('out');setTimeout(()=>el.remove(),180);}syncTray();}
+  function clearAttach(){[...attached].forEach(a=>removeAttach(a.id));}
+  list.addEventListener('click',e=>{const x=e.target.closest('.x');if(x)removeAttach(+x.closest('.chip').dataset.id);});
+  document.getElementById('addAttachment').addEventListener('click',()=>fileInput.click());
+  fileInput.addEventListener('change',()=>{addFiles(fileInput.files);fileInput.value='';});
+  commandInput.addEventListener('paste',e=>{if(e.clipboardData&&e.clipboardData.files.length){e.preventDefault();addFiles(e.clipboardData.files);}});
+  ['dragenter','dragover'].forEach(t=>composer.addEventListener(t,e=>{e.preventDefault();composer.classList.add('drag');}));
+  composer.addEventListener('dragleave',e=>{if(!composer.contains(e.relatedTarget))composer.classList.remove('drag');});
+  composer.addEventListener('drop',e=>{e.preventDefault();composer.classList.remove('drag');if(e.dataTransfer.files.length)addFiles(e.dataTransfer.files);});
+  // mic
+  document.getElementById('voiceButton').addEventListener('click',e=>{const b=e.currentTarget;voiceOn=!voiceOn;b.classList.toggle('active',voiceOn);b.setAttribute('aria-label',voiceOn?'Turn microphone off':'Turn microphone on');updateHint();});
+  // submit
+  composer.addEventListener('submit',e=>{e.preventDefault();const text=commandInput.value.trim();if(!text&&!attached.length){commandInput.focus();return;}
+    addTask(text||('Process '+attached.length+' attachments'));
+    if(tasks[0]){tasks[0].approval=approvalValue;tasks[0].model=modelValue;tasks[0].agent=currentAgent();tasks[0].files=attached.map(a=>a.file.name);write('tasks',tasks);}
+    clearAttach();autosize();sendBtn.classList.remove('fly');void sendBtn.offsetWidth;sendBtn.classList.add('fly');});
+  updateHint();autosize();
+  document.getElementById('newTask').addEventListener('click',openTaskModal);
+  document.getElementById('menuToggle').addEventListener('click',()=>{const menu=document.getElementById('overflowMenu');const open=menu.classList.toggle('open');document.getElementById('menuToggle').setAttribute('aria-expanded',String(open));});
+  document.getElementById('overflowMenu').addEventListener('click',e=>{const button=e.target.closest('[data-view]');if(!button)return;document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));document.getElementById('view-'+button.dataset.view)?.classList.add('active');document.getElementById('overflowMenu').classList.remove('open');document.getElementById('menuToggle').setAttribute('aria-expanded','false');});
+  document.addEventListener('click',e=>{if(e.target.id==='editPipeline'||e.target.id==='editTaskPipeline'){const task=tasks[0];editSequence(task?.sequence||pipeline,next=>{if(task){task.sequence=next;write('tasks',tasks);drawTask();}else{pipeline=next;write('pipeline',pipeline);drawPipeline();}});}});
+  // ---- Workflow picker (prompt bar, Multi-Agent only) ----
+  const DEFAULT_PIPELINE=['codex','claude','local1','local2','local3','local4','anti'];
+  const wfWrap=document.getElementById('wfWrap'), wfBtn=document.getElementById('wfBtn'), wfMenu=document.getElementById('wfMenu'), wfLabel=document.getElementById('wfLabel'), wfSum=document.getElementById('wfSum'), wfAddList=document.getElementById('wfAddList');
+  const savePipeline=()=>{write('pipeline',pipeline);};
+  window.__wfSync=()=>{wfLabel.textContent='Workflow · '+pipeline.length+' steps';wfSum.textContent=pipeline.map(id=>definitions[id].name).join(' → ');drawAddList();};
+  function drawAddList(){const rest=Object.keys(definitions).filter(id=>!pipeline.includes(id));wfAddList.innerHTML=rest.length?rest.map(id=>'<button type="button" data-add-agent="'+id+'">＋ '+definitions[id].name+'</button>').join(''):'<em>All agents are in use</em>';}
+  function setWf(open){wfMenu.classList.toggle('open',open);wfBtn.setAttribute('aria-expanded',String(open));if(!open)wfAddList.classList.remove('open');}
+  function syncWf(){const isMulti=currentAgent()==='multi';wfWrap.hidden=!isMulti;modelBtn.closest('.model').hidden=!['gemini','local'].includes(currentAgent());if(!isMulti)setWf(false);}
+  window.__syncWf=syncWf;
+  wfBtn.addEventListener('click',e=>{e.stopPropagation();setMenu(false);setWf(!wfMenu.classList.contains('open'));});
+  modelBtn.addEventListener('click',()=>setWf(false));
+  document.addEventListener('click',e=>{if(!e.composedPath().includes(wfWrap))setWf(false);});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')setWf(false);});
+  wfMenu.addEventListener('click',e=>{
+    const rm=e.target.closest('[data-remove-agent]');
+    if(rm){if(pipeline.length<=1){toast('The workflow needs at least one agent');return;}pipeline=pipeline.filter(id=>id!==rm.dataset.removeAgent);savePipeline();drawPipeline();return;}
+    const add=e.target.closest('[data-add-agent]');
+    if(add){pipeline.push(add.dataset.addAgent);savePipeline();drawPipeline();return;}
+    if(e.target.closest('#addAgentStep')){wfAddList.classList.toggle('open');return;}
+    if(e.target.closest('#wfReset')){pipeline=[...DEFAULT_PIPELINE];savePipeline();drawPipeline();toast('Default workflow restored');}
+  });
+  // pointer-based drag & drop (mouse + touch), live reorder with FLIP animation
+  const rowsOf=()=>[...host.querySelectorAll('.wf-row')];
+  const renumber=()=>rowsOf().forEach((r,i)=>{r.querySelector('b').textContent=i+1;});
+  function moveRow(row,ref,before){
+    const others=rowsOf().filter(x=>x!==row), first=new Map(others.map(x=>[x,x.getBoundingClientRect().top]));
+    host.insertBefore(row,before?ref:ref.nextSibling);
+    others.forEach(x=>{const d=first.get(x)-x.getBoundingClientRect().top;if(d){x.style.transition='none';x.style.transform='translateY('+d+'px)';void x.offsetWidth;x.style.transition='transform .18s cubic-bezier(.2,.8,.2,1)';x.style.transform='';}});
+    renumber();
+  }
+  const commitOrder=(focusId)=>{pipeline=rowsOf().map(r=>r.dataset.agent);savePipeline();drawPipeline();if(focusId)host.querySelector('[data-agent="'+focusId+'"]')?.focus();};
+  let drag=null;
+  host.addEventListener('pointerdown',e=>{
+    const row=e.target.closest('.wf-row');if(!row||e.target.closest('.step-remove')||(e.pointerType==='mouse'&&e.button!==0))return;
+    drag={row,startY:e.clientY,startTop:row.offsetTop,active:false,id:e.pointerId};
+    try{row.setPointerCapture(e.pointerId);}catch{}
+  });
+  host.addEventListener('pointermove',e=>{
+    if(!drag||e.pointerId!==drag.id)return;const row=drag.row,dy=e.clientY-drag.startY;
+    if(!drag.active){if(Math.abs(dy)<4)return;drag.active=true;row.classList.add('dragging');}
+    row.style.transform='translateY('+(dy-(row.offsetTop-drag.startTop))+'px)';
+    const rr=row.getBoundingClientRect(),cy=rr.top+rr.height/2;let moved=false;
+    for(const r of rowsOf()){if(r===row)continue;const b=r.getBoundingClientRect(),mid=b.top+b.height/2,isBefore=!!(r.compareDocumentPosition(row)&Node.DOCUMENT_POSITION_FOLLOWING);
+      if(isBefore&&cy<mid){moveRow(row,r,true);moved=true;break;}
+      if(!isBefore&&cy>mid){moveRow(row,r,false);moved=true;break;}}
+    if(moved)row.style.transform='translateY('+(dy-(row.offsetTop-drag.startTop))+'px)';
+  });
+  const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;try{d.row.releasePointerCapture(d.id);}catch{}if(d.active){commitOrder(d.row.dataset.agent);}};
+  host.addEventListener('pointerup',endDrag);host.addEventListener('pointercancel',endDrag);
+  // keyboard: arrow up/down moves the focused step
+  host.addEventListener('keydown',e=>{
+    const row=e.target.closest('.wf-row');if(!row||e.target!==row||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;e.preventDefault();
+    const rows=rowsOf(),i=rows.indexOf(row),j=e.key==='ArrowUp'?i-1:i+1;if(j<0||j>=rows.length)return;
+    moveRow(row,rows[j],e.key==='ArrowUp');commitOrder(row.dataset.agent);
+  });
+  drawPipeline();drawTask();
+  // Restore the original interactive particle field and status controls.
+  const cv=document.getElementById('particles'),ctx=cv.getContext('2d'),panel=cv.parentElement;
+  const modes=['idle','listening','working','speaking','error','auto'];let lastKey=null,burst=0,spinKick=0,tiltKick=0,rings=[],mode='idle',paused=false,t=0,rot=0,w=0,h=0,points=[],hue=18,agentView='multi',morph={claude:1,codex:0,gemini:0,antigravity:0,local:0,multi:0};
+  const agentSelector=document.getElementById('agentView');const savedAgentView=read('agentView','multi');if(['multi','claude','codex','gemini','antigravity','local'].includes(savedAgentView))agentView=savedAgentView;agentSelector.value=agentView;
+  const agentModes={multi:{label:'MULTI-AGENT',hue:260,color:'#9a6bff'},claude:{label:'CLAUDE',hue:30,color:'#f49a38'},codex:{label:'CODEX',hue:0,color:'#f5f5f5'},gemini:{label:'GEMINI',hue:195,color:'#59b9ff'},antigravity:{label:'ANTIGRAVITY',hue:215,color:'#548cff'},local:{label:'LOCAL AGENT',hue:48,color:'#f2c94c'}};
+  function updateAgentView(){lastKey=null;}
+  // Distinct particle-sphere reaction for each model switch
+  window.__modelFx=m=>{const h=m.hue;panel.style.setProperty('--core',`hsl(${h},62%,60%)`);
+    const FX={
+      ring:()=>{burst=.8;rings.push({k:0,hue:h})},
+      ripple:()=>{burst=.45;rings.push({k:0,hue:h},{k:-.2,hue:h+20},{k:-.4,hue:h+40})},
+      spin:()=>{spinKick=10;burst=.3;rings.push({k:0,hue:h})},
+      implode:()=>{burst=-.8;rings.push({k:-.25,hue:h})},
+      tilt:()=>{tiltKick=1.1;burst=.3;rings.push({k:0,hue:h})},
+      shimmer:()=>{hue+=80;burst=.55;rings.push({k:0,hue:h},{k:-.15,hue:h+60})}
+    };(FX[m.field]||FX.ring)();
+    panel.classList.remove('switching');void panel.offsetWidth;panel.classList.add('switching');};
+  agentSelector.addEventListener('change',()=>{agentView=agentSelector.value;write('agentView',agentView);updateAgentView();setMenu(false);applyModel(currentModel(),true,false);syncWf();});updateAgentView();syncWf();
+  applyModel(currentModel(),false,false);
+
+  function resize(){const r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);w=r.width;h=r.height;cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);const n=Math.max(160,Math.min(560,Math.floor(w*.7)));points=[];for(let i=0;i<n;i++){const a=i*2.3999632,z=1-2*(i+.5)/n,rd=Math.sqrt(1-z*z),j=.82+Math.random()*.2,radius=(Math.random()<.16?Math.pow(Math.random(),1.6)*.28:Math.pow(Math.random(),.8)*.95),arm=(i%2)*Math.PI+radius*6.4+(Math.random()+Math.random()-1)*.62*(.35+radius*.5),u=(i*2.3999632)%6.283,v=Math.random()*6.283,ax=(.78+.26*Math.cos(v))*Math.cos(u),ay=.26*Math.sin(v),az=(.78+.26*Math.cos(v))*Math.sin(u),face=Math.floor(Math.random()*3),sign=Math.random()<.5?-1:1,c=[(Math.random()*2-1)*.72,(Math.random()*2-1)*.72,(Math.random()*2-1)*.72];c[face]=sign*.72;const ring=Math.random()<.4,mu=Math.random()*6.283,mr=.88+Math.random()*.22,mx=ring?Math.cos(mu)*mr:Math.cos(a)*rd*.58,my=ring?(Math.random()-.5)*.05:z*.58,mz=ring?Math.sin(mu)*mr:Math.sin(a)*rd*.58,sa=i/n*6.283,sr=Math.random(),angle=((i%3)/3)*6.283,rad=.35+sr*.68,planetRing=i%3===0,pa=Math.random()*6.283,pr=.55+Math.random()*.42,galR=Math.sqrt(Math.random())*.94,galA=(i%2)*Math.PI+galR*4+(Math.random()-.5)*.7;points.push({mx,my,mz,sx:Math.cos(a)*rd*j,sy:z*j,sz:Math.sin(a)*rd*j,gx:Math.cos(arm)*radius*1.05,gy:(Math.random()-.5)*.09*(1-radius*.5),gz:Math.sin(arm)*radius*1.05,ax,ay,az,lx:c[0],ly:c[1],lz:c[2],dx:Math.cos(angle)*rad,dy:Math.sin(angle)*rad,dz:(Math.random()-.5)*.08,ux:Math.cos(sa)*(.45+sr*.5),uy:(Math.random()-.5)*.1,uz:Math.sin(sa)*(.45+sr*.5),px:planetRing?Math.cos(pa)*pr:Math.cos(a)*rd*.58,py:planetRing?(Math.random()-.5)*.045:z*.58,pz:planetRing?Math.sin(pa)*pr:Math.sin(a)*rd*.58,planetRing,galR,galA,p:Math.random()*6.28,size:.5+Math.random()*1.3,hot:Math.random()>.93})}}
+  const SHAPE_OF=id=>id.startsWith('local')?'local':id==='anti'?'antigravity':id;
+  const chips=document.getElementById('agentChips');
+  const wordEl=document.getElementById('coreWord'),subEl=document.getElementById('coreSub');
+  function activeInfo(){const sub={multi:'Sequential multi-agent orchestration',claude:'Neural network · planning',codex:'GPT-6 Astra · Codex mode',gemini:'Google AI Studio · Gemini API',antigravity:'Floating ring · error checking',local:'Private cube · local processing'};return{shape:agentView,key:agentView,label:agentModes[agentView].label,sub:sub[agentView]}}
+  function drawChips(a){
+    const order=['multi','claude','codex','gemini','antigravity','local'];
+    chips.innerHTML=order.map(k=>`<button type="button" class="${k===a.key?'on':''}" data-pick-agent="${k}" style="color:${k===a.key?'#fff':agentModes[k].color}"><i></i><span>${agentModes[k].label}</span></button>`).join('');
+  }
+  chips.addEventListener('click',e=>{
+    const b=e.target.closest('[data-pick-agent]');
+    if(!b)return;
+    agentSelector.value=b.dataset.pickAgent;
+    agentSelector.dispatchEvent(new Event('change',{bubbles:true}));
+  });
+  // Interactive 3D orbital camera & pointer parallax on sphere canvas
+  let dragOrb=null,userYaw=0,userPitch=0,velYaw=0,velPitch=0,hoverX=0,hoverY=0;
+  cv.addEventListener('pointerdown',e=>{
+    dragOrb={x:e.clientX,y:e.clientY};
+    try{cv.setPointerCapture(e.pointerId);}catch{}
+  });
+  cv.addEventListener('pointermove',e=>{
+    const rect=cv.getBoundingClientRect();
+    hoverX=((e.clientX-rect.left)/Math.max(1,rect.width)-.5)*2;
+    hoverY=((e.clientY-rect.top)/Math.max(1,rect.height)-.5)*2;
+    if(!dragOrb)return;
+    const dx=e.clientX-dragOrb.x,dy=e.clientY-dragOrb.y;
+    dragOrb={x:e.clientX,y:e.clientY};
+    velYaw=dx*.009;velPitch=dy*.007;
+    userYaw+=velYaw;userPitch=Math.max(-.85,Math.min(.85,userPitch+velPitch));
+  });
+  const endOrbDrag=()=>{dragOrb=null;};
+  cv.addEventListener('pointerup',endOrbDrag);
+  cv.addEventListener('pointercancel',endOrbDrag);
+  panel.addEventListener('pointerleave',()=>{hoverX=0;hoverY=0;});
+  window.addEventListener('agentos:thinking-start',()=>{mode='working';burst=.75;spinKick=4;});
+  window.addEventListener('agentos:thinking-stop',()=>{mode='idle';burst=.4;});
+
+  function onSwitch(a){const m=agentModes[a.shape];burst=1;rings.push({k:0,hue:m.hue});rings.push({k:-.18,hue:m.hue+25});panel.style.setProperty('--core',m.color);document.documentElement.style.setProperty('--core',m.color);wordEl.style.color=m.color;subEl.style.color=m.color;wordEl.textContent=a.label;subEl.textContent=a.sub;for(const el of [wordEl,subEl]){el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')}panel.classList.remove('switching');void panel.offsetWidth;panel.classList.add('switching');drawChips(a)}
+  function frame(){if(!paused)t+=.016;const A=activeInfo();if(A.key!==lastKey){lastKey=A.key;onSwitch(A)}const current=mode==='auto'?['idle','working','listening','speaking'][Math.floor(t/5)%4]:mode;if(!paused)rot+=(({idle:.22,listening:.16,working:1.15,speaking:.4,error:.08,auto:.2}[current]||.2)+spinKick)*.016;spinKick*=.955;tiltKick*=.95;
+  if(!dragOrb){userYaw+=velYaw;userPitch=Math.max(-.85,Math.min(.85,userPitch+velPitch));velYaw*=.92;velPitch*=.92;userPitch*=.985;}
+  const parallaxX=hoverX*10,parallaxY=hoverY*7;
+  wordEl.style.transform=`translate3d(${parallaxX}px,${parallaxY}px,0)`;
+  subEl.style.transform=`translate3d(${parallaxX*.65}px,${parallaxY*.65}px,0)`;
+  const agent=agentModes[A.shape],targetHue=agent.hue;hue+=(targetHue-hue)*.04;const particleTarget=A.shape==='gemini'?'claude':A.shape;for(const key of Object.keys(morph))morph[key]+=((particleTarget===key?1:0)-morph[key])*.05;burst*=.935;
+  ctx.clearRect(0,0,w,h);const cx=w/2+hoverX*14,cy=h*.4+hoverY*10,R=Math.min(w*.36,h*.36);
+  const claude=A.shape==='claude',glow=ctx.createRadialGradient(cx,cy,2,cx,cy,R*1.45),chroma=A.shape==='codex'?0:55;glow.addColorStop(0,`hsla(${hue},${chroma}%,52%,${.24+burst*.3})`);glow.addColorStop(.62,`hsla(${hue},${A.shape==='codex'?0:44}%,36%,.08)`);glow.addColorStop(1,'transparent');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+  // Subtle 3D orbital rings in background
+  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot*.18+userYaw*.3);ctx.scale(1,.36+Math.sin(t*.4)*.06+userPitch*.15);
+  ctx.strokeStyle=`hsla(${hue},${A.shape==='codex'?0:65}%,62%,.14)`;ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(0,0,R*1.12,0,6.283);ctx.stroke();
+  ctx.beginPath();ctx.arc(0,0,R*1.32,0,6.283);ctx.stroke();
+  ctx.restore();
+  const tilt=tiltKick+.18+userPitch+hoverY*.18+Math.sin(t*.3)*.07+morph.codex*.95+morph.multi*.4+morph.antigravity*Math.sin(t*.8)*.22,yaw=rot+userYaw+hoverX*.22,cr=Math.cos(yaw),sr=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt),breathe=current==='listening'?1+.05*Math.sin(t*4.2):1+.015*Math.sin(t*1.2),scan=Math.sin(t*1.4)*.75;
+  const projected=[];
+  for(const p of points){let gx=p.gx,gz=p.gz;if(morph.codex>.01){const gr=Math.hypot(gx,gz),da=t*.55/(.3+gr),c=Math.cos(da),s=Math.sin(da);gx=p.gx*c-p.gz*s;gz=p.gx*s+p.gz*c}
+   let mx=p.mx,mz=p.mz;if(morph.multi>.01&&Math.abs(p.my)<.03){const c=Math.cos(t*.8),s=Math.sin(t*.8);mx=p.mx*c-p.mz*s;mz=p.mx*s+p.mz*c}
+   let x=p.sx*morph.claude+gx*morph.codex+p.ax*morph.antigravity+p.lx*morph.local+mx*morph.multi,y=p.sy*morph.claude+p.gy*morph.codex+p.ay*morph.antigravity+p.ly*morph.local+p.my*morph.multi+Math.sin(t*1.6+p.p)*.05*morph.antigravity,z=p.sz*morph.claude+gz*morph.codex+p.az*morph.antigravity+p.lz*morph.local+mz*morph.multi;
+   const rr=Math.hypot(x,y,z);let k=breathe+burst*(.25+.6*Math.abs(Math.sin(p.p*5)));
+   if(current==='speaking')k+=.07*Math.sin(t*7-rr*9);if(current==='working')k+=.025*Math.sin(t*12+p.p);if(current==='error')k+=.03*Math.sin(t*30+p.p)*(Math.random()>.5?1:0);
+   k+=morph.antigravity*.05*Math.sin(t*2+Math.atan2(z,x)*3);
+   x*=k;y*=k;z*=k;let X=x*cr-z*sr,Z=x*sr+z*cr,Y=y*ct-Z*st;Z=y*st+Z*ct;const pr=1/(1-Z*.28),dp=(Z+1.2)/2.4;
+   const boost=morph.claude*(.5+.5*Math.sin(t*3-rr*7))*.3+morph.local*Math.exp(-Math.pow((y/k-scan)/.1,2))*.7+morph.antigravity*(.5+.5*Math.sin(t*2+p.p))*.2;
+   projected.push({x:cx+X*R*pr,y:cy+Y*R*pr,d:dp,p,boost})}
+  const link=R*(current==='working'?.2:.16),lw=1-morph.codex;ctx.lineWidth=.65;
+  if(lw>.02)for(let i=0;i<projected.length;i++){const a=projected[i];for(let j=i+1;j<projected.length;j++){const b=projected[j],dx=a.x-b.x;if(dx>link||dx<-link)continue;const dy=a.y-b.y,d=dx*dx+dy*dy;if(d<link*link){ctx.strokeStyle=`hsla(${hue},${A.shape==='codex'?0:claude?86:60}%,${claude?55:62}%,${(1-d/(link*link))*(claude?.52:.38)*(a.d+b.d)/2*lw*(1+(a.boost+b.boost)*.9)})`;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}}
+  const cod=morph.codex;if(cod>.02){const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,R*.5);cg.addColorStop(0,`hsla(${hue},${A.shape==='codex'?0:20}%,92%,${.5*cod})`);cg.addColorStop(.35,`hsla(${hue},${A.shape==='codex'?0:25}%,70%,${.18*cod})`);cg.addColorStop(1,'transparent');ctx.fillStyle=cg;ctx.fillRect(cx-R,cy-R,R*2,R*2)}ctx.globalCompositeOperation=cod>.3?'lighter':'source-over';
+  for(const q of projected){const tw=.65+.35*Math.sin(t*2+q.p.p),alpha=Math.min(1,(.25+q.d*.7)*tw+q.boost*.6),flat=morph.codex+morph.antigravity+morph.local;const sat=A.shape==='codex'?0:claude?84:62-morph.codex*58,l=claude?35+q.d*19+q.boost*10:48+q.d*26+flat*14+q.boost*18;ctx.fillStyle=q.p.hot&&morph.claude>.9?`hsla(${hue+30},80%,78%,${alpha})`:`hsla(${hue},${sat}%,${l}%,${alpha})`;ctx.beginPath();ctx.arc(q.x,q.y,q.p.size*(.55+q.d*.9)*(1+flat*.4+q.boost*.5),0,6.283);ctx.fill();if(cod>.3){ctx.fillStyle=`hsla(${hue},30%,80%,${alpha*.18})`;ctx.beginPath();ctx.arc(q.x,q.y,q.p.size*(.55+q.d*.9)*3.2,0,6.283);ctx.fill()}}
+  ctx.globalCompositeOperation='source-over';
+  for(let i=rings.length-1;i>=0;i--){const g=rings[i];g.k+=.018;if(g.k>=1){rings.splice(i,1);continue}if(g.k<0)continue;const e=1-Math.pow(1-g.k,3);ctx.strokeStyle=`hsla(${g.hue},${A.shape==='codex'?0:75}%,66%,${(1-g.k)*.7})`;ctx.lineWidth=2*(1-g.k)+.5;ctx.beginPath();ctx.arc(cx,cy,R*(.15+1.6*e),0,6.283);ctx.stroke()}
+  requestAnimationFrame(frame)}
+  new ResizeObserver(resize).observe(cv);resize();frame();
+})();
+</script><div class="modalback" id="editAutoModal" role="dialog" aria-modal="true" aria-labelledby="editAutoTitle"><div class="modal"><h2 id="editAutoTitle">Edit topic</h2><p>Change the name, tracking prompt, and refresh interval.</p><label for="editAutoName">Topic name</label><input id="editAutoName" maxlength="120"><label for="editAutoPrompt">Topic and summary instructions</label><textarea id="editAutoPrompt" maxlength="12000"></textarea><label for="editAutoMinutes">Repeat every how many minutes? (minimum 15)</label><input id="editAutoMinutes" type="number" min="15" step="15"><div class="modalactions"><button type="button" class="btn" id="cancelEditAuto">CANCEL</button><button type="button" class="btn primary" id="saveEditAuto">SAVE CHANGES</button></div></div></div>
+<script src="/bridge-client.js" defer></script><script src="/workroom.js" defer></script></body></html>

@@ -1,0 +1,13 @@
+.codex-state/
+.workroom-server.log
+.workroom-server.pid
+*.log
+*.sqlite*
+*.db
+.env
+.env.*
+!.env.example
+node_modules/
+.venv/
+__pycache__/
+.DS_Store
