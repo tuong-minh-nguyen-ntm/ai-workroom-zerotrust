@@ -1,16 +1,18 @@
 /* Role-Based Workroom Controller:
    - FOR ADMIN (MacBook Pro M4 Pro & iPhone 16 Pro Max -> body.is-admin-user):
      Restores 100% of original machine settings & UI (all 6 agents: Multi-Agent, Claude, Codex, Gemini, Antigravity, Local Agent;
-     original status line; original "+ New task" button; all panels below; all tabs including Automations),
-     PLUS the real-time Telemetry Pill (RAM · TEMP · SSD) at LOCAL WORKSPACE, the 3-lines Hamburger menu
-     (Kết nối Tailscale & Quản lý người dùng), and '/' prompt bar skill creation.
+     original status line; original "+ New task" button; original "● LOCAL WORKSPACE" badge; all panels below; all tabs),
+     PLUS the 3-lines Hamburger menu (Kết nối Tailscale & Quản lý người dùng) and '/' prompt bar skill creation.
    - FOR NON-ADMIN USERS VIA TAILSCALE (body.non-admin-user):
      1. Main screen only shows Prompt Composer, Agent Interface, AND keeps the Conversation History window below ("RECENT ACTIVITY").
      2. Locks and hides Automation features.
      3. Allows adding/using Skills via '/' in the prompt bar.
      4. Restricts agents strictly to GEMINI and AI LOCAL (locks & hides Multi-Agent, Claude, Codex, Antigravity).
      5. Replaces the long center status line with ONLY green "READY" and orange "WORKING" pushed to the top-right corner.
-     6. Changes "+ New task" button to "+ New conversation". */
+     6. Changes "+ New task" button to "+ New conversation".
+   - POP-UP AGENT RESPONSES:
+     Keeps the main Agent screen full-width (never splits side-by-side) and displays Agent responses as compact floating pop-ups
+     with a short answer snippet and an '×' button to close old pop-ups. */
 (() => {
   const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   let activeCallerId = localStorage.getItem('workroom:callerDeviceId') || 'macbook-pro-m4-pro';
@@ -18,6 +20,15 @@
 
   document.getElementById('lai-fab')?.remove();
   document.getElementById('lai-drawer')?.remove();
+  document.getElementById('telemetryPop')?.remove();
+
+  // Ensure .statuspill is restored to original "● LOCAL WORKSPACE" (no RAM/TEMP/SSD)
+  const pill = document.querySelector('.topright .statuspill');
+  if (pill) {
+    pill.classList.remove('telemetry-pill');
+    pill.removeAttribute('title');
+    pill.innerHTML = '<i></i> LOCAL WORKSPACE';
+  }
 
   // Fix 1: Set default Ollama model to nemotron-3.5-lightning:latest & clean up cached embedding model (bge-m3)
   try {
@@ -39,25 +50,36 @@
     }
   } catch {}
 
-  // Fix 2: Prevent multiple/orphaned "AGENT IS THINKING..." cards & ensure WORKING state always resets
+  // Fix 2: Move .output-pane inside .spherepanel so main screen NEVER splits side-by-side and answers show as floating Pop-ups
+  const sphere = document.querySelector('.spherepanel');
+  const outputPane = document.querySelector('.output-pane');
+  if (sphere && outputPane && outputPane.parentElement !== sphere) {
+    sphere.appendChild(outputPane);
+  }
+
   function clearAllThinkingCards() {
     document.querySelectorAll('#outputScroll .thinking-card').forEach(el => el.remove());
   }
   window.addEventListener('agentos:thinking-start', () => {
+    if (outputPane) outputPane.hidden = false;
     setTimeout(() => {
       const cards = [...document.querySelectorAll('#outputScroll .thinking-card')];
-      // Keep only the newest thinking card, remove any duplicates
       cards.slice(1).forEach(el => el.remove());
     }, 0);
   });
   window.addEventListener('agentos:thinking-stop', () => {
-    setTimeout(clearAllThinkingCards, 0);
+    setTimeout(() => {
+      clearAllThinkingCards();
+      const stack = document.getElementById('answerStack');
+      if (outputPane && (!stack || !stack.children.length)) {
+        outputPane.hidden = true;
+      }
+    }, 0);
   });
   window.addEventListener('agentos:run', () => {
     setTimeout(clearAllThinkingCards, 0);
   });
 
-  // Save original provider & agentView options so switching back to Admin restores 100% original options
   const agentViewSelect = document.getElementById('agentView');
   const abProviderSelect = document.getElementById('ab-provider');
   const origAgentViewHTML = agentViewSelect ? agentViewSelect.innerHTML : '';
@@ -66,9 +88,83 @@
   const style = document.createElement('style');
   style.textContent = `
     /* =====================================================================
-       NON-ADMIN USER RESTRICTIONS (ONLY APPLIED WHEN body.non-admin-user)
+       1. FLOATING POP-UP AGENT RESPONSES (NO SIDE-BY-SIDE SPLIT WINDOW)
        ===================================================================== */
-    /* 1. Main screen: hide technical bridge & MCP cards, KEEP Agent + Prompt bar + Conversation History (#workroomHome > .section:last-child) */
+    .workroom-layout,
+    .workroom-layout:has(.output-pane:not([hidden])) {
+      grid-template-columns: minmax(0, 1fr) !important;
+    }
+    .spherepanel > .output-pane {
+      position: absolute !important;
+      top: 56px !important;
+      right: 16px !important;
+      width: min(370px, calc(100% - 32px)) !important;
+      height: auto !important;
+      max-height: calc(100% - 175px) !important;
+      z-index: 7 !important;
+      background: transparent !important;
+      border: 0 !important;
+      box-shadow: none !important;
+      pointer-events: none !important;
+      overflow: visible !important;
+    }
+    .spherepanel > .output-pane::after,
+    .spherepanel > .output-pane > .paneltitle,
+    .spherepanel > .output-pane #outputEmpty {
+      display: none !important;
+    }
+    .spherepanel > .output-pane > .output-scroll {
+      padding: 0 !important;
+      max-height: calc(76vh - 185px) !important;
+      overflow-y: auto !important;
+      pointer-events: none !important;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .spherepanel > .output-pane .answer-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      pointer-events: none;
+    }
+    .spherepanel > .output-pane .answer-entry,
+    .spherepanel > .output-pane .thinking-card {
+      pointer-events: auto !important;
+      background: rgba(18, 16, 14, 0.93) !important;
+      backdrop-filter: blur(16px) !important;
+      -webkit-backdrop-filter: blur(16px) !important;
+      border: 1px solid color-mix(in srgb, var(--agent-color, #cbe89e) 50%, #3a332c) !important;
+      border-radius: 13px !important;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+      margin: 0 !important;
+    }
+    .spherepanel > .output-pane .answer-entry-head {
+      height: 34px !important;
+      padding: 0 11px !important;
+    }
+    /* Show a short snippet (3 lines) of the Agent answer inside the pop-up; click text to expand/collapse */
+    .spherepanel > .output-pane .answer-text {
+      padding: 10px 12px !important;
+      font: 12.5px/1.55 var(--sans, -apple-system, sans-serif) !important;
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      cursor: pointer;
+      max-height: 6.2em;
+      transition: max-height .2s ease;
+    }
+    .spherepanel > .output-pane .answer-text.expanded {
+      display: block;
+      -webkit-line-clamp: unset;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    /* =====================================================================
+       2. NON-ADMIN USER RESTRICTIONS (ONLY APPLIED WHEN body.non-admin-user)
+       ===================================================================== */
     body.non-admin-user #agentBridge,
     body.non-admin-user #workroomHome > .section:first-child,
     body.non-admin-user #taskBoard,
@@ -76,8 +172,6 @@
     body.non-admin-user #wfWrap {
       display: none !important;
     }
-
-    /* 2. Lock & hide Automation and top secondary nav tabs for non-admin users */
     body.non-admin-user #nav,
     body.non-admin-user #nav button[data-view="automations"],
     body.non-admin-user #view-automations,
@@ -86,14 +180,10 @@
       display: none !important;
       pointer-events: none !important;
     }
-
-    /* 3. Non-admin users can ONLY use GEMINI and AI LOCAL */
     body.non-admin-user #agentChips button[data-pick-agent]:not([data-pick-agent="gemini"]):not([data-pick-agent="local"]) {
       display: none !important;
       pointer-events: none !important;
     }
-
-    /* 4. Non-admin status indicator: hide long text, push ONLY green READY / orange WORKING to top-right */
     body.non-admin-user #connectionSummary,
     body.non-admin-user .corestatus-prefix {
       display: none !important;
@@ -143,7 +233,7 @@
     }
 
     /* =====================================================================
-       SHARED FEATURES (TELEMETRY PILL, SLASH '/' SKILL CREATOR, TAILSCALE UI)
+       3. SHARED FEATURES (HISTORY DELETE, SLASH '/' SKILL CREATOR, TAILSCALE UI)
        ===================================================================== */
     #historyRows .route {
       display: flex;
@@ -203,29 +293,6 @@
       border-color: #8cae67 !important;
       color: #fff !important;
     }
-    .statuspill.telemetry-pill {
-      display:flex; align-items:center; gap:9px; padding:5px 12px; cursor:pointer; user-select:none;
-      border:1px solid #3c4a32; background:rgba(20,26,16,.92); border-radius:99px;
-      font:600 10px var(--mono, ui-monospace, monospace); color:#cbe89e; letter-spacing:.35px;
-      box-shadow:inset 0 1px 0 rgba(255,255,255,.06), 0 4px 14px rgba(0,0,0,.35);
-      transition:border-color .2s, transform .18s, box-shadow .2s;
-    }
-    .statuspill.telemetry-pill:hover { border-color:#8cae67; transform:translateY(-1px); color:#fff; }
-    .telemetry-seg { display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
-    .telemetry-seg b { color:#9da88d; font-weight:500; }
-    .telemetry-seg span { color:#e7f8c8; font-weight:700; }
-    .telemetry-sep { width:1px; height:11px; background:#35402c; display:inline-block; }
-    .telemetry-pop {
-      display:none; position:absolute; right:44px; top:46px; width:300px; padding:12px 14px;
-      background:#161411; border:1px solid #3d362e; border-radius:12px; z-index:35;
-      box-shadow:0 20px 48px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06);
-      font:11px/1.55 var(--mono, ui-monospace, monospace); color:#d6cec3;
-    }
-    .telemetry-pop.open { display:block; animation:menuPop .2s cubic-bezier(.16,1,.3,1); }
-    .telemetry-pop-title { font-weight:700; color:#cbe89e; font-size:10px; letter-spacing:.6px; margin-bottom:8px; display:flex; justify-content:space-between; }
-    .telemetry-pop-row { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid #26211c; }
-    .telemetry-pop-row:last-child { border-bottom:0; }
-
     .ts-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:12px; margin-bottom:14px; }
     .ts-badge { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; border-radius:99px; font:600 10px var(--mono, monospace); }
     .ts-badge.admin { background:rgba(182,232,120,.16); color:#cbe89e; border:1px solid #4d6139; }
@@ -301,7 +368,6 @@
 
   function syncRoleBasedUI() {
     if (currentIsAdmin) {
-      // Restore 100% original options for Admin (MacBook Pro M4 Pro & iPhone 16 Pro Max)
       if (abProviderSelect && abProviderSelect.options.length < 6 && origAbProviderHTML) {
         const cur = abProviderSelect.value;
         abProviderSelect.innerHTML = origAbProviderHTML;
@@ -317,7 +383,6 @@
         newTaskBtn.title = 'Create an agent workflow task';
       }
     } else {
-      // Non-admin user via Tailscale: only allow Gemini and AI Local
       if (abProviderSelect) {
         [...abProviderSelect.options].forEach(opt => {
           if (!['ollama', 'gemini'].includes(opt.value)) opt.remove();
@@ -349,10 +414,9 @@
     new MutationObserver(() => { if (!currentIsAdmin) syncRoleBasedUI(); }).observe(agentChips, { childList: true, subtree: true });
   }
 
-  // Intercept #newTask click ONLY when user is NOT an admin (so Admin keeps original "+ New task" modal!)
   if (newTaskBtn) {
     newTaskBtn.addEventListener('click', async e => {
-      if (currentIsAdmin) return; // Admin uses original openTaskModal()
+      if (currentIsAdmin) return;
       e.stopImmediatePropagation();
       e.preventDefault();
       const cmd = document.getElementById('commandInput');
@@ -363,12 +427,7 @@
       }
       document.querySelectorAll('#attachList .chip .x').forEach(btn => btn.click());
       const answerStack = document.getElementById('answerStack');
-      const outputPane = document.querySelector('.output-pane');
-      const outputEmpty = document.getElementById('outputEmpty');
-      const outputCount = document.getElementById('outputCount');
       if (answerStack) answerStack.innerHTML = '';
-      if (outputEmpty) outputEmpty.hidden = false;
-      if (outputCount) outputCount.textContent = 'READY';
       if (outputPane) outputPane.hidden = true;
       try {
         await fetch('/api/v1/conversations', {
@@ -428,7 +487,7 @@
       <p>Skill sau khi lưu có thể gọi nhanh bất cứ lúc nào bằng cách gõ <b>/tên-skill</b> trên thanh prompt.</p>
       <label for="newSkillName">TÊN SKILL (KHÔNG CẦN DẤU /)</label>
       <input id="newSkillName" maxlength="80" placeholder="VD: dịch-thuật, review-code, tóm-tắt..." value="${esc(prefillName)}">
-      <label for="newSkillPrompt">NỘI DUNG CHỈ DẦN / PROMPT CỦA SKILL</label>
+      <label for="newSkillPrompt">NỘI DUNG CHỈ DẪN / PROMPT CỦA SKILL</label>
       <textarea id="newSkillPrompt" maxlength="12000" placeholder="Nhập prompt mẫu sẽ được chèn khi bạn chọn /skill này..."></textarea>
       <div class="modalactions">
         <button type="button" class="btn" id="cancelNewSkill">HỦY</button>
@@ -500,94 +559,7 @@
   }, true);
 
   // =========================================================================
-  // 4. COMPACT REAL-TIME TELEMETRY AT "LOCAL WORKSPACE" (.statuspill)
-  // =========================================================================
-  const pill = document.querySelector('.topright .statuspill');
-  const topright = document.querySelector('.topright');
-  let pop = null;
-
-  if (pill && topright) {
-    pill.classList.add('telemetry-pill');
-    pill.title = 'Số liệu hệ thống thời gian thực (Bấm để xem chi tiết RAM, Nhiệt độ chip M4 Pro, Dung lượng SSD)';
-    pill.innerHTML = `
-      <i></i>
-      <span class="telemetry-seg"><b>RAM</b><span id="tp-ram">--/--GB</span></span>
-      <span class="telemetry-sep"></span>
-      <span class="telemetry-seg"><b>TEMP</b><span id="tp-temp">--.-°C</span></span>
-      <span class="telemetry-sep"></span>
-      <span class="telemetry-seg"><b>SSD</b><span id="tp-ssd">--/--GB</span></span>
-    `;
-
-    pop = document.createElement('div');
-    pop.className = 'telemetry-pop';
-    pop.id = 'telemetryPop';
-    pop.innerHTML = `
-      <div class="telemetry-pop-title"><span>● M4 PRO · REAL-TIME TELEMETRY</span><span id="tp-state">NORMAL</span></div>
-      <div class="telemetry-pop-row"><span>RAM đã dùng / Tổng</span><b id="tp-ram-detail">--</b></div>
-      <div class="telemetry-pop-row"><span>Nhiệt độ SoC (TB / Đỉnh)</span><b id="tp-temp-detail">--</b></div>
-      <div class="telemetry-pop-row"><span>Dung lượng SSD đã dùng</span><b id="tp-ssd-detail">--</b></div>
-      <div class="telemetry-pop-row"><span>Dung lượng SSD còn trống</span><b id="tp-ssd-free">--</b></div>
-      <div class="telemetry-pop-row"><span>Swap / CPU Load</span><b id="tp-swap-cpu">--</b></div>
-      <div class="telemetry-pop-row"><span>Model trong VRAM</span><b id="tp-model">Không có</b></div>
-    `;
-    topright.appendChild(pop);
-
-    pill.addEventListener('click', e => {
-      e.stopPropagation();
-      pop.classList.toggle('open');
-      document.getElementById('overflowMenu')?.classList.remove('open');
-    });
-    document.addEventListener('click', e => {
-      if (pop && !pop.contains(e.target) && !pill.contains(e.target)) {
-        pop.classList.remove('open');
-      }
-    });
-  }
-
-  async function refreshTelemetry() {
-    try {
-      const r = await fetch('/api/v1/system/metrics', { cache: 'no-store' });
-      if (!r.ok) return;
-      const m = await r.json();
-      const ramUsed = m.memory?.used_gb ?? 0;
-      const ramTot = m.memory?.total_gb ?? 48;
-      const ramPct = m.memory?.used_percent ?? 0;
-      const tempC = m.temperature?.celsius;
-      const tempMax = m.temperature?.max_celsius;
-      const ssdUsed = m.storage?.used_gb ?? 0;
-      const ssdTot = m.storage?.total_gb ?? 460;
-      const ssdFree = m.storage?.free_gb ?? 0;
-      const ssdPct = m.storage?.used_percent ?? 0;
-
-      const elRam = document.getElementById('tp-ram');
-      const elTemp = document.getElementById('tp-temp');
-      const elSsd = document.getElementById('tp-ssd');
-      if (elRam) elRam.textContent = `${ramUsed}/${ramTot}GB (${ramPct}%)`;
-      if (elTemp) elTemp.textContent = tempC != null ? `${tempC}°C` : 'N/A';
-      if (elSsd) elSsd.textContent = `${ssdUsed}/${ssdTot}GB`;
-
-      const elState = document.getElementById('tp-state');
-      if (elState) elState.textContent = String(m.memory_state || 'normal').toUpperCase();
-      const elRamDet = document.getElementById('tp-ram-detail');
-      if (elRamDet) elRamDet.textContent = `${ramUsed} GB / ${ramTot} GB (${ramPct}%)`;
-      const elTempDet = document.getElementById('tp-temp-detail');
-      if (elTempDet) elTempDet.textContent = tempC != null ? `${tempC}°C (Max ${tempMax}°C · ${m.temperature?.sensors} cảm biến)` : 'N/A';
-      const elSsdDet = document.getElementById('tp-ssd-detail');
-      if (elSsdDet) elSsdDet.textContent = `${ssdUsed} GB / ${ssdTot} GB (${ssdPct}%)`;
-      const elSsdFree = document.getElementById('tp-ssd-free');
-      if (elSsdFree) elSsdFree.textContent = `${ssdFree} GB trống`;
-      const elSwapCpu = document.getElementById('tp-swap-cpu');
-      if (elSwapCpu) elSwapCpu.textContent = `Swap ${m.memory?.swap?.used_mb ?? 0}MB · CPU ${m.cpu?.percent ?? 0}%`;
-      const elModel = document.getElementById('tp-model');
-      if (elModel) elModel.textContent = (m.resident_models || []).map(x => x.name).join(', ') || 'Không có';
-    } catch {}
-  }
-
-  refreshTelemetry();
-  setInterval(refreshTelemetry, 2500);
-
-  // =========================================================================
-  // 5. 3-LINES HAMBURGER MENU (#overflowMenu):
+  // 4. 3-LINES HAMBURGER MENU (#overflowMenu):
   //    ONLY 2 CHANNELS: "Kết nối Tailscale" & "Quản lý người dùng"
   // =========================================================================
   const appRoot = document.querySelector('.app');
@@ -626,14 +598,14 @@
         <div class="ts-grid">
           <div class="panel stat"><div class="statlabel">TRẠNG THÁI TAILSCALE</div><div class="statval" id="ts-st-state">--</div><div class="statfoot" id="ts-st-cli">Đang kiểm tra CLI</div></div>
           <div class="panel stat"><div class="statlabel">ĐỊA CHỈ TRUY CẬP TAILSCALE</div><div class="statval" id="ts-st-ip" style="font-size:16px">--</div><div class="statfoot" id="ts-st-lan">LAN IP: --</div></div>
-          <div class="panel stat"><div class="statlabel">THIẾT BỊ TRỰC TUYẾN</div><div class="statval" id="ts-st-online">0</div><div class="statfoot">Trong mạng Tailscale</div></div>
+          <div class="panel stat"><div class="statlabel">THIẾT BỊ ĐANG HOẠT ĐỘNG</div><div class="statval" id="ts-st-online">0</div><div class="statfoot">Trong mạng Tailscale</div></div>
           <div class="panel stat"><div class="statlabel">VAI TRÒ HIỆN TẠI</div><div class="statval" id="ts-st-role" style="font-size:18px">--</div><div class="statfoot" id="ts-st-caller">--</div></div>
         </div>
         <div class="panel">
           <div class="paneltitle"><span>DANH SÁCH THIẾT BỊ TRONG MẠNG TAILSCALE</span><small>CHỈ 2 THIẾT BỊ ADMIN ĐƯỢC BẬT/TẮT TAILSCALE</small></div>
           <div style="padding:12px;overflow-x:auto">
             <table class="ts-table" id="ts-conn-table">
-              <thead><tr><th>Thiết bị / Người dùng</th><th>Model / OS</th><th>Tailscale IP / DNS</th><th>Trạng thái</th><th>Vai trò & Giao diện</th></tr></thead>
+              <thead><tr><th>Thiết bị / Người dùng</th><th>Model / OS</th><th>Tailscale IP / DNS</th><th>Trạng thái hoạt động</th><th>Vai trò & Giao diện</th></tr></thead>
               <tbody></tbody>
             </table>
           </div>
@@ -728,6 +700,16 @@
     }
   }
 
+  function deviceStatusBadge(dev) {
+    if (dev.blocked) {
+      return '<span class="ts-badge offline">🔒 ĐÃ TẠM KHÓA</span>';
+    }
+    if (dev.online) {
+      return '<span class="ts-badge online">● ĐANG HOẠT ĐỘNG</span>';
+    }
+    return '<span class="ts-badge offline">○ KHÔNG HOẠT ĐỘNG</span>';
+  }
+
   async function refreshTailscaleUI(noticeText = null, isWarn = false) {
     try {
       const r = await fetch(`/api/v1/tailscale/status?caller_device_id=${encodeURIComponent(activeCallerId)}`, { cache: 'no-store' });
@@ -788,7 +770,7 @@
             <td><b>${esc(dev.display_name)}</b> ${dev.is_self ? '<span class="ts-badge admin">Máy của bạn</span>' : ''}</td>
             <td>${esc(dev.device_model)} · ${esc(dev.os)}</td>
             <td style="font-family:var(--mono,monospace);font-size:11px">${esc((dev.ips || []).join(', '))}${dev.dns_name ? '<br><small style="color:#a49d95">' + esc(dev.dns_name) + '</small>' : ''}</td>
-            <td><span class="ts-badge ${dev.online ? 'online' : 'offline'}">${dev.online ? '● ONLINE' : '○ OFFLINE'}</span></td>
+            <td>${deviceStatusBadge(dev)}</td>
             <td>
               <span class="ts-badge ${dev.is_admin ? 'admin' : 'member'}">${dev.is_admin ? '★ QUẢN TRỊ VIÊN (Toàn quyền gốc + Bật/Tắt Tailscale)' : 'NGƯỜI DÙNG (Chỉ Gemini + AI Local + Lịch sử)'}</span>
             </td>
@@ -797,7 +779,7 @@
       }
 
       const usrLbl = document.getElementById('usr-count-label');
-      if (usrLbl) usrLbl.textContent = `${(d.devices || []).length} THIẾT BỊ · 2 QUẢN TRỊ VIÊN CỐ ĐỊNH`;
+      if (usrLbl) usrLbl.textContent = `${(d.devices || []).length} THIẾT BỊ · ${d.online_count} ĐANG HOẠT ĐỘNG`;
       const usrTb = document.querySelector('#usr-table tbody');
       if (usrTb) {
         usrTb.innerHTML = (d.devices || []).map(dev => `
@@ -807,7 +789,7 @@
             <td>${esc(dev.device_model)}</td>
             <td><span class="ts-badge ${dev.is_admin ? 'admin' : 'member'}">${dev.is_admin ? '★ QUẢN TRỊ VIÊN' : 'NGƯỜI DÙNG'}</span></td>
             <td>${dev.is_admin ? '<span style="color:#cbe89e;font-weight:600">✔ Đầy đủ cài đặt gốc + Bật/Tắt Tailscale</span>' : '<span style="color:#a49d95">Giới hạn: Gemini & AI Local + Lịch sử (Ẩn Automation)</span>'}</td>
-            <td><span class="ts-badge ${dev.blocked ? 'offline' : 'online'}">${dev.blocked ? 'ĐÃ KHÓA' : 'HOẠT ĐỘNG'}</span></td>
+            <td>${deviceStatusBadge(dev)}</td>
             <td>
               ${dev.is_admin
                 ? '<span style="color:#9da88d;font-size:11px">Quản trị viên cố định</span>'
@@ -903,10 +885,15 @@
     refreshTailscaleUI();
   });
 
-  // Reset activeCallerId to host admin by default on load if running on localhost
   if (['127.0.0.1', 'localhost'].includes(location.hostname)) {
     activeCallerId = 'macbook-pro-m4-pro';
     localStorage.setItem('workroom:callerDeviceId', activeCallerId);
   }
   refreshTailscaleUI();
+  setInterval(() => {
+    if (document.getElementById('view-tailscale')?.classList.contains('active') ||
+        document.getElementById('view-users')?.classList.contains('active')) {
+      refreshTailscaleUI();
+    }
+  }, 5000);
 })();

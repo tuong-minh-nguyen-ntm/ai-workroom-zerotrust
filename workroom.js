@@ -161,7 +161,8 @@
       setTimeout(()=>{if(button.isConnected)button.textContent='COPY PROMPT';},1800);
     });
     entry.querySelector('.answer-close').addEventListener('click',()=>{entry.remove();if(item.taskId){const all=read('workHistory',[]);const saved=all.find(x=>x.taskId===item.taskId);if(saved){saved.dismissed=true;write('workHistory',all);}}const count=stack.children.length;$('#outputCount').textContent=count?`${count} RESULTS`:'READY';if(!count)outputPane.hidden=true;});
-    outputPane.hidden=false; $('#outputEmpty')?.remove(); stack.append(entry); $('#outputCount').textContent=`${stack.children.length} RESULTS`;syncAnswerLayout();
+    entry.querySelector('.answer-text').addEventListener('click',e=>{e.currentTarget.classList.toggle('expanded');});
+    outputPane.hidden=false; $('#outputEmpty')?.remove(); stack.prepend(entry); $('#outputCount').textContent=`${stack.children.length} RESULTS`;syncAnswerLayout();
     return entry;
   }
   let thinkingCard=null;
