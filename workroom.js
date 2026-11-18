@@ -124,9 +124,21 @@
   }
   function drawHistory() {
     const items = read('workHistory',[]);
-    historyRows.innerHTML = items.length ? items.slice(0,20).map(x => `<div class="route"><div class="route-icon">${x.pendingHandoff?'…':x.handoff?'↗':x.ok?'✓':'!'}</div><div class="route-copy"><b>${esc(x.provider)} · ${esc(x.prompt.slice(0,100))}</b><small>${new Date(x.time).toLocaleString()} · ${x.pendingHandoff?'Waiting for a response from the desktop app':x.completed?'Received a response from the desktop app':x.handoff?'Handed off to the desktop app':x.ok?'Completed':'Error'} · ${esc(x.preview || '')}</small></div></div>`).join('') : '<div style="padding:14px;color:#827b73">No requests have been run from Workroom yet.</div>';
+    historyRows.innerHTML = items.length ? items.slice(0,20).map((x, idx) => `<div class="route" data-hist-idx="${idx}"><div class="route-icon">${x.pendingHandoff?'…':x.handoff?'↗':x.ok?'✓':'!'}</div><div class="route-copy"><b>${esc(x.provider)} · ${esc(x.prompt.slice(0,100))}</b><small>${new Date(x.time).toLocaleString()} · ${x.pendingHandoff?'Waiting for a response from the desktop app':x.completed?'Received a response from the desktop app':x.handoff?'Handed off to the desktop app':x.ok?'Completed':'Error'} · ${esc(x.preview || '')}</small></div><button type="button" class="route-del" data-del-hist="${idx}" title="Xoá đoạn chat này" aria-label="Xoá đoạn chat này">×</button></div>`).join('') : '<div style="padding:14px;color:#827b73">No requests have been run from Workroom yet.</div>';
   }
   drawHistory();
+  historyRows.addEventListener('click', e => {
+    const delBtn = e.target.closest('[data-del-hist]');
+    if (!delBtn) return;
+    e.stopPropagation();
+    const idx = Number(delBtn.dataset.delHist);
+    const items = read('workHistory', []);
+    if (idx >= 0 && idx < items.length) {
+      items.splice(idx, 1);
+      write('workHistory', items);
+      drawHistory();
+    }
+  });
   const activePolls = new Set();
   function makeAnswerEntry(item) {
     const stack=$('#answerStack');

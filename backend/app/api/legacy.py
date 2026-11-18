@@ -86,8 +86,8 @@ async def health(request: Request):
     st = request.app.state
     try:
         all_models = [m["name"] for m in await st.ollama.list_models() if not EMBED_HINT.search(m["name"])]
-        # Put fast default chat model qwen3:14b first so fresh sessions pick a fast chat-capable LLM
-        all_models.sort(key=lambda n: (0 if n == "qwen3:14b" else 1))
+        # Put default chat model nemotron-3.5-lightning:latest first
+        all_models.sort(key=lambda n: (0 if n == "nemotron-3.5-lightning:latest" else 1))
         local = {"connected": True, "models": all_models, "detail": "Ollama API ready (via FastAPI)"}
     except ProviderError as e:
         local = {"connected": False, "models": [], "detail": str(e)}

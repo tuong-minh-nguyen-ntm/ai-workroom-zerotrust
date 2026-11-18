@@ -19,15 +19,17 @@
   document.getElementById('lai-fab')?.remove();
   document.getElementById('lai-drawer')?.remove();
 
-  // Fix 1: Clean up any cached embedding model (bge-m3) from localStorage chat model selections & error history
+  // Fix 1: Set default Ollama model to nemotron-3.5-lightning:latest & clean up cached embedding model (bge-m3)
   try {
+    const DEFAULT_OLLAMA_MODEL = 'nemotron-3.5-lightning:latest';
     const savedOllama = localStorage.getItem('agentos:ollamaModel') || '';
-    if (/bge|embed/i.test(savedOllama)) {
-      localStorage.setItem('agentos:ollamaModel', 'qwen3:14b');
+    if (!savedOllama || /bge|embed/i.test(savedOllama) || !localStorage.getItem('workroom:defaultNemotronApplied')) {
+      localStorage.setItem('agentos:ollamaModel', DEFAULT_OLLAMA_MODEL);
+      localStorage.setItem('workroom:defaultNemotronApplied', '1');
     }
     const byAgent = JSON.parse(localStorage.getItem('agentos:modelByAgent') || '{}');
-    if (byAgent.local && /bge|embed/i.test(byAgent.local)) {
-      byAgent.local = 'qwen3:14b';
+    if (!byAgent.local || /bge|embed/i.test(byAgent.local) || byAgent.local === 'qwen3:14b') {
+      byAgent.local = DEFAULT_OLLAMA_MODEL;
       localStorage.setItem('agentos:modelByAgent', JSON.stringify(byAgent));
     }
     const hist = JSON.parse(localStorage.getItem('agentos:workHistory') || '[]');
@@ -143,6 +145,37 @@
     /* =====================================================================
        SHARED FEATURES (TELEMETRY PILL, SLASH '/' SKILL CREATOR, TAILSCALE UI)
        ===================================================================== */
+    #historyRows .route {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+    #historyRows .route .route-copy {
+      flex: 1;
+      min-width: 0;
+    }
+    #historyRows .route-del {
+      flex: none;
+      width: 26px;
+      height: 26px;
+      border: 1px solid #3c352e;
+      border-radius: 7px;
+      background: #1a1714;
+      color: #a49d95;
+      font: 15px/1 var(--sans, -apple-system, sans-serif);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: all .16s ease;
+      margin-left: auto;
+    }
+    #historyRows .route-del:hover {
+      border-color: #c95b53;
+      background: #2d1917;
+      color: #fff;
+      transform: scale(1.05);
+    }
     .slash-actions {
       border-top: 1px solid #2e2822;
       margin-top: 4px;

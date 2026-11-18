@@ -5,7 +5,7 @@ from pydantic import BaseModel, Field, field_validator
 
 
 class Roles(BaseModel):
-    chat: str = "qwen3:14b"  # Nemotron candidate after benchmark
+    chat: str = "nemotron-3.5-lightning:latest"
     reasoning: str = "deepseek-r1:32b"
     coding: str = "qwen3-coder:30b"
     general: str = "gemma3:27b"  # also vision
