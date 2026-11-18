@@ -199,6 +199,26 @@ def test_coding_research_automation_agents_and_security(client, tmp_path):
 def test_system_dashboard_and_diagnostics(client):
     assert client.get("/api/v1/system/memory").status_code == 200
     assert client.get("/api/v1/system/storage").status_code == 200
-    assert client.get("/api/v1/system/metrics").status_code == 200
+    m = client.get("/api/v1/system/metrics").json()
+    assert "used_gb" in m["memory"] and "used_gb" in m["storage"] and "temperature" in m
     diag = client.get("/api/v1/system/diagnostics").json()
     assert diag["app_version"] == "1.0.0" and "memory" in diag
+
+
+def test_tailscale_two_admin_policy(client):
+    st = client.get("/api/v1/tailscale/status").json()
+    admins = {d["id"] for d in st["devices"] if d["is_admin"]}
+    # Strictly only MacBook Pro M4 Pro and iPhone 16 Pro Max (n2dVtrEv6s11CNTRL) are admins
+    assert admins == {"macbook-pro-m4-pro", "n2dVtrEv6s11CNTRL"}
+
+    # MacBook Pro M4 Pro can toggle Tailscale ON/OFF
+    r_mac = client.post("/api/v1/tailscale/toggle", json={"enabled": True, "caller_device_id": "macbook-pro-m4-pro"})
+    assert r_mac.status_code == 200 and r_mac.json()["manual_state"] is True
+
+    # iPhone 16 Pro Max can toggle Tailscale ON/OFF
+    r_ip = client.post("/api/v1/tailscale/toggle", json={"enabled": False, "caller_device_id": "n2dVtrEv6s11CNTRL"})
+    assert r_ip.status_code == 200 and r_ip.json()["manual_state"] is False
+
+    # Other users (e.g., Thịnh, Huy) are strictly blocked (403 Forbidden) from toggling Tailscale
+    r_mem = client.post("/api/v1/tailscale/toggle", json={"enabled": True, "caller_device_id": "nuz49r8KVR11CNTRL"})
+    assert r_mem.status_code == 403

@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from ..agents.service import AgentError
 from ..config import settings
-from ..core import app_settings, memory_manager
+from ..core import app_settings, memory_manager, tailscale_manager
 from ..providers.ollama_provider import ProviderError
 from ..rag import service as rag_mod
 
@@ -484,6 +484,7 @@ async def sys_metrics(request: Request):
     s = app_settings.load(st.db)
     return {
         "cpu": memory_manager.cpu(),
+        "temperature": memory_manager.temperature(),
         "memory": memory_manager.memory(),
         "memory_state": memory_manager.state(s.memory_profile),
         "storage": memory_manager.storage("/"),
@@ -491,6 +492,65 @@ async def sys_metrics(request: Request):
         "queue": st.queue.stats(),
         "recent_generations": _recent_metrics[-15:],
     }
+
+
+# ---------- H8. Tailscale Connection & User Management ----------
+def _caller_ip(request: Request) -> str:
+    return (request.client.host if request.client else "127.0.0.1") or "127.0.0.1"
+
+
+@router.get("/tailscale/status")
+async def tailscale_status(request: Request, caller_device_id: str | None = None):
+    return tailscale_manager.get_status(
+        request.app.state.db, client_ip=_caller_ip(request), simulated_device_id=caller_device_id
+    )
+
+
+class TailscaleToggleReq(BaseModel):
+    enabled: bool
+    caller_device_id: str | None = None
+
+
+@router.post("/tailscale/toggle")
+async def tailscale_toggle(request: Request, body: TailscaleToggleReq):
+    try:
+        return tailscale_manager.toggle_tailscale(
+            request.app.state.db,
+            desired_on=body.enabled,
+            client_ip=_caller_ip(request),
+            caller_device_id=body.caller_device_id,
+        )
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+
+
+@router.patch("/tailscale/users/{device_id}")
+async def tailscale_update_user(request: Request, device_id: str, patch: dict):
+    try:
+        return tailscale_manager.update_user(
+            request.app.state.db,
+            target_id=device_id,
+            patch=patch,
+            client_ip=_caller_ip(request),
+            caller_device_id=patch.get("caller_device_id"),
+        )
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+
+
+@router.delete("/tailscale/users/{device_id}")
+async def tailscale_delete_user(request: Request, device_id: str, caller_device_id: str | None = None):
+    try:
+        return tailscale_manager.delete_user(
+            request.app.state.db,
+            target_id=device_id,
+            client_ip=_caller_ip(request),
+            caller_device_id=caller_device_id,
+        )
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.get("/system/tasks")
