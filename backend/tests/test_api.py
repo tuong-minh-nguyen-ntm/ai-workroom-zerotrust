@@ -205,7 +205,10 @@ def test_system_dashboard_and_diagnostics(client):
     assert diag["app_version"] == "1.0.0" and "memory" in diag
 
 
-def test_tailscale_two_admin_policy(client):
+def test_tailscale_two_admin_policy(client, monkeypatch):
+    import subprocess
+    from app.core import tailscale_manager
+    monkeypatch.setattr(tailscale_manager, "find_cli", lambda: None)
     st = client.get("/api/v1/tailscale/status").json()
     admins = {d["id"] for d in st["devices"] if d["is_admin"]}
     # Strictly only MacBook Pro M4 Pro and iPhone 16 Pro Max (n2dVtrEv6s11CNTRL) are admins
