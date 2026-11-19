@@ -5,58 +5,24 @@ WORKROOM_DIR="/Users/_ngtminhhhh_/Project/Workroom/01_Workroom"
 PORT="${PORT:-4173}"
 HOST="127.0.0.1"
 URL="http://${HOST}:${PORT}"
-PID_FILE="${WORKROOM_DIR}/.workroom-server.pid"
-LOG_FILE="${WORKROOM_DIR}/.workroom-server.log"
-
-find_node() {
-  for candidate in \
-    "$(command -v node 2>/dev/null)" \
-    "/opt/homebrew/bin/node" \
-    "/usr/local/bin/node" \
-    "/Applications/ChatGPT.app/Contents/Resources/cua_node/bin/node"; do
-    if [[ -n "$candidate" && -x "$candidate" ]]; then
-      echo "$candidate"
-      return 0
-    fi
-  done
-  return 1
-}
-
-is_running() {
-  curl -fsS --max-time 1.5 -o /dev/null "${URL}/" 2>/dev/null || lsof -ti tcp:${PORT} -sTCP:LISTEN >/dev/null 2>&1
-}
-
-stop_server() {
-  if [[ -f "$PID_FILE" ]]; then
-    local pid
-    pid="$(cat "$PID_FILE" 2>/dev/null || true)"
-    if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
-      kill "$pid" 2>/dev/null || true
-      echo "Stopped AI Workroom server (PID $pid)."
-    fi
-    rm -f "$PID_FILE"
-  fi
-  local port_pids
-  port_pids="$(lsof -ti tcp:${PORT} -sTCP:LISTEN 2>/dev/null || true)"
-  if [[ -n "$port_pids" ]]; then
-    echo "$port_pids" | xargs kill 2>/dev/null || true
-    echo "Stopped process listening on port ${PORT}."
-  fi
-}
 
 case "${1:-start}" in
   stop)
-    stop_server
+    "$WORKROOM_DIR/scripts/stop.sh"
+    lsof -ti tcp:${PORT} -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null || true
     exit 0
     ;;
   restart)
-    stop_server
+    "$WORKROOM_DIR/scripts/stop.sh"
+    lsof -ti tcp:${PORT} -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null || true
     sleep 0.4
+    "$WORKROOM_DIR/scripts/start.sh"
+    exit 0
     ;;
   status)
-    if is_running; then
-      echo "AI Workroom is running at ${URL}"
-      curl -fsS "${URL}/api/health" && echo ""
+    if curl -fsS --max-time 1.5 -o /dev/null "${URL}/api/v1/health" 2>/dev/null; then
+      echo "AI Workroom FastAPI is running at ${URL}"
+      curl -fsS "${URL}/api/v1/health" && echo ""
     else
       echo "AI Workroom is not running."
       exit 1
@@ -64,47 +30,26 @@ case "${1:-start}" in
     exit 0
     ;;
   logs)
-    tail -n 60 -f "$LOG_FILE"
+    tail -n 60 -f "$HOME/Library/Application Support/LocalAI/logs/backend.log"
     exit 0
     ;;
   fg|foreground)
-    NODE_BIN="$(find_node)" || { echo "Error: Node.js runtime not found." >&2; exit 1; }
-    cd "$WORKROOM_DIR"
-    exec "$NODE_BIN" "${WORKROOM_DIR}/server.mjs"
+    cd "$WORKROOM_DIR/backend"
+    exec .venv/bin/uvicorn app.main:app --host 0.0.0.0 --port "$PORT"
     ;;
   start|"")
+    if ! curl -fsS --max-time 1.5 -o /dev/null "${URL}/api/v1/health" 2>/dev/null; then
+      lsof -ti tcp:${PORT} -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null || true
+      sleep 0.3
+      "$WORKROOM_DIR/scripts/start.sh"
+    else
+      echo "AI Workroom FastAPI is already running at ${URL}"
+    fi
+    open "$URL" 2>/dev/null || true
+    exit 0
     ;;
   *)
     echo "Usage: workroom [start|stop|restart|status|logs|fg]"
     exit 1
     ;;
 esac
-
-if is_running; then
-  echo "AI Workroom is already running at ${URL}"
-  open "$URL" 2>/dev/null || true
-  exit 0
-fi
-
-NODE_BIN="$(find_node)" || {
-  echo "Error: Could not find a Node.js runtime to launch server.mjs." >&2
-  exit 1
-}
-
-cd "$WORKROOM_DIR"
-nohup "$NODE_BIN" "${WORKROOM_DIR}/server.mjs" >"$LOG_FILE" 2>&1 &
-SERVER_PID=$!
-echo "$SERVER_PID" >"$PID_FILE"
-
-for _ in {1..30}; do
-  if is_running; then
-    echo "AI Workroom started (PID ${SERVER_PID}) -> ${URL}"
-    open "$URL" 2>/dev/null || true
-    exit 0
-  fi
-  sleep 0.2
-done
-
-echo "Error: AI Workroom failed to start. Check logs at ${LOG_FILE}:" >&2
-tail -n 20 "$LOG_FILE" >&2 || true
-exit 1
