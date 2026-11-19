@@ -292,15 +292,72 @@
   // =========================================================================
   const style = document.createElement('style');
   style.textContent = `
-    /* 1. Delete "● WORKSPACE · " and "OLLAMA 5 MODELS · READY · CODEX REVIEW READY · MCP..." everywhere;
-          Keep ONLY green READY and orange WORKING pushed to top-right corner */
+    /* 1. Delete "AGENT ACTIVITY FIELD" header bar, "● WORKSPACE · ", and "OLLAMA 5 MODELS...";
+          Put compact Agent Dropdown Window at top-right corner directly ABOVE the green READY / orange WORKING badge */
+    .spherepanel > .paneltitle > span:first-child,
     #connectionSummary,
     .corestatus-prefix {
       display: none !important;
     }
+    .spherepanel > .paneltitle {
+      position: absolute !important;
+      top: 12px !important;
+      right: 16px !important;
+      left: auto !important;
+      min-height: 0 !important;
+      padding: 0 !important;
+      border: 0 !important;
+      background: transparent !important;
+      backdrop-filter: none !important;
+      z-index: 8 !important;
+    }
+    #agentChips {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    #agentChips button {
+      display: none !important;
+    }
+    #agentChips button.on {
+      display: inline-flex !important;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px !important;
+      border-radius: 999px !important;
+      background: rgba(18, 16, 14, 0.92) !important;
+      border: 1px solid rgba(255, 255, 255, 0.22) !important;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+    #agentChips button.on::after {
+      content: '▾';
+      font-size: 10px;
+      margin-left: 3px;
+      opacity: 0.8;
+    }
+    #agentChips.dropdown-open {
+      background: rgba(18, 16, 14, 0.96);
+      border: 1px solid #3d362e;
+      border-radius: 12px;
+      padding: 6px;
+      gap: 4px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.82);
+    }
+    #agentChips.dropdown-open button {
+      display: inline-flex !important;
+      width: 100%;
+      justify-content: flex-start;
+      border-radius: 8px !important;
+      padding: 7px 11px !important;
+    }
+    #agentChips.dropdown-open button.on::after {
+      content: '✓';
+      margin-left: auto;
+    }
     .spherepanel .corestatus {
-      top: 56px !important;
-      right: 18px !important;
+      top: 48px !important;
+      right: 16px !important;
       left: auto !important;
       width: auto !important;
       justify-content: flex-end !important;
@@ -703,6 +760,24 @@
 
   if (agentChips) {
     new MutationObserver(() => { if (!currentIsAdmin) syncRoleBasedUI(); }).observe(agentChips, { childList: true, subtree: true });
+    // Toggle Agent dropdown window when clicking the active agent pill at top-right
+    agentChips.addEventListener('click', e => {
+      if (agentBusy) return;
+      const btn = e.target.closest('button[data-pick-agent]');
+      if (!btn) return;
+      if (!agentChips.classList.contains('dropdown-open')) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        agentChips.classList.add('dropdown-open');
+      } else {
+        agentChips.classList.remove('dropdown-open');
+      }
+    }, true);
+    document.addEventListener('click', e => {
+      if (!agentChips.contains(e.target)) {
+        agentChips.classList.remove('dropdown-open');
+      }
+    });
   }
 
   if (newTaskBtn) {
