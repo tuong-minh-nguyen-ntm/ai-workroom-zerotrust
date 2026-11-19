@@ -222,6 +222,7 @@ def get_status(db, client_ip: str = "127.0.0.1", simulated_device_id: str | None
             "role": "admin" if admin else "member",
             "is_admin": admin,
             "can_toggle_tailscale": admin,
+            "can_control_macos": admin,
             "blocked": bool(saved.get("blocked", False)) and not admin,
         })
 
@@ -258,6 +259,7 @@ def get_status(db, client_ip: str = "127.0.0.1", simulated_device_id: str | None
             "is_admin": caller_is_admin,
             "is_host": clean_ip in host_ips,
             "can_toggle_tailscale": caller_is_admin,
+            "can_control_macos": caller_is_admin,
             "blocked": caller_blocked,
         },
         "devices": devices,

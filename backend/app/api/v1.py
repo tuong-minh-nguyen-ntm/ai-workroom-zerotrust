@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from ..agents.service import AgentError
 from ..config import settings
-from ..core import app_settings, memory_manager, tailscale_manager
+from ..core import app_settings, macos_controller, memory_manager, tailscale_manager
 from ..providers.ollama_provider import ProviderError
 from ..rag import service as rag_mod
 
@@ -574,6 +574,43 @@ async def cancel_queued_item(request: Request, item_id: str):
     if not request.app.state.queue.cancel_waiting(item_id):
         raise HTTPException(404, "Question is no longer waiting in the queue or has already started processing.")
     return {"cancelled": True, "id": item_id}
+
+
+# ---------- H9. Remote macOS Control (iPhone 16 Pro Max & MacBook Pro M4 Pro Only) ----------
+@router.get("/macos/status")
+async def macos_remote_status(request: Request, caller_device_id: str | None = None):
+    st = request.app.state
+    try:
+        return await macos_controller.get_remote_status(
+            st.db, st.ollama, client_ip=_caller_ip(request), caller_device_id=caller_device_id
+        )
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+
+
+class MacOSControlReq(BaseModel):
+    action: str = Field(..., min_length=1)
+    params: dict = Field(default_factory=dict)
+    caller_device_id: str | None = None
+
+
+@router.post("/macos/control")
+async def macos_remote_control(request: Request, body: MacOSControlReq):
+    st = request.app.state
+    try:
+        return await macos_controller.execute_action(
+            st.db,
+            st.ollama,
+            st.models,
+            action=body.action,
+            params=body.params,
+            client_ip=_caller_ip(request),
+            caller_device_id=body.caller_device_id,
+        )
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @router.get("/system/diagnostics")

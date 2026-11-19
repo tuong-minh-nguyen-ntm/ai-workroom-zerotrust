@@ -234,5 +234,7 @@ def test_tailscale_two_admin_policy(client, monkeypatch):
     assert client.post("/api/run", json={"provider": "codex", "prompt": "hi", "caller_device_id": "nuz49r8KVR11CNTRL"}).status_code == 403
     assert client.post("/api/desktop/handoffs", json={"provider": "claude-desktop", "prompt": "hi", "caller_device_id": "nuz49r8KVR11CNTRL"}).status_code == 403
 
-    # Admins retain full original access to all providers (e.g., claude-desktop handoff)
+    # Admins retain full original access to all providers (e.g., claude-desktop handoff) and macOS remote control
     assert client.post("/api/desktop/handoffs", json={"provider": "claude-desktop", "prompt": "hi", "caller_device_id": "macbook-pro-m4-pro"}).status_code == 201
+    assert client.get("/api/v1/macos/status?caller_device_id=n2dVtrEv6s11CNTRL").status_code == 200
+    assert client.get("/api/v1/macos/status?caller_device_id=nuz49r8KVR11CNTRL").status_code == 403
