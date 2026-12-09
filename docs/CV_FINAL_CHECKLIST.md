@@ -4,10 +4,10 @@ Replace the **4 bracketed placeholders** in [docs/CV_V2_MASTER_CONTENT.md](CV_V2
 
 | # | Placeholder in `CV_V2_MASTER_CONTENT.md` | Exact URL Format to Paste | Pre-Flight Check |
 |---|---|---|---|
-| **1** | `[github.com/your-handle]` | `https://github.com/<your-handle>/ai-workroom-zero-trust` | Repo is **Public**, `README.md` badges & Mermaid diagram render cleanly, `60/60` pytest & `benchmarks/cv_metrics.json` are visible. |
-| **2** | `[linkedin.com/in/your-handle]` | `https://linkedin.com/in/<your-handle>` | Headline, About, EIU Education (`2025–2029`), Projects, and Featured section updated from `docs/LINKEDIN_READY_PACKAGE.md`. |
+| **1** | `[github.com/your-handle]` | `https://github.com/mit2408-tmtl/ai-workroom-zerotrust` | Live & Public! `README.md` badges, Mermaid diagram, `60/60` pytest & `benchmarks/cv_metrics.json` are live. |
+| **2** | `[linkedin.com/in/your-handle]` | `https://www.linkedin.com/in/nguyễn-tường-minh-497ba0267/` | Live URL captured! Headline, About, EIU Education (`2025–2029`), Projects, and Featured section updated from `docs/LINKEDIN_READY_PACKAGE.md`. |
 | **3** | `[demo-link]` | `https://youtu.be/<unlisted-id>` *(or Loom share URL)* | 60-second video recorded following `docs/DEMO_SCRIPT_60S.md`, set to **Unlisted** (anyone with link can view without login), HD 1080p audio checked. |
-| **4** | `docs/EUREKA_ZEROTRUST_ABSTRACT_EN.md` *(link target)* | `https://github.com/<your-handle>/ai-workroom-zero-trust/blob/main/docs/EUREKA_ZEROTRUST_ABSTRACT_EN.md` | Direct clickable link in PDF header so recruiters can read the 1-page abstract in 1 click. |
+| **4** | `docs/EUREKA_ZEROTRUST_ABSTRACT_EN.md` *(link target)* | `https://github.com/mit2408-tmtl/ai-workroom-zerotrust/blob/main/docs/EUREKA_ZEROTRUST_ABSTRACT_EN.md` | Direct clickable link in PDF header so recruiters can read the 1-page abstract in 1 click. |
 | **5** | `[Your University Name(s)]` & `[Year]` | `Eastern International University (EIU)` · `Expected 2029` | Matches LinkedIn Education entry exactly (`B.Eng. in Integrated Circuit Design`, Second-Year / Rising Third-Year). |
 
 ---
