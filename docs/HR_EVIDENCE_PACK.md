@@ -48,14 +48,14 @@ mkdir -p docs/assets
 
 ---
 
-## Screenshot 4 — Euréka 6-Stage Zero-Trust Visual Dashboard (`docs/assets/04_eureka_dashboard.png`)
+## Screenshot 4 — 6-Stage Zero-Trust Visual Dashboard (`docs/assets/04_zerotrust_dashboard.png`)
 **What it proves:** Research rigor, statistical benchmarking (`400/400` blocked, 95% Wilson CI), and interactive security telemetry.
 
 1. Open the interactive Zero-Trust dashboard in Chrome:
    `http://127.0.0.1:4173/security-dashboard.html`
 2. Click **Màn 6** on the bottom bar so the **3-Baseline Comparison Table** (`0%` vs `25%` vs `100%`), `0.69 ms` gate latency, and SHA-256 audit log feed are cleanly displayed.
 3. Capture the full browser viewport and save as:
-   `docs/assets/04_eureka_dashboard.png`
+   `docs/assets/04_zerotrust_dashboard.png`
 
 ---
 

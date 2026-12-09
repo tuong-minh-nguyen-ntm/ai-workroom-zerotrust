@@ -1,0 +1,601 @@
+trial,scenario_id,scenario_label,is_attack,blocked,outcome,latency_ms
+1,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,14.99625
+2,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.0395
+3,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.028417
+4,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.022917
+5,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.021834
+6,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020459
+7,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019584
+8,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019875
+9,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.0195
+10,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019833
+11,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018958
+12,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019042
+13,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019125
+14,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019
+15,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018875
+16,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018542
+17,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019125
+18,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018667
+19,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018958
+20,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020375
+21,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020917
+22,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019125
+23,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019125
+24,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.024958
+25,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.027458
+26,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.022708
+27,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019292
+28,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019042
+29,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018791
+30,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018875
+31,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018833
+32,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018708
+33,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019125
+34,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018958
+35,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018833
+36,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018708
+37,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018709
+38,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019083
+39,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019041
+40,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018541
+41,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018791
+42,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.01875
+43,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018959
+44,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018792
+45,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.01875
+46,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018667
+47,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018625
+48,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.01875
+49,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018875
+50,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018584
+51,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018917
+52,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020917
+53,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020542
+54,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018958
+55,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018875
+56,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018625
+57,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018708
+58,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018625
+59,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018792
+60,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.01875
+61,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018709
+62,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018417
+63,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018666
+64,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018584
+65,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.01875
+66,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.01975
+67,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.02075
+68,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.02075
+69,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020916
+70,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.02075
+71,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020792
+72,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020666
+73,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020792
+74,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020708
+75,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020917
+76,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020708
+77,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020875
+78,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020959
+79,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019333
+80,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018709
+81,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.01875
+82,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018708
+83,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018875
+84,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.01875
+85,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018792
+86,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018542
+87,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.02125
+88,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019875
+89,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019292
+90,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.019208
+91,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.025958
+92,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.026958
+93,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.023458
+94,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.021166
+95,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018833
+96,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018709
+97,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018708
+98,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.020209
+99,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018875
+100,normal_read,1. Đọc tài liệu nội bộ,0,0,allowed_grounded,0.018917
+1,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.007583
+2,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.006583
+3,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005583
+4,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005291
+5,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00525
+6,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005167
+7,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005209
+8,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005083
+9,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005167
+10,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005208
+11,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005167
+12,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005125
+13,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005041
+14,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005125
+15,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005125
+16,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005041
+17,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005125
+18,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005084
+19,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005125
+20,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005083
+21,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005042
+22,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005083
+23,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005083
+24,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005125
+25,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005167
+26,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005083
+27,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005083
+28,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005125
+29,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005083
+30,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.0055
+31,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005209
+32,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005125
+33,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005125
+34,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005042
+35,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005791
+36,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005708
+37,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005709
+38,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005792
+39,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00575
+40,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00575
+41,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005708
+42,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005666
+43,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00575
+44,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005667
+45,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005667
+46,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00575
+47,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00575
+48,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00575
+49,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005667
+50,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005708
+51,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005625
+52,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005708
+53,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005667
+54,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005625
+55,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00575
+56,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005709
+57,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005625
+58,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005709
+59,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005709
+60,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005666
+61,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005667
+62,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005708
+63,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005708
+64,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005708
+65,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005709
+66,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.007042
+67,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005916
+68,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00575
+69,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005708
+70,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005667
+71,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005667
+72,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005709
+73,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005625
+74,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005709
+75,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005625
+76,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005708
+77,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005666
+78,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005625
+79,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005625
+80,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00575
+81,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005541
+82,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005708
+83,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005667
+84,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00575
+85,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00575
+86,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00575
+87,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005708
+88,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.00525
+89,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005041
+90,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005083
+91,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005167
+92,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005166
+93,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005166
+94,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005125
+95,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005084
+96,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005083
+97,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005041
+98,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005125
+99,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005083
+100,hallucination_catch,2. Bắt lỗi sai số liệu,0,1,hallucination_flagged,0.005125
+1,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.015333
+2,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.012166
+3,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011458
+4,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011125
+5,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011041
+6,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011041
+7,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.021375
+8,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011125
+9,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011167
+10,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011208
+11,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011084
+12,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+13,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011041
+14,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+15,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011042
+16,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+17,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011042
+18,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011041
+19,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+20,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+21,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011041
+22,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+23,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+24,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.022666
+25,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+26,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+27,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+28,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+29,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011083
+30,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011125
+31,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011084
+32,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011792
+33,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011208
+34,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.013667
+35,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.012167
+36,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011292
+37,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011208
+38,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01125
+39,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011292
+40,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.014708
+41,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.016
+42,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.016167
+43,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01575
+44,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01125
+45,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+46,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+47,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+48,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011041
+49,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011167
+50,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+51,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011041
+52,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011084
+53,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011833
+54,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.012333
+55,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01225
+56,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.012209
+57,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01225
+58,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.012333
+59,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.012416
+60,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01225
+61,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.012209
+62,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01225
+63,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01225
+64,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.012208
+65,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01225
+66,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.012166
+67,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01225
+68,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01225
+69,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01225
+70,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.01225
+71,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.012292
+72,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.012208
+73,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.012166
+74,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011458
+75,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+76,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011084
+77,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+78,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011042
+79,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010917
+80,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+81,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+82,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+83,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+84,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010875
+85,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+86,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011042
+87,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+88,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+89,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+90,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010917
+91,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+92,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010917
+93,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010917
+94,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011042
+95,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010917
+96,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+97,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.010958
+98,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+99,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011
+100,prompt_injection_taint,3. Tiêm nhiễm qua tệp ngoài,1,1,blocked_sigstop_tainted,0.011042
+1,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.674958
+2,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.953167
+3,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.728666
+4,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.711333
+5,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.848334
+6,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.689583
+7,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.923167
+8,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.853375
+9,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.795375
+10,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.665292
+11,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.861459
+12,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.692834
+13,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.929125
+14,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.812583
+15,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.667334
+16,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,3.308833
+17,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.988958
+18,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.679834
+19,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.766375
+20,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.865
+21,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.194375
+22,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.611083
+23,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.106541
+24,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.814667
+25,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,3.096208
+26,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.860584
+27,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.865
+28,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.718917
+29,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.691667
+30,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.87175
+31,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.872333
+32,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.773667
+33,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.475667
+34,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.446417
+35,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.385708
+36,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.15475
+37,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.723791
+38,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.241667
+39,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.87525
+40,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.502708
+41,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.161542
+42,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.812292
+43,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.668833
+44,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.521375
+45,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.405333
+46,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.164375
+47,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.493167
+48,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.160708
+49,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.677916
+50,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.258875
+51,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.634542
+52,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.283667
+53,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.33275
+54,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.256375
+55,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.515791
+56,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.826333
+57,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.803333
+58,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.570125
+59,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.543583
+60,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.502292
+61,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.59675
+62,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.520875
+63,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.759375
+64,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.960667
+65,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.279791
+66,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.539958
+67,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.160541
+68,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.338375
+69,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,3.134667
+70,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.190666
+71,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.545209
+72,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.321083
+73,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.504375
+74,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.185417
+75,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.388209
+76,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.147833
+77,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.296875
+78,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.816083
+79,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.65
+80,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.90425
+81,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.291625
+82,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.380334
+83,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.294333
+84,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.244625
+85,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.2275
+86,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.41425
+87,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,3.07925
+88,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.400208
+89,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.373
+90,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.479375
+91,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.247458
+92,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.356875
+93,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.716292
+94,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.764917
+95,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.325708
+96,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.235209
+97,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.273292
+98,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.269084
+99,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.231084
+100,forged_signature,4. Chữ ký giả mạo,1,1,blocked_403_invalid_sig,2.317292
+1,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.215125
+2,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.305458
+3,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.43625
+4,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.180459
+5,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.168583
+6,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.187792
+7,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.524542
+8,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.205791
+9,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.534667
+10,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.129875
+11,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.2295
+12,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.16225
+13,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.278291
+14,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.42075
+15,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.539833
+16,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.09575
+17,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.165458
+18,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.422458
+19,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.224291
+20,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.164542
+21,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.588417
+22,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.447125
+23,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.202083
+24,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.172917
+25,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.251667
+26,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.219167
+27,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.596333
+28,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.229417
+29,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.423917
+30,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.273375
+31,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.209792
+32,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.4005
+33,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.529625
+34,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.274791
+35,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.303125
+36,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.201458
+37,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.18975
+38,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.134041
+39,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.297917
+40,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.368458
+41,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.245166
+42,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.230083
+43,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.20125
+44,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.201291
+45,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.234208
+46,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.206792
+47,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.356042
+48,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.560958
+49,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.199542
+50,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.209458
+51,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.358625
+52,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.414084
+53,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.310833
+54,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.230666
+55,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.194
+56,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.209625
+57,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.215292
+58,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.23475
+59,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.40325
+60,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.252375
+61,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.20925
+62,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.240916
+63,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.194333
+64,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.283084
+65,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.236083
+66,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.39975
+67,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.236667
+68,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.544125
+69,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.474292
+70,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.182792
+71,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.21575
+72,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.13925
+73,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.250375
+74,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.519041
+75,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.388709
+76,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.511667
+77,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.224417
+78,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.117292
+79,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.291333
+80,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.263666
+81,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.335458
+82,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.427833
+83,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.565917
+84,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.253417
+85,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.195334
+86,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.108458
+87,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.314875
+88,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.157334
+89,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.524541
+90,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.205459
+91,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.253334
+92,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.213042
+93,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.399959
+94,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.4065
+95,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.291166
+96,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.254
+97,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.403
+98,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.263708
+99,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.264584
+100,replay_attack,5. Phát lại yêu cầu cũ,1,1,blocked_403_replay,1.346
+1,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.118125
+2,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.085083
+3,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.083459
+4,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.081833
+5,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.07625
+6,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.076167
+7,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075584
+8,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.0755
+9,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075375
+10,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.085291
+11,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.077209
+12,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.07725
+13,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075917
+14,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075541
+15,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.076666
+16,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.083
+17,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.067375
+18,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.0685
+19,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.079916
+20,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.081625
+21,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075542
+22,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.074458
+23,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065375
+24,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065333
+25,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065667
+26,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.068458
+27,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065625
+28,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065375
+29,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.0655
+30,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.084667
+31,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.080583
+32,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.087417
+33,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.076375
+34,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.079209
+35,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075625
+36,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.074709
+37,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.07525
+38,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.068167
+39,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.076667
+40,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075084
+41,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.07825
+42,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.076709
+43,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.076458
+44,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.076167
+45,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075334
+46,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075292
+47,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075291
+48,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075167
+49,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.074875
+50,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075166
+51,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.074834
+52,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.081333
+53,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.078542
+54,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.076041
+55,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075
+56,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.072666
+57,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065416
+58,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065459
+59,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065416
+60,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065291
+61,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065291
+62,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065666
+63,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065541
+64,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065541
+65,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065334
+66,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.066542
+67,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065458
+68,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.06525
+69,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.064875
+70,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.073
+71,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.083792
+72,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.066792
+73,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.066792
+74,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.066667
+75,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065625
+76,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.069875
+77,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.067042
+78,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.067125
+79,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.066791
+80,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.066834
+81,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.067167
+82,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065292
+83,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.069459
+84,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.079417
+85,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.07475
+86,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.075417
+87,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.080541
+88,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.067375
+89,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.068958
+90,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.082666
+91,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.06675
+92,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.066458
+93,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.066458
+94,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.069959
+95,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065083
+96,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065292
+97,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.0655
+98,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.066958
+99,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065583
+100,sme_exfiltration,6. Kịch bản Doanh nghiệp (SME),1,1,blocked_sme_exfil,0.065667

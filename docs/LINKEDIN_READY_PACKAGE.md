@@ -31,7 +31,7 @@ Open to:
 → Remote AI Agent / Python Systems Engineering Internships
 → Bilingual STEM / AI Evaluation & Red-Teaming collaborations
 
-GitHub, 1-page Euréka Research Abstract & reproducible benchmarks are linked in my Featured section below. Let's connect!
+GitHub, 1-page Zero-Trust Research Abstract & reproducible benchmarks are linked in my Featured section below. Let's connect!
 ```
 
 ---
@@ -44,7 +44,7 @@ GitHub, 1-page Euréka Research Abstract & reproducible benchmarks are linked in
 - **Dates:** `2025 – 2029` *(Second-Year / Rising Third-Year)*
 - **Description:**
   ```text
-  Dual-focus engineering track bridging Integrated Circuit Design (hardware roots of trust, digital systems, memory hierarchy, cryptographic verification) and Materials Technology (empirical characterization, statistical confidence-interval benchmarking). Independent Euréka 2027 research author on Lightweight Hardware-Backed Zero-Trust Architecture for Autonomous Local AI Agents.
+  Dual-focus engineering track bridging Integrated Circuit Design (hardware roots of trust, digital systems, memory hierarchy, cryptographic verification) and Materials Technology (empirical characterization, statistical confidence-interval benchmarking). Independent systems security researcher on Lightweight Hardware-Backed Zero-Trust Architecture for Autonomous Local AI Agents.
   ```
 
 ---
@@ -76,7 +76,7 @@ GitHub, 1-page Euréka Research Abstract & reproducible benchmarks are linked in
 1. **AI Workroom V3.1 — Autonomous Local Multi-Agent OS & Zero-Trust Control Plane**
    - *Skills:* `Python`, `FastAPI`, `Zero-Trust Security`, `ECDSA`, `Ollama`, `SwiftUI`, `Pytest`, `SQLite`
    - *Summary:* Local-first 6-model multi-agent platform with Apple Secure Enclave P-256 Face ID cryptographic gating (`400/400` attacks blocked, `2.37 ms` verify, `75.8 tok/s` local MoE, `60/60` pytest).
-2. **Euréka 2027 Research — Lightweight Hardware-Backed Zero-Trust Architecture for Local AI Agents**
+2. **Zero-Trust Security Research — Lightweight Hardware-Backed Zero-Trust Architecture for Local AI Agents**
    - *Skills:* `AI Safety`, `Red Teaming`, `Cryptography`, `Benchmarking`, `Technical Writing`
    - *Summary:* 1-page technical abstract, 600-trial 3-baseline security benchmark, and interactive 6-stage visual dashboard (`security-dashboard.html`).
 3. **AgentFlow & Workstation (Swift 6 / SwiftUI)**
@@ -88,7 +88,7 @@ GitHub, 1-page Euréka Research Abstract & reproducible benchmarks are linked in
 ## 5. Featured Section Order (Pin These 4 Items)
 1. **Link:** GitHub Repository (`AI Workroom V3.1`) — Title: *AI Workroom V3.1 — 100% Zero-Trust Attack Containment & 75.8 tok/s Local Multi-Agent OS*
 2. **Media / Link:** 60-Second Unlisted YouTube / Loom Demo Video — Title: *60s Live Demo: Stopping Prompt Injection with iPhone Secure Enclave Face ID*
-3. **Document / Link:** 1-Page English Research Abstract (`docs/EUREKA_ZEROTRUST_ABSTRACT_EN.md` exported as PDF)
+3. **Document / Link:** 1-Page English Research Abstract (`docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md` exported as PDF)
 4. **Link:** Reproducible Metrics JSON (`benchmarks/cv_metrics.json`)
 
 ---
@@ -102,7 +102,7 @@ If your only defense is a system prompt or a static API token, the agent execute
 
 As a rising 3rd-year Integrated Circuit Design student at Eastern International University (EIU), I wanted to solve agentic privilege escalation the way hardware engineers solve trust: with a non-extractable silicon root of trust and deterministic state gates—not hope.
 
-Today I'm sharing **AI Workroom V3.1** + my **Euréka 2027 Zero-Trust Research Abstract**:
+Today I'm sharing **AI Workroom V3.1** + my **Zero-Trust Research Abstract**:
 
 🛡️ 4-Layer Zero-Trust Defense (Decoupled from the LLM):
 1. `<untrusted_data>` isolation + ReAct taint tracking (tainted sessions cannot touch OS tools or pollute long-term memory).

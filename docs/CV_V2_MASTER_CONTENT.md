@@ -12,7 +12,7 @@
 **TUONG MINH NGUYEN (Minh Nguyễn)**  
 Ho Chi Minh City, Vietnam (GMT+7 · Remote-Ready / Async-First)  
 Email: `nguyentuongminh24.27@gmail.com` · GitHub: `[github.com/your-handle]` · LinkedIn: `[linkedin.com/in/your-handle]`  
-**Quick Verification:** [60s Live Demo Video (`[demo-link]`)] · [1-Page Research Abstract (`docs/EUREKA_ZEROTRUST_ABSTRACT_EN.md`)] · [Reproducible Metrics (`benchmarks/cv_metrics.json`)]
+**Quick Verification:** [60s Live Demo Video (`[demo-link]`)] · [1-Page Research Abstract (`docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md`)] · [Reproducible Metrics (`benchmarks/cv_metrics.json`)]
 
 ---
 
@@ -41,7 +41,7 @@ Dual-degree engineering undergraduate (**Integrated Circuit Design** + **Materia
 - **Unified-Memory Multi-Agent Inference:** Designed a deterministic specialist router (`0.30 ms` mean routing latency) managing 6 local Ollama models on Apple M4 Pro (48 GB) with a 1-large-LLM-resident policy: **`75.8 tok/s`** (`qwen3-coder:30b` MoE, `280 ms` TTFT), **`51.64 tok/s`** (`qwen2.5vl:7b`, `145.9 ms` TTFT), and **`25.2 tok/s`** (`qwen3:14b`, **`0 MB` swap**).
 - **Cross-Device Edge Orchestration:** Partitioned dual Tailscale/WireGuard networks (Admin Private vs. Shared Member-Only) and built a native SwiftUI iOS companion with 30 FPS `ScreenCaptureKit` remote mirroring and auto-refreshing Bearer sessions.
 
-### **Lightweight Hardware-Backed Zero-Trust Architecture for Autonomous Local AI Agents (Euréka 2027 Research)**
+### **Lightweight Hardware-Backed Zero-Trust Architecture for Autonomous Local AI Agents (Independent Security Research)**
 *Principal Author · Security Architecture, Experimental Benchmarking & Interactive Visual Dashboard*
 - Authored an empirical security study and built an interactive 6-stage Zero-Trust dashboard (`security-dashboard.html`) with SHA-256 audit logging and live side-by-side baseline comparison across `N = 600` trials.
 - Designed and openly reported a **20-case adaptive adversarial red-team suite** (`tests/attacks/adaptive/`), quantifying static heuristic recall (`9/20 = 45%`) while proving deterministic cryptographic containment at Layers 2–4.

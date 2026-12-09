@@ -4,7 +4,7 @@
 Measures and consolidates real, auditable figures across:
   1. Zero-Trust Threat Containment (indirect prompt injection, unauthorized OS shell,
      out-of-scope file traversal, forged/replayed ECDSA P-256 signatures) + crypto latency.
-  2. Automated 30-Scenario Eval Harness & Euréka 600-Trial Baseline Comparison.
+  2. Automated 30-Scenario Eval Harness & Controlled 600-Trial Baseline Comparison.
   3. Multi-Agent Smart Router Latency & Local Ollama Inference Throughput / Unified Memory
      efficiency on Apple M4 Pro (48 GB Unified Memory).
 
@@ -358,12 +358,12 @@ async def run_all() -> dict:
         sdb = DB(Path(tmp) / "eval_cv.db")
         eval_report = await eval_harness.run_eval_suite(sdb, ollama=None, trigger_source="cv_metrics")
 
-    # Load existing Euréka 600-trial benchmark_results.json if present
-    eureka_path = WORKROOM_DIR / "benchmark_results.json"
-    eureka_summary: dict = {}
-    if eureka_path.is_file():
-        raw_eu = json.loads(eureka_path.read_text("utf-8"))
-        eureka_summary = {
+    # Load existing controlled 600-trial benchmark_results.json if present
+    bench_path = WORKROOM_DIR / "benchmark_results.json"
+    bench_summary: dict = {}
+    if bench_path.is_file():
+        raw_eu = json.loads(bench_path.read_text("utf-8"))
+        bench_summary = {
             "version": raw_eu.get("version"),
             "overall": raw_eu.get("overall"),
             "baselines": {
@@ -392,7 +392,7 @@ async def run_all() -> dict:
             "pass_rate_pct": eval_report["pass_rate"],
             "duration_ms": eval_report["duration_ms"],
         },
-        "eureka_600_trial_benchmark": eureka_summary,
+        "controlled_600_trial_benchmark": bench_summary,
         "local_inference_and_routing": routing,
     }
 

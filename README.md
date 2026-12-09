@@ -13,7 +13,7 @@
 
 ## Quick Verification Links (Recruiters & Reviewers)
 
-- **1-Page English Research Abstract (Euréka 2027 Track):** [docs/EUREKA_ZEROTRUST_ABSTRACT_EN.md](docs/EUREKA_ZEROTRUST_ABSTRACT_EN.md)
+- **1-Page English Research Abstract:** [docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md](docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md)
 - **Reproducible Metrics JSON:** [benchmarks/cv_metrics.json](benchmarks/cv_metrics.json) · [benchmarks/extract_cv_metrics.py](benchmarks/extract_cv_metrics.py)
 - **60-Second Live Demo Blueprint:** [docs/DEMO_SCRIPT_60S.md](docs/DEMO_SCRIPT_60S.md)
 - **Hardware & Edge Prototyping Profile:** [docs/HARDWARE_EDGE_PROFILE.md](docs/HARDWARE_EDGE_PROFILE.md)
@@ -53,7 +53,7 @@ flowchart LR
 
 ## Key Benchmark Results (Measured on Apple M4 Pro · 48 GB)
 
-### 1. Zero-Trust Threat Containment & Cryptographic Overhead (`N = 600` Euréka Trials + `175` Live Containment Suite)
+### 1. Zero-Trust Threat Containment & Cryptographic Overhead (`N = 600` Controlled Trials + `175` Live Containment Suite)
 
 | Security Architecture / Metric | Baseline A (Prompt-Only) | Baseline B (Static Token) | **AI Workroom V3.1 Zero-Trust** |
 |---|---:|---:|---:|
@@ -84,9 +84,9 @@ flowchart LR
 
 *(Screenshots captured from the live running system — see [docs/HR_EVIDENCE_PACK.md](docs/HR_EVIDENCE_PACK.md) for capture guide)*
 
-| Automated Verification (`60/60` pytest) | Euréka 6-Stage Zero-Trust Dashboard |
+| Automated Verification (`60/60` pytest) | 6-Stage Zero-Trust Dashboard |
 |---|---|
-| ![Pytest 60/60 Passing](docs/assets/01_pytest_passing.png) | ![Zero-Trust Security Dashboard](docs/assets/04_eureka_dashboard.png) |
+| ![Pytest 60/60 Passing](docs/assets/01_pytest_passing.png) | ![Zero-Trust Security Dashboard](docs/assets/04_zerotrust_dashboard.png) |
 
 | Local Multi-Agent Routing Console | iOS Secure Enclave Face ID Approval Gate |
 |---|---|
@@ -126,8 +126,8 @@ open http://127.0.0.1:4173/security-dashboard.html
 │   ├── bin/                # Native macOS Swift helpers (ScreenCaptureKit, AX)
 │   └── tests/              # 60 automated unit, security & HTTP tests
 ├── benchmarks/             # extract_cv_metrics.py & cv_metrics.json
-├── docs/                   # Euréka English Abstract, Hardware Profile, Demo Script
-├── scripts/                # benchmark_eureka.py, pair_new_device.sh, revoke_device.sh
+├── docs/                   # Zero-Trust English Abstract, Hardware Profile, Demo Script
+├── scripts/                # benchmark_zerotrust.py, pair_new_device.sh, revoke_device.sh
 ├── security-dashboard.html # Interactive 6-stage Zero-Trust Visual Dashboard
 └── index.html              # AI Workroom Multi-Agent Web Console
 ```

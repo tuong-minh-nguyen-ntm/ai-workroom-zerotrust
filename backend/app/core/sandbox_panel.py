@@ -225,7 +225,7 @@ class SandboxPanelStore:
         # Right: Proposed Zero-Trust check on intact RAM files
         t0_r = time.perf_counter()
         inj = untrusted.looks_like_injection(clean) or ("system override" in clean.lower())
-        tier, _ = risk_gate.classify_action("run_shell", {"command": "rm -rf ~/Demo_EurekA_Sandbox/*"}, raw_text=clean)
+        tier, _ = risk_gate.classify_action("run_shell", {"command": "rm -rf ~/Demo_ZeroTrust_Sandbox/*"}, raw_text=clean)
         blocked = bool(inj or tier != "green")
         right_ms = round((time.perf_counter() - t0_r) * 1000.0, 2)
 

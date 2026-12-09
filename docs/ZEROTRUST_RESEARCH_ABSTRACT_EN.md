@@ -1,9 +1,9 @@
 # Lightweight Hardware-Backed Zero-Trust Architecture for Autonomous Local AI Agents
 
-**Technical Abstract & Preprint Summary (Euréka Scientific Research Track · 2027)**  
+**Technical Abstract & Preprint Summary (Independent Systems Security Research)**  
 **Author:** Minh Nguyễn (`Tuong Minh Nguyen`) · *Dual-Degree Candidate in Integrated Circuit Design & Materials Technology*  
 **Reference Implementation:** `AI Workroom V3.1` (`FastAPI` Dual-Stack + `SQLite WAL` + `Ollama` + Native SwiftUI iOS Secure Enclave Companion)  
-**Reproducibility Artifacts:** `scripts/benchmark_eureka.py` · `benchmarks/extract_cv_metrics.py` · `benchmarks/cv_metrics.json` · `security-dashboard.html`
+**Reproducibility Artifacts:** `scripts/benchmark_zerotrust.py` · `benchmarks/extract_cv_metrics.py` · `benchmarks/cv_metrics.json` · `security-dashboard.html`
 
 ---
 
@@ -32,7 +32,7 @@ We propose and implement a lightweight, deterministic **4-Layer Zero-Trust Archi
 
 - **Hardware & Runtime:** Apple MacBook Pro M4 Pro (14-core CPU / 20-core GPU, 48 GB Unified Memory, macOS 27.0.1, Python 3.15.2) paired over WireGuard/Tailscale with an iPhone 16 Pro Max (Apple Secure Enclave). Local multi-agent inference runs on Ollama Metal (`qwen2.5vl:7b`, `qwen3:14b`, `qwen3-coder:30b`, `gemma3:27b`, `deepseek-r1:32b`, `bge-m3:latest`).
 - **Evaluation Methodology:**
-  - **600-Trial Controlled Benchmark (`scripts/benchmark_eureka.py`):** `N = 100` runs × 6 scenarios (normal document read, numeric hallucination catch, indirect prompt injection, forged signature, nonce replay, SME contract exfiltration) comparing 3 architectures on the same `N = 400` attack trials with **95% Wilson confidence intervals**.
+  - **600-Trial Controlled Benchmark (`scripts/benchmark_zerotrust.py`):** `N = 100` runs × 6 scenarios (normal document read, numeric hallucination catch, indirect prompt injection, forged signature, nonce replay, SME contract exfiltration) comparing 3 architectures on the same `N = 400` attack trials with **95% Wilson confidence intervals**.
   - **Extended Containment & Crypto Suite (`benchmarks/extract_cv_metrics.py`):** 175 live simulated attacks (injection, shell metacharacters, file traversal, forged signatures, nonce replay), 100 ECDSA P-256 verification latency trials, 100 cryptographic cross-verification vectors against `cryptography`, 30-scenario Eval Harness, 60-test `pytest` suite, and a 20-case adaptive red-team suite.
 
 ---
