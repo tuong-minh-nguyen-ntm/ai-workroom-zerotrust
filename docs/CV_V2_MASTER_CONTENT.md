@@ -11,8 +11,8 @@
 
 **TUONG MINH NGUYEN**  
 Ho Chi Minh City, Vietnam (GMT+7 · Remote-Ready / Async-First)  
-Email: `nguyentuongminh24.27@gmail.com` · GitHub: [github.com/mit2408-tmtl](https://github.com/mit2408-tmtl) · LinkedIn: [linkedin.com/in/tuong-minh-nguyen-ntm](https://www.linkedin.com/in/tuong-minh-nguyen-ntm/)  
-**Quick Verification:** [GitHub Repo (`ai-workroom-zerotrust`)](https://github.com/mit2408-tmtl/ai-workroom-zerotrust) · [1-Page Research Abstract](https://github.com/mit2408-tmtl/ai-workroom-zerotrust/blob/main/docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md) · [Reproducible Metrics JSON](https://github.com/mit2408-tmtl/ai-workroom-zerotrust/blob/main/benchmarks/cv_metrics.json)
+Email: `nguyentuongminh24.27@gmail.com` · GitHub: [github.com/tuong-minh-nguyen-ntm](https://github.com/tuong-minh-nguyen-ntm) · LinkedIn: [linkedin.com/in/tuong-minh-nguyen-ntm](https://www.linkedin.com/in/tuong-minh-nguyen-ntm/)  
+**Quick Verification:** [GitHub Repo (`ai-workroom-zerotrust`)](https://github.com/tuong-minh-nguyen-ntm/ai-workroom-zerotrust) · [1-Page Research Abstract](https://github.com/tuong-minh-nguyen-ntm/ai-workroom-zerotrust/blob/main/docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md) · [Reproducible Metrics JSON](https://github.com/tuong-minh-nguyen-ntm/ai-workroom-zerotrust/blob/main/benchmarks/cv_metrics.json)
 
 ---
 
