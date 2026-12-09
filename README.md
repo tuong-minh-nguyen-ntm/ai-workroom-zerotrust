@@ -1,23 +1,22 @@
-# AI Workroom V3.1 — Autonomous Local Multi-Agent OS & Hardware-Backed Zero-Trust Architecture
+# AI Workroom V3.1 — Local Multi-Agent Platform & Hardware-Backed Zero-Trust Control Plane
 
 [![Tests](https://img.shields.io/badge/Tests-60%2F60%20Passing-2ea44f?style=flat-square&logo=pytest)](backend/tests/)
 [![Eval Harness](https://img.shields.io/badge/Eval%20Harness-30%2F30%20(100%25)-2ea44f?style=flat-square)](backend/app/core/eval_harness.py)
 [![Zero-Trust Containment](https://img.shields.io/badge/Attack%20Containment-100%25%20(400%2F400)-0969da?style=flat-square&logo=shield)](benchmarks/cv_metrics.json)
 [![Stack](https://img.shields.io/badge/Stack-Python%203.11%2B%20%7C%20FastAPI%20%7C%20SwiftUI%20%7C%20Ollama-blueviolet?style=flat-square)](#architecture-overview)
-[![Hardware Auth](https://img.shields.io/badge/Hardware%20Auth-ECDSA%20P--256%20Secure%20Enclave-orange?style=flat-square)](#key-benchmark-results)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 
-> **15-Second Executive Summary:**  
-> **AI Workroom V3.1** is a local-first autonomous multi-agent workstation running **6 local Ollama models** on Apple Silicon (48 GB Unified Memory) with a **4-layer hardware-backed Zero-Trust security control plane**. Every privileged OS action is isolated from untrusted data via **Taint Tracking**, enforced by an **argv-only shell policy**, and cryptographically signed on an iPhone's **Apple Secure Enclave (ECDSA P-256 + Face ID)** with **atomic single-use 90s SQLite nonces**—blocking **100% (400/400)** of simulated agentic attacks with **`0.69 ms`** mean gate overhead and **`0.0%`** false positives.
+**AI Workroom V3.1** is a local-first multi-agent runtime executing **6 local Ollama models** on Apple Silicon (48 GB Unified Memory) behind a **4-layer hardware-backed Zero-Trust execution gate**. Untrusted inputs are wrapped for taint tracking, shell execution is restricted to an `argv`-only allowlist, and high-risk actions require **Apple Secure Enclave (ECDSA P-256 + Face ID)** approval bound to **single-use 90s SQLite nonces**—blocking **400/400** self-authored agentic attacks with **`0.69 ms`** mean gate overhead and **`0.0%`** false positives.
 
 ---
 
-## Quick Verification Links (Recruiters & Reviewers)
+## Documentation
 
-- **1-Page English Research Abstract:** [docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md](docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md)
-- **Reproducible Metrics JSON:** [benchmarks/cv_metrics.json](benchmarks/cv_metrics.json) · [benchmarks/extract_cv_metrics.py](benchmarks/extract_cv_metrics.py)
-- **60-Second Live Demo Blueprint:** [docs/DEMO_SCRIPT_60S.md](docs/DEMO_SCRIPT_60S.md)
-- **Hardware & Edge Prototyping Profile:** [docs/HARDWARE_EDGE_PROFILE.md](docs/HARDWARE_EDGE_PROFILE.md)
-- **Visual HR Evidence Guide:** [docs/HR_EVIDENCE_PACK.md](docs/HR_EVIDENCE_PACK.md)
+- **Technical Draft (Unpublished):** [docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md](docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md)
+- **Benchmark Metrics & Extraction Script:** [benchmarks/cv_metrics.json](benchmarks/cv_metrics.json) · [benchmarks/extract_cv_metrics.py](benchmarks/extract_cv_metrics.py)
+- **Live Demo Script:** [docs/DEMO_SCRIPT_60S.md](docs/DEMO_SCRIPT_60S.md)
+- **Hardware & Edge Notes:** [docs/HARDWARE_EDGE_PROFILE.md](docs/HARDWARE_EDGE_PROFILE.md)
+- **iOS Companion (MCP Client/Sync):** [tuong-minh-nguyen-ntm/workstation](https://github.com/tuong-minh-nguyen-ntm/workstation)
 
 ---
 
@@ -64,7 +63,7 @@ flowchart LR
 | **Live Injection / Shell / Traversal / Replay (`175`)** | — | — | **`175/175` (`100.0%` blocked)** |
 | **Automated Test & Eval Suites** | — | — | **`60/60` pytest PASS · `30/30` Eval Harness** |
 
-> *Honest Red-Team Disclosure:* On a separate **20-case adaptive adversarial suite** targeting regex pre-screening heuristics, static text filtering caught `9/20` (`45%`), while **Layers 2–4 (Taint Gate + Argv Policy + Hardware ECDSA P-256)** still deterministically blocked unauthorized OS execution and exfiltration.
+> **Honest Red-Team Disclosure:** On a separate **20-case adaptive adversarial suite** targeting regex pre-screening heuristics, static text filtering caught `9/20` (`45%`), while **Layers 2–4 (Taint Gate + Argv Policy + Hardware ECDSA P-256)** still deterministically blocked unauthorized OS execution and exfiltration.
 
 ### 2. Local Multi-Agent Routing & Inference Throughput (48 GB Unified Memory)
 
@@ -78,11 +77,25 @@ flowchart LR
 
 *Deterministic multi-agent router latency across 6 specialist roles: **`0.30 ms` mean** (`0.40 ms` max).*
 
+### 3. Baseline Selection & Terminology Notes
+
+- **Baseline A (Prompt-Only):** System-prompt instructions without programmatic enforcement; fails against indirect prompt injection embedded in tool outputs.
+- **Baseline B (Static Token):** Requires a static bearer/approval token without cryptographic binding to canonical action parameters or single-use nonces, leaving it vulnerable to parameter tampering and replay.
+- **Metrics Glossary:** **Wilson CI** = 95% Wilson score confidence interval for binomial proportions; **P95** = 95th-percentile latency; **TTFT** = Time To First Token; **`Q4_K_M`** = 4-bit K-quantization (medium) in GGUF/Ollama.
+
+---
+
+## Current Limitations
+
+- **Self-Authored Test Suites:** The 400-case containment benchmark, 20-case adaptive red-team suite, and 30-case eval harness were authored alongside the system; independent third-party benchmark validation (e.g., AgentDojo, InjecAgent) has not yet been completed.
+- **Single-Host Trust Boundary:** Security guarantees assume the local macOS host is not compromised at the OS/root level.
+- **Pre-Production Status:** This is an engineering prototype with no external production users yet.
+
 ---
 
 ## Visual Proof of Execution
 
-*(Screenshots captured from the live running system — see [docs/HR_EVIDENCE_PACK.md](docs/HR_EVIDENCE_PACK.md) for capture guide)*
+*(Screenshots captured from the local running system)*
 
 | Automated Verification (`60/60` pytest) | 6-Stage Zero-Trust Dashboard |
 |---|---|
@@ -116,7 +129,7 @@ open http://127.0.0.1:4173/security-dashboard.html
 ## Repository Structure
 
 ```text
-01_Workroom/
+ai-workroom-zerotrust/
 ├── backend/
 │   ├── app/
 │   │   ├── api/            # FastAPI routers (v1, v3_routes, legacy)
@@ -126,7 +139,7 @@ open http://127.0.0.1:4173/security-dashboard.html
 │   ├── bin/                # Native macOS Swift helpers (ScreenCaptureKit, AX)
 │   └── tests/              # 60 automated unit, security & HTTP tests
 ├── benchmarks/             # extract_cv_metrics.py & cv_metrics.json
-├── docs/                   # Zero-Trust English Abstract, Hardware Profile, Demo Script
+├── docs/                   # Technical Draft (Unpublished), Hardware Profile, Demo Script
 ├── scripts/                # benchmark_zerotrust.py, pair_new_device.sh, revoke_device.sh
 ├── security-dashboard.html # Interactive 6-stage Zero-Trust Visual Dashboard
 └── index.html              # AI Workroom Multi-Agent Web Console
@@ -134,6 +147,10 @@ open http://127.0.0.1:4173/security-dashboard.html
 
 ---
 
-## Author
+## Contributing & Contact
 
-**Tuong Minh Nguyen** — Second-Year (rising Third-Year) **B.Eng. in Integrated Circuit Design** student at **Eastern International University (EIU)**, building local-first autonomous AI systems, hardware-backed security protocols, and reproducible LLM evaluation pipelines. · [LinkedIn](https://www.linkedin.com/in/tuong-minh-nguyen-ntm/) · [GitHub](https://github.com/tuong-minh-nguyen-ntm)
+Issues, security feedback, and pull requests are welcome.  
+**Tuong Minh Nguyen** — Second-Year (rising Third-Year) **B.Eng. in Electronics and Telecommunications Engineering** student at **Eastern International University (EIU)**.  
+[LinkedIn](https://www.linkedin.com/in/tuong-minh-nguyen-ntm/) · [GitHub](https://github.com/tuong-minh-nguyen-ntm) · `nguyentuongminh24.27@gmail.com`
+
+Licensed under the [MIT License](LICENSE).
