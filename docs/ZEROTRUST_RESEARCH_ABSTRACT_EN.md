@@ -1,7 +1,7 @@
 # Lightweight Hardware-Backed Zero-Trust Architecture for Autonomous Local AI Agents
 
 **Technical Abstract & Preprint Summary (Independent Systems Security Research)**  
-**Author:** Minh Nguyễn (`Tuong Minh Nguyen`) · *Dual-Degree Candidate in Integrated Circuit Design & Materials Technology*  
+**Author:** Tuong Minh Nguyen · *B.Eng. Candidate in Integrated Circuit Design (Eastern International University) · Materials Technology*  
 **Reference Implementation:** `AI Workroom V3.1` (`FastAPI` Dual-Stack + `SQLite WAL` + `Ollama` + Native SwiftUI iOS Secure Enclave Companion)  
 **Reproducibility Artifacts:** `scripts/benchmark_zerotrust.py` · `benchmarks/extract_cv_metrics.py` · `benchmarks/cv_metrics.json` · `security-dashboard.html`
 

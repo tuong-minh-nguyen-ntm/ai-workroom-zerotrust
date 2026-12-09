@@ -9,10 +9,10 @@
 
 ## HEADER & QUICK VERIFICATION LINKS
 
-**TUONG MINH NGUYEN (Minh Nguyễn)**  
+**TUONG MINH NGUYEN**  
 Ho Chi Minh City, Vietnam (GMT+7 · Remote-Ready / Async-First)  
-Email: `nguyentuongminh24.27@gmail.com` · GitHub: `[github.com/your-handle]` · LinkedIn: `[linkedin.com/in/your-handle]`  
-**Quick Verification:** [60s Live Demo Video (`[demo-link]`)] · [1-Page Research Abstract (`docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md`)] · [Reproducible Metrics (`benchmarks/cv_metrics.json`)]
+Email: `nguyentuongminh24.27@gmail.com` · GitHub: [github.com/mit2408-tmtl](https://github.com/mit2408-tmtl) · LinkedIn: [linkedin.com/in/tuong-minh-nguyen-497ba0267](https://www.linkedin.com/in/tuong-minh-nguyen-497ba0267/)  
+**Quick Verification:** [GitHub Repo (`ai-workroom-zerotrust`)](https://github.com/mit2408-tmtl/ai-workroom-zerotrust) · [1-Page Research Abstract](https://github.com/mit2408-tmtl/ai-workroom-zerotrust/blob/main/docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md) · [Reproducible Metrics JSON](https://github.com/mit2408-tmtl/ai-workroom-zerotrust/blob/main/benchmarks/cv_metrics.json)
 
 ---
 

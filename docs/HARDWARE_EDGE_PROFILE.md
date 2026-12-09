@@ -1,6 +1,6 @@
 # Hardware & Edge AI Systems Prototyping Profile
 
-> **Candidate:** Minh Nguyễn (`Tuong Minh Nguyen`)  
+> **Candidate:** Tuong Minh Nguyen  
 > **Academic Foundation:** Dual-Degree Engineering Background — **Integrated Circuit (IC) Design** + **Materials Technology**  
 > **Core Engineering Focus:** Local-First Autonomous AI Systems, Hardware-Backed Cryptographic Security, Unified-Memory Inference Optimization, and Cross-Device Mesh Networking
 

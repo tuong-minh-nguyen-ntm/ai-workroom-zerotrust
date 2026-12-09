@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tuong Minh Nguyen — CV</title>
+<style>
+  @page { size: A4; margin: 9mm 11.5mm; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+    font-size: 8.65pt;
+    line-height: 1.27;
+    color: #111827;
+  }
+  a { color: #0b57d0; text-decoration: none; }
+  header { border-bottom: 1.5px solid #111827; padding-bottom: 6px; margin-bottom: 5.5px; }
+  h1 { font-size: 17pt; font-weight: 700; letter-spacing: 0.3px; color: #0f172a; }
+  .subtitle { font-size: 9.4pt; color: #334155; font-weight: 600; margin-top: 1px; }
+  .contact { font-size: 8.5pt; color: #334155; margin-top: 3px; }
+  .verify { font-size: 8.4pt; color: #1e293b; margin-top: 2px; }
+  section { margin-bottom: 5.5px; }
+  h2 {
+    font-size: 9.6pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #0f172a;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 2px;
+    margin-bottom: 4px;
+  }
+  .item-head { display: flex; justify-content: space-between; align-items: baseline; margin-top: 3px; }
+  .item-title { font-weight: 700; font-size: 9.3pt; color: #0f172a; }
+  .item-meta { font-size: 8.4pt; color: #475569; font-style: italic; }
+  ul { margin-left: 14px; margin-top: 2px; }
+  li { margin-bottom: 1.5px; }
+  .skills-grid p { margin-bottom: 2px; }
+  strong { font-weight: 700; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>TUONG MINH NGUYEN</h1>
+    <div class="subtitle">AI Agent &amp; Python Systems Engineer · Hardware-Backed Zero-Trust Security · Bilingual STEM / AI Evaluator (EN–VI)</div>
+    <div class="contact">
+      Ho Chi Minh City, Vietnam (GMT+7 · Remote / Async-Ready) ·
+      <a href="mailto:nguyentuongminh24.27@gmail.com">nguyentuongminh24.27@gmail.com</a> ·
+      <a href="https://github.com/mit2408-tmtl">github.com/mit2408-tmtl</a> ·
+      <a href="https://www.linkedin.com/in/tuong-minh-nguyen-497ba0267/">linkedin.com/in/tuong-minh-nguyen-497ba0267</a>
+    </div>
+    <div class="verify">
+      <strong>Quick Verification:</strong>
+      <a href="https://github.com/mit2408-tmtl/ai-workroom-zerotrust">GitHub Repo (v3.1.0 · 60/60 Tests)</a> ·
+      <a href="https://github.com/mit2408-tmtl/ai-workroom-zerotrust/blob/main/docs/ZEROTRUST_RESEARCH_ABSTRACT_EN.md">1-Page Technical Abstract</a> ·
+      <a href="https://github.com/mit2408-tmtl/ai-workroom-zerotrust/blob/main/benchmarks/cv_metrics.json">Reproducible Metrics JSON</a>
+    </div>
+  </header>
+
+  <section>
+    <h2>Professional Summary</h2>
+    <p>
+      Rising third-year <strong>Integrated Circuit Design</strong> undergraduate at <strong>Eastern International University (EIU)</strong> with complementary training in <strong>Materials Technology</strong>, building local-first autonomous AI agents, hardware-backed cryptographic security gates, and automated LLM evaluation/red-teaming pipelines in Python and Swift. Architected <em>AI Workroom V3.1</em>—a production FastAPI + Ollama + iOS Secure Enclave platform achieving <strong>100% deterministic containment across 400 simulated agentic attacks</strong> (<code>0.69 ms</code> mean gate overhead) and <strong>75.8 tok/s</strong> local MoE coding inference on Apple Silicon.
+    </p>
+  </section>
+
+  <section class="skills-grid">
+    <h2>Technical Skills</h2>
+    <p><strong>Languages &amp; Core Stack:</strong> Python 3 (FastAPI, asyncio, pytest, SQLite WAL/FTS5, Pydantic, NumPy, cryptography), Swift / SwiftUI (Secure Enclave, CryptoKit, ScreenCaptureKit), JavaScript / HTML / CSS, Bash/Zsh, Git/GitHub.</p>
+    <p><strong>AI Agents &amp; Local Inference:</strong> ReAct Agent Loops, Multi-Agent Routing, Hybrid RAG (<code>bge-m3</code> + FTS5), Ollama (Metal GPU), MLX-LM, Structured JSON Schema Enforcement, Value-Based Anti-Hallucination Grounding.</p>
+    <p><strong>Security, Evaluation &amp; Hardware:</strong> Zero-Trust Architecture, ECDSA P-256 Hardware Signing, Prompt-Injection Taint Tracking, Argv Shell Sandboxing, 95% Wilson CI Benchmarking, Adaptive Red-Teaming, Apple Silicon 48 GB Unified Memory Optimization, WireGuard/Tailscale Mesh.</p>
+  </section>
+
+  <section>
+    <h2>Featured Engineering &amp; Research Projects</h2>
+
+    <div class="item-head">
+      <span class="item-title">AI Workroom V3.1 — Autonomous Local Multi-Agent OS &amp; Zero-Trust Control Plane</span>
+      <span class="item-meta">Python (FastAPI), SQLite WAL, Ollama, SwiftUI · 2026 – Present</span>
+    </div>
+    <ul>
+      <li><strong>Hardware-Backed Zero-Trust Security:</strong> Replaced spoofable client flags with an 8-digit out-of-band pairing ceremony, <strong>Apple Secure Enclave ECDSA P-256</strong> Face ID signing (<code>.biometryCurrentSet</code>), canonical <code>params_sha256</code> binding, and <strong>atomic single-use 90s SQLite nonces</strong> (<strong>2.37 ms</strong> mean / 2.73 ms P95 verify; <strong>100/100</strong> cross-verified against <code>cryptography</code> vectors).</li>
+      <li><strong>Agentic Threat Containment:</strong> Built a 4-layer defense (<code>&lt;untrusted_data&gt;</code> taint tracking, argv-only shell allowlist blocking metacharacters/path traversal, 3-tier Risk Gate, and hardware signing) achieving <strong>100% attack containment (400/400, 95% Wilson CI: 99.0–100%; 0.0% false positives)</strong> vs. 0% (Prompt-Only) and 25% (Static Token) baselines, plus <strong>175/175 (100%)</strong> on live injection/shell/traversal/replay benchmarks.</li>
+      <li><strong>ReAct Brain &amp; Anti-Hallucination:</strong> Implemented an observation-driven ReAct loop with value-based numeric grounding (catching substring/unit hallucinations like <code>10%</code> vs <code>100%</code>), 1-turn self-repair, PII-redacted cloud escalation, and a <strong>30/30 (100%) Eval Harness</strong> backed by <strong>60/60 passing pytest tests</strong>.</li>
+      <li><strong>Unified-Memory Multi-Agent Inference:</strong> Engineered a <strong>0.30 ms</strong> deterministic router across 6 local Ollama models on Apple M4 Pro (48 GB) with a 1-large-LLM-resident policy: <strong>75.8 tok/s</strong> (<code>qwen3-coder:30b</code> MoE, 280 ms TTFT), <strong>51.6 tok/s</strong> (<code>qwen2.5vl:7b</code>, 145.9 ms TTFT), and <strong>25.2 tok/s</strong> (<code>qwen3:14b</code>, <strong>0 MB swap</strong>).</li>
+    </ul>
+
+    <div class="item-head">
+      <span class="item-title">Lightweight Hardware-Backed Zero-Trust Architecture for Autonomous Local AI Agents</span>
+      <span class="item-meta">Independent Systems Security Research · 2026</span>
+    </div>
+    <ul>
+      <li>Authored a reproducible 1-page technical preprint and interactive 6-stage Zero-Trust dashboard (<code>security-dashboard.html</code>) with SHA-256 audit logging across <code>N = 600</code> controlled trials.</li>
+      <li>Openly benchmarked a <strong>20-case adaptive adversarial red-team suite</strong>, quantifying static regex pre-gate recall (<code>9/20 = 45%</code>) while demonstrating 100% deterministic containment at Layers 2–4.</li>
+    </ul>
+
+    <div class="item-head">
+      <span class="item-title">AgentFlow &amp; Workstation — Native iOS AI Pipeline Builder &amp; Live Telemetry Companion</span>
+      <span class="item-meta">Swift 6, SwiftUI, SwiftData, CoreML · 2026</span>
+    </div>
+    <ul>
+      <li>Built a visual multi-modal iOS AI pipeline playground (Vision, Sound, NLP workbenches) and a cross-device task/reminder companion synced over WireGuard/Tailscale via deterministic UUIDv5 upserts.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>AI Evaluation, Red-Teaming &amp; Engineering Workflow</h2>
+    <div class="item-head">
+      <span class="item-title">Independent AI Systems Evaluator &amp; Code/Prompt Red-Teamer</span>
+      <span class="item-meta">Remote · EN–VI Bilingual · Alignerr / Appen / RWS TrainAI Workflows</span>
+    </div>
+    <ul>
+      <li>Author and audit Python, systems-security, and STEM reasoning rubrics; detect numerical hallucinations, citation mismatches, and unsafe tool trajectories using reproducible <code>pytest</code> harnesses and Git code-review workflows.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Education &amp; Languages</h2>
+    <div class="item-head">
+      <span class="item-title">Eastern International University (EIU) — B.Eng. in Integrated Circuit Design</span>
+      <span class="item-meta">2025 – 2029 (Second-Year / Rising Third-Year)</span>
+    </div>
+    <p style="margin-top:2px;">
+      <strong>Coursework &amp; Focus:</strong> Hardware roots of trust, digital systems architecture, memory hierarchy, cryptographic verification; complementary Materials Technology empirical characterization &amp; statistical confidence-interval methodology.
+    </p>
+    <p style="margin-top:3px;">
+      <strong>Languages:</strong> Vietnamese (Native) · English (Upper-Intermediate Academic/Technical · IELTS 6.0–6.5, fluent async engineering documentation) · German (Elementary · A1/A2).
+    </p>
+  </section>
+</body>
+</html>

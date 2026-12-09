@@ -1,4 +1,4 @@
-# Hi, I'm Minh Nguyễn (Tuong Minh Nguyen) 👋
+# Hi, I'm Tuong Minh Nguyen 👋
 
 ### Rising 3rd-Year Integrated Circuit Design Student @ Eastern International University (EIU) · Local AI Agent Systems & Hardware-Backed Zero-Trust Security
 
@@ -33,4 +33,4 @@ Academic Focus : Integrated Circuit Design @ Eastern International University (E
 ### 🌐 Languages & Collaboration
 - **Vietnamese** (Native) · **English** (Academic/Technical · IELTS 6.0–6.5) · **German** (A1/A2)
 - Open to **Remote AI Agent / Python Engineering Internships** and **Bilingual STEM / AI Evaluation & Red-Teaming** engagements.
-- 🔗 LinkedIn: [linkedin.com/in/nguyễn-tường-minh-497ba0267](https://www.linkedin.com/in/nguy%E1%BB%85n-t%C6%B0%E1%BB%9Dng-minh-497ba0267/) · 💻 GitHub: [github.com/mit2408-tmtl](https://github.com/mit2408-tmtl)
+- 🔗 LinkedIn: [linkedin.com/in/tuong-minh-nguyen-497ba0267](https://www.linkedin.com/in/tuong-minh-nguyen-497ba0267/) · 💻 GitHub: [github.com/mit2408-tmtl](https://github.com/mit2408-tmtl)
