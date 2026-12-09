@@ -33,4 +33,4 @@ Academic Focus : Integrated Circuit Design @ Eastern International University (E
 ### 🌐 Languages & Collaboration
 - **Vietnamese** (Native) · **English** (Academic/Technical · IELTS 6.0–6.5) · **German** (A1/A2)
 - Open to **Remote AI Agent / Python Engineering Internships** and **Bilingual STEM / AI Evaluation & Red-Teaming** engagements.
-- 🔗 LinkedIn: [linkedin.com/in/tuong-minh-nguyen-497ba0267](https://www.linkedin.com/in/tuong-minh-nguyen-497ba0267/) · 💻 GitHub: [github.com/mit2408-tmtl](https://github.com/mit2408-tmtl)
+- 🔗 LinkedIn: [linkedin.com/in/tuong-minh-nguyen-ntm](https://www.linkedin.com/in/tuong-minh-nguyen-ntm/) · 💻 GitHub: [github.com/mit2408-tmtl](https://github.com/mit2408-tmtl)

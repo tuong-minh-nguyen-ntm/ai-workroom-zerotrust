@@ -136,4 +136,4 @@ open http://127.0.0.1:4173/security-dashboard.html
 
 ## Author
 
-**Tuong Minh Nguyen** — Second-Year (rising Third-Year) **B.Eng. in Integrated Circuit Design** student at **Eastern International University (EIU)**, building local-first autonomous AI systems, hardware-backed security protocols, and reproducible LLM evaluation pipelines. · [LinkedIn](https://www.linkedin.com/in/tuong-minh-nguyen-497ba0267/) · [GitHub](https://github.com/mit2408-tmtl)
+**Tuong Minh Nguyen** — Second-Year (rising Third-Year) **B.Eng. in Integrated Circuit Design** student at **Eastern International University (EIU)**, building local-first autonomous AI systems, hardware-backed security protocols, and reproducible LLM evaluation pipelines. · [LinkedIn](https://www.linkedin.com/in/tuong-minh-nguyen-ntm/) · [GitHub](https://github.com/mit2408-tmtl)
