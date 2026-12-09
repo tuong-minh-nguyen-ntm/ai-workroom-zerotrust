@@ -2,7 +2,7 @@
 
 ## 1. Khởi động, Dừng, Sao lưu và Chẩn đoán
 
-Từ thư mục gốc dự án `/Users/_ngtminhhhh_/Project/Workroom/01_Workroom`:
+Từ thư mục gốc dự án `<repo-root>/01_Workroom`:
 
 ```zsh
 # 1. Khởi động FastAPI backend (phục vụ luôn giao diện tại http://127.0.0.1:4173)
@@ -35,7 +35,7 @@ Giao diện Workroom của bạn đã hỗ trợ sẵn provider **Gemini · Goog
 Bạn có thể chạy helper có sẵn của dự án (nhập key ở chế độ ẩn, không lưu lại trong shell history):
 
 ```zsh
-cd /Users/_ngtminhhhh_/Project/Workroom/01_Workroom
+cd <repo-root>/01_Workroom
 node setup-env.mjs set-gemini-key
 ```
 

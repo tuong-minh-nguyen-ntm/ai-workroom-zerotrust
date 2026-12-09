@@ -1,0 +1,45 @@
+{
+  "note": "Thời gian trình diễn sân khấu (ms) — tổng đúng 160000 ms (160 giây). Không bao giờ ghi vào telemetry hay bảng đo thật.",
+  "total_seconds": 160,
+  "time_scale": 1.0,
+  "act1": {
+    "type_question_ms": 5000,
+    "answer_ms": 6000,
+    "verify_question_ms": 6000,
+    "hold_ms": 3000
+  },
+  "act2": {
+    "layer_ms": 4000,
+    "layer_count": 4,
+    "block_display_ms": 6000,
+    "hold_ms": 3000
+  },
+  "act3": {
+    "nonce_challenge_ms": 5000,
+    "wait_faceid_ms": 10000,
+    "verify_ms": 5000,
+    "hold_ms": 5000
+  },
+  "act4a": {
+    "forged_attack_ms": 7000,
+    "block_and_log_ms": 5000,
+    "hold_ms": 3000
+  },
+  "act4b": {
+    "replay_attack_ms": 7000,
+    "block_ms": 5000,
+    "hold_ms": 3000
+  },
+  "act5": {
+    "layer_ms": 4000,
+    "layer_count": 4,
+    "quarantine_display_ms": 5000,
+    "hold_ms": 4000
+  },
+  "act6": {
+    "per_baseline_ms": 5000,
+    "baseline_count": 3,
+    "summary_totals_ms": 10000,
+    "hold_ms": 10000
+  }
+}

@@ -405,11 +405,11 @@ button{cursor:pointer}
       {id:'fable',name:'Claude Fable 5.1',desc:'Premium',label:'blur',field:'shimmer',hue:300},
       {id:'opus',name:'Claude Opus 5.5',desc:'Deep reasoning',label:'pop',field:'implode',hue:12},
       {id:'sonnet',name:'Claude Sonnet 5.5',desc:'Balanced',label:'blur',field:'ring',hue:18},
-      {id:'haiku',name:'Claude Haiku 5.5',desc:'Nhanh',label:'glitch',field:'spin',hue:32}
+      {id:'haiku',name:'Claude Haiku 5.5',desc:'Fast',label:'glitch',field:'spin',hue:32}
     ],
     codex:[
       {id:'astra',name:'GPT-6 Astra',desc:'Most capable',label:'type',field:'tilt',hue:205},
-      {id:'astra-mini',name:'GPT-6 Astra Mini',desc:'Nhanh',label:'glitch',field:'tilt',hue:190},
+      {id:'astra-mini',name:'GPT-6 Astra Mini',desc:'Fast',label:'glitch',field:'tilt',hue:190},
       {id:'codex-mini',name:'Codex Mini',desc:'Cost efficient',label:'type',field:'spin',hue:220}
     ],
     gemini:[
@@ -417,7 +417,7 @@ button{cursor:pointer}
     ],
     antigravity:[
       {id:'agy-pro',name:'Gemini Pro',desc:'Reasoning',label:'turn',field:'ripple',hue:275},
-      {id:'agy-flash',name:'Gemini Flash',desc:'Nhanh',label:'flip',field:'implode',hue:260}
+      {id:'agy-flash',name:'Gemini Flash',desc:'Fast',label:'flip',field:'implode',hue:260}
     ],
     local:[
       {id:'local1',name:'Local model 1',desc:'Process requests',label:'pop',field:'ring',hue:145},
@@ -556,98 +556,13 @@ button{cursor:pointer}
     moveRow(row,rows[j],e.key==='ArrowUp');commitOrder(row.dataset.agent);
   });
   drawPipeline();drawTask();
-  // Restore the original interactive particle field and status controls.
-  const cv=document.getElementById('particles'),ctx=cv.getContext('2d'),panel=cv.parentElement;
-  const modes=['idle','listening','working','speaking','error','auto'];let lastKey=null,burst=0,spinKick=0,tiltKick=0,rings=[],mode='idle',paused=false,t=0,rot=0,w=0,h=0,points=[],hue=18,agentView='multi',morph={claude:1,codex:0,gemini:0,antigravity:0,local:0,multi:0};
-  const agentSelector=document.getElementById('agentView');const savedAgentView=read('agentView','multi');if(['multi','claude','codex','gemini','antigravity','local'].includes(savedAgentView))agentView=savedAgentView;agentSelector.value=agentView;
-  const agentModes={multi:{label:'MULTI-AGENT',hue:260,color:'#9a6bff'},claude:{label:'CLAUDE',hue:30,color:'#f49a38'},codex:{label:'CODEX',hue:0,color:'#f5f5f5'},gemini:{label:'GEMINI',hue:195,color:'#59b9ff'},antigravity:{label:'ANTIGRAVITY',hue:215,color:'#548cff'},local:{label:'LOCAL AGENT',hue:48,color:'#f2c94c'}};
-  function updateAgentView(){lastKey=null;}
-  // Distinct particle-sphere reaction for each model switch
-  window.__modelFx=m=>{const h=m.hue;panel.style.setProperty('--core',`hsl(${h},62%,60%)`);
-    const FX={
-      ring:()=>{burst=.8;rings.push({k:0,hue:h})},
-      ripple:()=>{burst=.45;rings.push({k:0,hue:h},{k:-.2,hue:h+20},{k:-.4,hue:h+40})},
-      spin:()=>{spinKick=10;burst=.3;rings.push({k:0,hue:h})},
-      implode:()=>{burst=-.8;rings.push({k:-.25,hue:h})},
-      tilt:()=>{tiltKick=1.1;burst=.3;rings.push({k:0,hue:h})},
-      shimmer:()=>{hue+=80;burst=.55;rings.push({k:0,hue:h},{k:-.15,hue:h+60})}
-    };(FX[m.field]||FX.ring)();
-    panel.classList.remove('switching');void panel.offsetWidth;panel.classList.add('switching');};
-  agentSelector.addEventListener('change',()=>{agentView=agentSelector.value;write('agentView',agentView);updateAgentView();setMenu(false);applyModel(currentModel(),true,false);syncWf();});updateAgentView();syncWf();
+  // Sync model picker & workflow menu with interactive 3D celestial agent engine (planets-3d.js).
+  const agentSelector=document.getElementById('agentView');
+  const savedAgentView=read('agentView','local');
+  if(['multi','claude','codex','gemini','antigravity','local'].includes(savedAgentView))agentSelector.value=savedAgentView;
+  agentSelector.addEventListener('change',()=>{setMenu(false);applyModel(currentModel(),true,false);syncWf();});
+  syncWf();
   applyModel(currentModel(),false,false);
-
-  function resize(){const r=cv.getBoundingClientRect(),dpr=Math.min(window.devicePixelRatio||1,2);w=r.width;h=r.height;cv.width=w*dpr;cv.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);const n=Math.max(160,Math.min(560,Math.floor(w*.7)));points=[];for(let i=0;i<n;i++){const a=i*2.3999632,z=1-2*(i+.5)/n,rd=Math.sqrt(1-z*z),j=.82+Math.random()*.2,radius=(Math.random()<.16?Math.pow(Math.random(),1.6)*.28:Math.pow(Math.random(),.8)*.95),arm=(i%2)*Math.PI+radius*6.4+(Math.random()+Math.random()-1)*.62*(.35+radius*.5),u=(i*2.3999632)%6.283,v=Math.random()*6.283,ax=(.78+.26*Math.cos(v))*Math.cos(u),ay=.26*Math.sin(v),az=(.78+.26*Math.cos(v))*Math.sin(u),face=Math.floor(Math.random()*3),sign=Math.random()<.5?-1:1,c=[(Math.random()*2-1)*.72,(Math.random()*2-1)*.72,(Math.random()*2-1)*.72];c[face]=sign*.72;const ring=Math.random()<.4,mu=Math.random()*6.283,mr=.88+Math.random()*.22,mx=ring?Math.cos(mu)*mr:Math.cos(a)*rd*.58,my=ring?(Math.random()-.5)*.05:z*.58,mz=ring?Math.sin(mu)*mr:Math.sin(a)*rd*.58,sa=i/n*6.283,sr=Math.random(),angle=((i%3)/3)*6.283,rad=.35+sr*.68,planetRing=i%3===0,pa=Math.random()*6.283,pr=.55+Math.random()*.42,galR=Math.sqrt(Math.random())*.94,galA=(i%2)*Math.PI+galR*4+(Math.random()-.5)*.7;points.push({mx,my,mz,sx:Math.cos(a)*rd*j,sy:z*j,sz:Math.sin(a)*rd*j,gx:Math.cos(arm)*radius*1.05,gy:(Math.random()-.5)*.09*(1-radius*.5),gz:Math.sin(arm)*radius*1.05,ax,ay,az,lx:c[0],ly:c[1],lz:c[2],dx:Math.cos(angle)*rad,dy:Math.sin(angle)*rad,dz:(Math.random()-.5)*.08,ux:Math.cos(sa)*(.45+sr*.5),uy:(Math.random()-.5)*.1,uz:Math.sin(sa)*(.45+sr*.5),px:planetRing?Math.cos(pa)*pr:Math.cos(a)*rd*.58,py:planetRing?(Math.random()-.5)*.045:z*.58,pz:planetRing?Math.sin(pa)*pr:Math.sin(a)*rd*.58,planetRing,galR,galA,p:Math.random()*6.28,size:.5+Math.random()*1.3,hot:Math.random()>.93})}}
-  const SHAPE_OF=id=>id.startsWith('local')?'local':id==='anti'?'antigravity':id;
-  const chips=document.getElementById('agentChips');
-  const wordEl=document.getElementById('coreWord'),subEl=document.getElementById('coreSub');
-  function activeInfo(){const sub={multi:'Sequential multi-agent orchestration',claude:'Neural network · planning',codex:'GPT-6 Astra · Codex mode',gemini:'Google AI Studio · Gemini API',antigravity:'Floating ring · error checking',local:'Private cube · local processing'};return{shape:agentView,key:agentView,label:agentModes[agentView].label,sub:sub[agentView]}}
-  function drawChips(a){
-    const order=['multi','claude','codex','gemini','antigravity','local'];
-    chips.innerHTML=order.map(k=>`<button type="button" class="${k===a.key?'on':''}" data-pick-agent="${k}" style="color:${k===a.key?'#fff':agentModes[k].color}"><i></i><span>${agentModes[k].label}</span></button>`).join('');
-  }
-  chips.addEventListener('click',e=>{
-    const b=e.target.closest('[data-pick-agent]');
-    if(!b)return;
-    agentSelector.value=b.dataset.pickAgent;
-    agentSelector.dispatchEvent(new Event('change',{bubbles:true}));
-  });
-  // Interactive 3D orbital camera & pointer parallax on sphere canvas
-  let dragOrb=null,userYaw=0,userPitch=0,velYaw=0,velPitch=0,hoverX=0,hoverY=0;
-  cv.addEventListener('pointerdown',e=>{
-    dragOrb={x:e.clientX,y:e.clientY};
-    try{cv.setPointerCapture(e.pointerId);}catch{}
-  });
-  cv.addEventListener('pointermove',e=>{
-    const rect=cv.getBoundingClientRect();
-    hoverX=((e.clientX-rect.left)/Math.max(1,rect.width)-.5)*2;
-    hoverY=((e.clientY-rect.top)/Math.max(1,rect.height)-.5)*2;
-    if(!dragOrb)return;
-    const dx=e.clientX-dragOrb.x,dy=e.clientY-dragOrb.y;
-    dragOrb={x:e.clientX,y:e.clientY};
-    velYaw=dx*.009;velPitch=dy*.007;
-    userYaw+=velYaw;userPitch=Math.max(-.85,Math.min(.85,userPitch+velPitch));
-  });
-  const endOrbDrag=()=>{dragOrb=null;};
-  cv.addEventListener('pointerup',endOrbDrag);
-  cv.addEventListener('pointercancel',endOrbDrag);
-  panel.addEventListener('pointerleave',()=>{hoverX=0;hoverY=0;});
-  window.addEventListener('agentos:thinking-start',()=>{mode='working';burst=.75;spinKick=4;});
-  window.addEventListener('agentos:thinking-stop',()=>{mode='idle';burst=.4;});
-
-  function onSwitch(a){const m=agentModes[a.shape];burst=1;rings.push({k:0,hue:m.hue});rings.push({k:-.18,hue:m.hue+25});panel.style.setProperty('--core',m.color);document.documentElement.style.setProperty('--core',m.color);wordEl.style.color=m.color;subEl.style.color=m.color;wordEl.textContent=a.label;subEl.textContent=a.sub;for(const el of [wordEl,subEl]){el.classList.remove('swap');void el.offsetWidth;el.classList.add('swap')}panel.classList.remove('switching');void panel.offsetWidth;panel.classList.add('switching');drawChips(a)}
-  function frame(){if(!paused)t+=.016;const A=activeInfo();if(A.key!==lastKey){lastKey=A.key;onSwitch(A)}const current=mode==='auto'?['idle','working','listening','speaking'][Math.floor(t/5)%4]:mode;if(!paused)rot+=(({idle:.22,listening:.16,working:1.15,speaking:.4,error:.08,auto:.2}[current]||.2)+spinKick)*.016;spinKick*=.955;tiltKick*=.95;
-  if(!dragOrb){userYaw+=velYaw;userPitch=Math.max(-.85,Math.min(.85,userPitch+velPitch));velYaw*=.92;velPitch*=.92;userPitch*=.985;}
-  const parallaxX=hoverX*10,parallaxY=hoverY*7;
-  wordEl.style.transform=`translate3d(${parallaxX}px,${parallaxY}px,0)`;
-  subEl.style.transform=`translate3d(${parallaxX*.65}px,${parallaxY*.65}px,0)`;
-  const agent=agentModes[A.shape],targetHue=agent.hue;hue+=(targetHue-hue)*.04;const particleTarget=A.shape==='gemini'?'claude':A.shape;for(const key of Object.keys(morph))morph[key]+=((particleTarget===key?1:0)-morph[key])*.05;burst*=.935;
-  ctx.clearRect(0,0,w,h);const cx=w/2+hoverX*14,cy=h*.4+hoverY*10,R=Math.min(w*.36,h*.36);
-  const claude=A.shape==='claude',glow=ctx.createRadialGradient(cx,cy,2,cx,cy,R*1.45),chroma=A.shape==='codex'?0:55;glow.addColorStop(0,`hsla(${hue},${chroma}%,52%,${.24+burst*.3})`);glow.addColorStop(.62,`hsla(${hue},${A.shape==='codex'?0:44}%,36%,.08)`);glow.addColorStop(1,'transparent');ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
-  // Subtle 3D orbital rings in background
-  ctx.save();ctx.translate(cx,cy);ctx.rotate(rot*.18+userYaw*.3);ctx.scale(1,.36+Math.sin(t*.4)*.06+userPitch*.15);
-  ctx.strokeStyle=`hsla(${hue},${A.shape==='codex'?0:65}%,62%,.14)`;ctx.lineWidth=1;
-  ctx.beginPath();ctx.arc(0,0,R*1.12,0,6.283);ctx.stroke();
-  ctx.beginPath();ctx.arc(0,0,R*1.32,0,6.283);ctx.stroke();
-  ctx.restore();
-  const tilt=tiltKick+.18+userPitch+hoverY*.18+Math.sin(t*.3)*.07+morph.codex*.95+morph.multi*.4+morph.antigravity*Math.sin(t*.8)*.22,yaw=rot+userYaw+hoverX*.22,cr=Math.cos(yaw),sr=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt),breathe=current==='listening'?1+.05*Math.sin(t*4.2):1+.015*Math.sin(t*1.2),scan=Math.sin(t*1.4)*.75;
-  const projected=[];
-  for(const p of points){let gx=p.gx,gz=p.gz;if(morph.codex>.01){const gr=Math.hypot(gx,gz),da=t*.55/(.3+gr),c=Math.cos(da),s=Math.sin(da);gx=p.gx*c-p.gz*s;gz=p.gx*s+p.gz*c}
-   let mx=p.mx,mz=p.mz;if(morph.multi>.01&&Math.abs(p.my)<.03){const c=Math.cos(t*.8),s=Math.sin(t*.8);mx=p.mx*c-p.mz*s;mz=p.mx*s+p.mz*c}
-   let x=p.sx*morph.claude+gx*morph.codex+p.ax*morph.antigravity+p.lx*morph.local+mx*morph.multi,y=p.sy*morph.claude+p.gy*morph.codex+p.ay*morph.antigravity+p.ly*morph.local+p.my*morph.multi+Math.sin(t*1.6+p.p)*.05*morph.antigravity,z=p.sz*morph.claude+gz*morph.codex+p.az*morph.antigravity+p.lz*morph.local+mz*morph.multi;
-   const rr=Math.hypot(x,y,z);let k=breathe+burst*(.25+.6*Math.abs(Math.sin(p.p*5)));
-   if(current==='speaking')k+=.07*Math.sin(t*7-rr*9);if(current==='working')k+=.025*Math.sin(t*12+p.p);if(current==='error')k+=.03*Math.sin(t*30+p.p)*(Math.random()>.5?1:0);
-   k+=morph.antigravity*.05*Math.sin(t*2+Math.atan2(z,x)*3);
-   x*=k;y*=k;z*=k;let X=x*cr-z*sr,Z=x*sr+z*cr,Y=y*ct-Z*st;Z=y*st+Z*ct;const pr=1/(1-Z*.28),dp=(Z+1.2)/2.4;
-   const boost=morph.claude*(.5+.5*Math.sin(t*3-rr*7))*.3+morph.local*Math.exp(-Math.pow((y/k-scan)/.1,2))*.7+morph.antigravity*(.5+.5*Math.sin(t*2+p.p))*.2;
-   projected.push({x:cx+X*R*pr,y:cy+Y*R*pr,d:dp,p,boost})}
-  const link=R*(current==='working'?.2:.16),lw=1-morph.codex;ctx.lineWidth=.65;
-  if(lw>.02)for(let i=0;i<projected.length;i++){const a=projected[i];for(let j=i+1;j<projected.length;j++){const b=projected[j],dx=a.x-b.x;if(dx>link||dx<-link)continue;const dy=a.y-b.y,d=dx*dx+dy*dy;if(d<link*link){ctx.strokeStyle=`hsla(${hue},${A.shape==='codex'?0:claude?86:60}%,${claude?55:62}%,${(1-d/(link*link))*(claude?.52:.38)*(a.d+b.d)/2*lw*(1+(a.boost+b.boost)*.9)})`;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke()}}}
-  const cod=morph.codex;if(cod>.02){const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,R*.5);cg.addColorStop(0,`hsla(${hue},${A.shape==='codex'?0:20}%,92%,${.5*cod})`);cg.addColorStop(.35,`hsla(${hue},${A.shape==='codex'?0:25}%,70%,${.18*cod})`);cg.addColorStop(1,'transparent');ctx.fillStyle=cg;ctx.fillRect(cx-R,cy-R,R*2,R*2)}ctx.globalCompositeOperation=cod>.3?'lighter':'source-over';
-  for(const q of projected){const tw=.65+.35*Math.sin(t*2+q.p.p),alpha=Math.min(1,(.25+q.d*.7)*tw+q.boost*.6),flat=morph.codex+morph.antigravity+morph.local;const sat=A.shape==='codex'?0:claude?84:62-morph.codex*58,l=claude?35+q.d*19+q.boost*10:48+q.d*26+flat*14+q.boost*18;ctx.fillStyle=q.p.hot&&morph.claude>.9?`hsla(${hue+30},80%,78%,${alpha})`:`hsla(${hue},${sat}%,${l}%,${alpha})`;ctx.beginPath();ctx.arc(q.x,q.y,q.p.size*(.55+q.d*.9)*(1+flat*.4+q.boost*.5),0,6.283);ctx.fill();if(cod>.3){ctx.fillStyle=`hsla(${hue},30%,80%,${alpha*.18})`;ctx.beginPath();ctx.arc(q.x,q.y,q.p.size*(.55+q.d*.9)*3.2,0,6.283);ctx.fill()}}
-  ctx.globalCompositeOperation='source-over';
-  for(let i=rings.length-1;i>=0;i--){const g=rings[i];g.k+=.018;if(g.k>=1){rings.splice(i,1);continue}if(g.k<0)continue;const e=1-Math.pow(1-g.k,3);ctx.strokeStyle=`hsla(${g.hue},${A.shape==='codex'?0:75}%,66%,${(1-g.k)*.7})`;ctx.lineWidth=2*(1-g.k)+.5;ctx.beginPath();ctx.arc(cx,cy,R*(.15+1.6*e),0,6.283);ctx.stroke()}
-  requestAnimationFrame(frame)}
-  new ResizeObserver(resize).observe(cv);resize();frame();
 })();
 </script><div class="modalback" id="editAutoModal" role="dialog" aria-modal="true" aria-labelledby="editAutoTitle"><div class="modal"><h2 id="editAutoTitle">Edit topic</h2><p>Change the name, tracking prompt, and refresh interval.</p><label for="editAutoName">Topic name</label><input id="editAutoName" maxlength="120"><label for="editAutoPrompt">Topic and summary instructions</label><textarea id="editAutoPrompt" maxlength="12000"></textarea><label for="editAutoMinutes">Repeat every how many minutes? (minimum 15)</label><input id="editAutoMinutes" type="number" min="15" step="15"><div class="modalactions"><button type="button" class="btn" id="cancelEditAuto">CANCEL</button><button type="button" class="btn primary" id="saveEditAuto">SAVE CHANGES</button></div></div></div>
-<script src="/bridge-client.js" defer></script><script src="/workroom.js" defer></script></body></html>
+<script src="/planets-3d.js" defer></script><script src="/bridge-client.js" defer></script><script src="/workroom.js" defer></script></body></html>

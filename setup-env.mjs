@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const home = os.homedir();
-const workroomDir = '/Users/_ngtminhhhh_/Project/Workroom/01_Workroom';
+const workroomDir = process.env.WORKROOM_DIR || process.cwd();
 const nodeBin = process.execPath;
 const mcpScript = path.join(workroomDir, 'mcp-server.mjs');
 const launcher = path.join(workroomDir, 'workroom');

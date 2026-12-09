@@ -12,3 +12,10 @@ node_modules/
 __pycache__/
 .DS_Store
 .localai-backend.pid
+eureka.md
+backend/bin/macos_stream
+backend/bin/macos_ax_inspect
+backend/bin/antigravity_ui
+scripts/renew_ios_apps.sh
+scripts/start_workroom_boot.sh
+artifacts/benchmark_history.db

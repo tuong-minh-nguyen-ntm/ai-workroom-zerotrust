@@ -1019,11 +1019,236 @@
       </div>
     `;
     appRoot.appendChild(secUsers);
+
+    const secConn = document.createElement('section');
+    secConn.className = 'view';
+    secConn.id = 'view-connectors';
+    secConn.innerHTML = `
+      <div class="secondary">
+        <div class="secondaryhead">
+          <div>
+            <h1>Connectors &amp; Approvals</h1>
+            <p>Google Workspace (Gmail · Calendar) &amp; Browser — Option A Policy: Read-only executes immediately; Write/Send/Create requires Admin approval from iPhone or Web.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" id="conn-refresh">Refresh</button>
+            <button class="btn primary" id="conn-back-home">← Back to Workspace</button>
+          </div>
+        </div>
+
+        <div class="panel section" style="padding:16px">
+          <div class="paneltitle" style="padding:0 0 12px 0">
+            <span>🔐 PENDING APPROVALS (REQUIRE ADMIN CONFIRMATION)</span>
+            <small id="conn-pending-count">0 PENDING</small>
+          </div>
+          <div id="conn-approvals-list" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"></div>
+        </div>
+
+        <div class="panel section" style="padding:16px">
+          <div class="paneltitle" style="padding:0 0 12px 0">
+            <span>🌐 GOOGLE WORKSPACE OAUTH CONNECTION (GMAIL + CALENDAR)</span>
+            <small id="conn-google-badge" style="color:#f49a38">NOT CONNECTED</small>
+          </div>
+          <p id="conn-google-desc" style="font-size:12px;color:#b8b0a6;margin:8px 0 12px">
+            Save your Google Cloud Desktop/Web OAuth Client ID &amp; Secret (Redirect URI: <code>http://127.0.0.1:4173/api/v1/connectors/google/callback</code>), then click <b>Connect Google Account</b>.
+          </p>
+          <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:center">
+            <input id="conn-client-id" class="searchbox" placeholder="Google OAuth Client ID">
+            <input id="conn-client-secret" class="searchbox" type="password" placeholder="Google OAuth Client Secret">
+            <button class="btn primary" id="conn-save-oauth">Save &amp; Connect Google</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+            <button class="btn" id="conn-open-oauth">🔑 Sign in with Google</button>
+            <button class="btn" id="conn-disconnect-google" style="color:#ff8f87">Disconnect Google</button>
+          </div>
+        </div>
+
+        <div class="panel section" style="padding:16px">
+          <div class="paneltitle" style="padding:0 0 12px 0">
+            <span>⚡ QUICK READ (INSTANT) &amp; DRAFT (APPROVAL-GATED)</span>
+            <small>OPTION A POLICY</small>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+            <button class="btn" id="conn-read-gmail">✉️ Read Unread Gmail</button>
+            <button class="btn" id="conn-read-gcal">📅 Check 7-Day Calendar</button>
+            <input id="conn-url-input" class="searchbox" placeholder="https://example.com" style="min-width:220px">
+            <button class="btn" id="conn-read-url">🌐 Read Web Page</button>
+          </div>
+          <div id="conn-read-box" style="display:none;position:relative;background:#0c0b09;border:1px solid #3a462b;border-radius:10px;padding:10px 12px;margin:8px 0 14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <span id="conn-read-title" style="font:600 10px var(--mono);color:#b6e878;letter-spacing:.08em">READ OUTPUT</span>
+              <button type="button" id="conn-read-close" aria-label="Close output" style="width:24px;height:24px;border:1px solid #3a342e;border-radius:6px;background:#1a1714;color:#d6cfc5;font:700 14px var(--mono);line-height:1;cursor:pointer">×</button>
+            </div>
+            <pre id="conn-read-output" style="margin:0;font:11px/1.55 var(--mono);color:#cbe89e;max-height:260px;overflow:auto;white-space:pre-wrap"></pre>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+            <div style="background:#13110e;border:1px solid #2d2722;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px">
+              <b style="font:600 11px var(--mono);color:#b6e878">✉️ DRAFT EMAIL (REQUIRES APPROVAL)</b>
+              <input id="conn-mail-to" class="searchbox" placeholder="To (recipient@gmail.com)">
+              <input id="conn-mail-sub" class="searchbox" placeholder="Subject">
+              <textarea id="conn-mail-body" class="searchbox" rows="2" placeholder="Email body..."></textarea>
+              <button class="btn primary" id="conn-draft-mail">Create Email Approval Draft</button>
+            </div>
+            <div style="background:#13110e;border:1px solid #2d2722;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px">
+              <b style="font:600 11px var(--mono);color:#b6e878">📅 DRAFT CALENDAR EVENT (REQUIRES APPROVAL)</b>
+              <input id="conn-cal-title" class="searchbox" placeholder="Event title (e.g. Team Sync)">
+              <input id="conn-cal-start" class="searchbox" placeholder="Start ISO (optional, defaults +1h)">
+              <input id="conn-cal-loc" class="searchbox" placeholder="Location / Meet link (optional)">
+              <button class="btn primary" id="conn-draft-cal">Create Calendar Approval Draft</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    appRoot.appendChild(secConn);
+
+    const secMem = document.createElement('section');
+    secMem.className = 'view';
+    secMem.id = 'view-memory';
+    secMem.innerHTML = `
+      <div class="secondary">
+        <div class="secondaryhead">
+          <div>
+            <h1>Anatomy of AI Agent Memory</h1>
+            <p>How state, memory, and context work together in production AI agents — Drag to tilt in 3D · Click ①–⑩ to inspect or add memories.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" id="mem-refresh">Refresh</button>
+            <button class="btn primary" id="mem-back-home">← Back to Workspace</button>
+          </div>
+        </div>
+
+        <style>
+          #mem-stage { position:relative; border-radius:20px; padding:26px 20px 22px; background:radial-gradient(ellipse at 50% 45%, #0c1222 0%, #05070e 78%); border:1px solid rgba(255,255,255,.14); box-shadow:0 24px 64px rgba(0,0,0,.85); perspective:1250px; overflow:hidden; margin-bottom:14px; cursor:grab; user-select:none; }
+          #mem-stage:active { cursor:grabbing; }
+          #mem-3d-rig { position:relative; transform-style:preserve-3d; transition:transform .08s ease-out; display:grid; grid-template-columns:1fr 250px 1fr; gap:18px; align-items:center; z-index:2; }
+          .am-col { display:flex; flex-direction:column; gap:12px; transform-style:preserve-3d; }
+          .am-col.left { transform:rotateY(10deg) translateZ(16px); }
+          .am-col.right { transform:rotateY(-10deg) translateZ(16px); }
+          .am-bottom-row { grid-column:1 / -1; display:flex; justify-content:center; gap:22px; margin-top:6px; transform:rotateX(6deg) translateZ(24px); transform-style:preserve-3d; }
+          .am-card { position:relative; display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:14px; background:linear-gradient(145deg, rgba(14,17,26,.95), rgba(7,9,15,.98)); border:1.6px solid var(--am-col); box-shadow:0 10px 0 -2px color-mix(in srgb, var(--am-col) 36%, #05070c), 0 16px 32px rgba(0,0,0,.65), 0 0 18px color-mix(in srgb, var(--am-col) 22%, transparent); cursor:pointer; transform:translateZ(18px); transition:transform .2s, box-shadow .2s; min-width:255px; }
+          .am-card:hover, .am-card.active { transform:translateZ(34px) translateY(-3px); box-shadow:0 14px 0 -2px color-mix(in srgb, var(--am-col) 55%, #05070c), 0 22px 38px rgba(0,0,0,.8), 0 0 26px color-mix(in srgb, var(--am-col) 48%, transparent); }
+          .am-ico { width:42px; height:42px; border-radius:11px; display:grid; place-items:center; font-size:20px; background:color-mix(in srgb, var(--am-col) 15%, transparent); color:var(--am-col); flex:0 0 auto; }
+          .am-num { width:24px; height:24px; border-radius:50%; border:1.8px solid var(--am-col); color:var(--am-col); display:inline-grid; place-items:center; font:700 11px var(--mono); flex:0 0 auto; background:color-mix(in srgb, var(--am-col) 16%, transparent); }
+          .am-hub { width:232px; height:232px; margin:0 auto; border-radius:50%; background:radial-gradient(circle at 38% 32%, #13253d, #060a12 75%); border:2.2px solid rgba(96,218,255,.72); box-shadow:0 14px 0 -2px #0b1c2e, 0 0 42px rgba(56,200,255,.28), inset 0 0 28px rgba(56,200,255,.18); display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:18px; transform:translateZ(36px); cursor:pointer; transition:transform .22s; }
+          .am-hub:hover, .am-hub.active { transform:translateZ(52px) scale(1.04); }
+          #mem-popup-host { display:none; margin:12px 0; }
+          .mp-popup { border-radius:15px; padding:16px; background:linear-gradient(145deg, rgba(12,15,24,.98), rgba(6,8,14,.99)); border:1.6px solid var(--mp-accent, #38bdf8); box-shadow:0 0 28px color-mix(in srgb, var(--mp-accent, #38bdf8) 28%, transparent); }
+          .mp-pop-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+          .am-distinction { border:1px dashed rgba(255,255,255,.2); border-radius:14px; padding:14px; background:rgba(8,10,16,.75); margin-top:12px; }
+          .am-dist-grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-top:10px; }
+          .am-dist-card { border-radius:11px; padding:12px 14px; background:rgba(4,6,10,.8); border:1px solid var(--dc); cursor:pointer; transition:transform .18s; }
+          .am-dist-card:hover { transform:translateY(-2px); }
+          @media (max-width:960px) { #mem-3d-rig { grid-template-columns:1fr; } .am-col.left,.am-col.right { transform:none; } .am-bottom-row { flex-direction:column; align-items:stretch; } .am-dist-grid { grid-template-columns:1fr; } }
+        </style>
+
+        <div id="mem-stage">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;font:700 10px var(--mono);color:#9cc8e8">
+            <span>● 3D INTERACTIVE ANATOMY · 10 NUMBERED SECTORS · <span id="mem-count">0 SAVED</span></span>
+            <span style="opacity:.7">DRAG BOARD TO ROTATE IN 3D</span>
+          </div>
+
+          <div id="mem-3d-rig">
+            <div class="am-col left" id="am-col-left"></div>
+            <div class="am-hub" data-am-id="hub" id="am-hub-node">
+              <div style="font-size:38px;line-height:1;margin-bottom:8px">🧠</div>
+              <div style="font:800 21px/1.15 var(--sans);color:#fff;margin-bottom:6px">AI Agent<br>Memory</div>
+              <div style="font:11.5px/1.38 var(--sans);color:#9fb0c8">Unified memory fabric that powers reasoning, continuity, and action.</div>
+            </div>
+            <div class="am-col right" id="am-col-right"></div>
+            <div class="am-bottom-row" id="am-row-bottom"></div>
+          </div>
+        </div>
+
+        <!-- Floating Glass Pop-up Window Host -->
+        <div id="mem-popup-host"></div>
+
+        <!-- Core Distinction (STATE · MEMORY · HISTORY) -->
+        <div class="am-distinction">
+          <div style="text-align:center;font:700 12px var(--mono);color:#dce6f5;letter-spacing:.06em">── Core Distinction ──</div>
+          <div class="am-dist-grid">
+            <div class="am-dist-card" data-am-id="1" style="--dc:#38bdf866">
+              <div style="font:700 13px var(--mono);color:#38bdf8;margin-bottom:4px">🕒 STATE</div>
+              <div style="font:12px var(--sans);color:#b8c4d8">What is true now</div>
+            </div>
+            <div class="am-dist-card" data-am-id="5" style="--dc:#a855f766">
+              <div style="font:700 13px var(--mono);color:#a855f7;margin-bottom:4px">🧠 MEMORY</div>
+              <div style="font:12px var(--sans);color:#b8c4d8">What should remain useful later</div>
+            </div>
+            <div class="am-dist-card" data-am-id="2" style="--dc:#22d3ee66">
+              <div style="font:700 13px var(--mono);color:#22d3ee;margin-bottom:4px">💬 HISTORY</div>
+              <div style="font:12px var(--sans);color:#b8c4d8">What happened before</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quote Banner -->
+        <div style="margin-top:12px;padding:12px 18px;border-radius:12px;background:rgba(8,10,16,.85);border:1px solid rgba(255,255,255,.12);text-align:center;font:italic 500 13.5px var(--sans);color:#dce4f0">
+          <span style="color:#38bdf8;font-size:18px;font-weight:700">“</span>
+          An agent does not need to remember everything. It needs <b style="color:#58b8ff">the right state</b> for the next decision.
+          <span style="color:#38bdf8;font-size:18px;font-weight:700">”</span>
+        </div>
+      </div>
+    `;
+    appRoot.appendChild(secMem);
+
+    const secAg = document.createElement('section');
+    secAg.className = 'view';
+    secAg.id = 'view-antigravity';
+    secAg.innerHTML = `
+      <div class="secondary">
+        <div class="secondaryhead">
+          <div>
+            <h1>Antigravity Remote Control</h1>
+            <p>Two-way live bridge to Google Antigravity Desktop on MacBook Pro — dispatch autonomous tasks, inspect transcripts &amp; manage sessions.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn" id="ag-open-mac">🪟 Open Antigravity on Mac</button>
+            <button class="btn" id="ag-refresh">Refresh</button>
+            <button class="btn primary" id="ag-back-home">← Back to Workspace</button>
+          </div>
+        </div>
+
+        <div class="panel section" style="padding:16px">
+          <div class="paneltitle" style="padding:0 0 12px 0">
+            <span>🌌 DISPATCH REMOTE COMMAND TO ANTIGRAVITY</span>
+            <small id="ag-conn-badge" style="color:#38dcff">CHECKING...</small>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 140px auto auto;gap:8px;align-items:center;margin-top:8px">
+            <input id="ag-prompt-input" class="searchbox" placeholder="Command Antigravity (e.g., Run tests, inspect repo, fix bug...)">
+            <select id="ag-model-select" class="searchbox">
+              <option value="flash">⚡ FLASH</option>
+              <option value="pro">🧠 PRO</option>
+              <option value="flash_lite">🪶 FLASH LITE</option>
+            </select>
+            <button class="btn" id="ag-run-bg">🚀 Background</button>
+            <button class="btn primary" id="ag-run-wait">▶ Run &amp; Reply</button>
+          </div>
+          <div id="ag-out-box" style="display:none;margin-top:12px;background:#0a0f18;border:1px solid #2b4a68;border-radius:10px;padding:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+              <b style="font:700 10.5px var(--mono);color:#52e4ff">📡 ANTIGRAVITY OUTPUT</b>
+              <button type="button" id="ag-out-close" style="width:24px;height:24px;border:1px solid #35415c;border-radius:6px;background:#101930;color:#fff;font:700 14px var(--mono);cursor:pointer">×</button>
+            </div>
+            <pre id="ag-out-pre" style="margin:0;font:11.5px/1.55 var(--mono);color:#e4f2ff;white-space:pre-wrap;max-height:300px;overflow:auto"></pre>
+          </div>
+        </div>
+
+        <div class="panel section" style="padding:16px">
+          <div class="paneltitle" style="padding:0 0 12px 0">
+            <span>🗂️ ACTIVE &amp; RECENT ANTIGRAVITY SESSIONS</span>
+            <small id="ag-sess-count">0 SESSIONS</small>
+          </div>
+          <div id="ag-sess-list" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"></div>
+        </div>
+      </div>
+    `;
+    appRoot.appendChild(secAg);
   }
 
   function switchCustomView(viewName) {
-    if (viewName === 'automations' && !currentIsAdmin) {
-      showToast('Automations are locked for users without an Administrator role.');
+    if ((viewName === 'automations' || viewName === 'connectors' || viewName === 'memory' || viewName === 'antigravity') && !currentIsAdmin) {
+      showToast('This section is restricted to Administrators.');
       viewName = 'home';
     }
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + viewName));
@@ -1032,6 +1257,9 @@
     overflowMenu?.classList.remove('open');
     document.getElementById('menuToggle')?.setAttribute('aria-expanded', 'false');
     refreshTailscaleUI();
+    if (viewName === 'connectors') refreshConnectorsUI();
+    if (viewName === 'memory') refreshMemoryUI();
+    if (viewName === 'antigravity') refreshAntigravityUI();
   }
 
   function installHamburgerChannels() {
@@ -1039,6 +1267,8 @@
     overflowMenu.innerHTML = `
       <button type="button" data-view="tailscale">🌐 Tailscale Connection</button>
       <button type="button" data-view="users">👥 User Management</button>
+      ${currentIsAdmin ? '<button type="button" data-view="connectors" id="menu-connectors-btn">🔌 Connectors &amp; Approvals</button>' : ''}
+      ${currentIsAdmin ? '<button type="button" data-view="memory" id="menu-memory-btn">🧠 Long-Term Memory</button>' : ''}
     `;
   }
   installHamburgerChannels();
@@ -1047,7 +1277,7 @@
     const btn = e.target.closest('button[data-view]');
     if (!btn) return;
     const v = btn.dataset.view;
-    if (v === 'tailscale' || v === 'users') {
+    if (v === 'tailscale' || v === 'users' || v === 'connectors' || v === 'memory' || v === 'antigravity') {
       e.stopImmediatePropagation();
       e.preventDefault();
       switchCustomView(v);
@@ -1055,13 +1285,418 @@
   }, true);
 
   document.getElementById('usr-go-tailscale')?.addEventListener('click', () => switchCustomView('tailscale'));
+  document.getElementById('conn-back-home')?.addEventListener('click', () => switchCustomView('home'));
+  document.getElementById('conn-refresh')?.addEventListener('click', () => refreshConnectorsUI());
+  document.getElementById('mem-back-home')?.addEventListener('click', () => switchCustomView('home'));
+  document.getElementById('mem-refresh')?.addEventListener('click', () => refreshMemoryUI());
+  document.getElementById('ag-back-home')?.addEventListener('click', () => switchCustomView('home'));
+  document.getElementById('ag-refresh')?.addEventListener('click', () => refreshAntigravityUI());
+  document.getElementById('ag-out-close')?.addEventListener('click', () => {
+    const b = document.getElementById('ag-out-box'); if (b) b.style.display = 'none';
+  });
+  document.getElementById('ag-open-mac')?.addEventListener('click', async () => {
+    await fetch('/api/v1/antigravity/action', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'open_app', params: {}, caller_device_id: activeCallerId })
+    });
+    showToast('Opened Antigravity on MacBook Pro');
+  });
+
+  async function sendAgDispatch(wait) {
+    const inp = document.getElementById('ag-prompt-input');
+    const model = document.getElementById('ag-model-select')?.value || 'flash';
+    const prompt = inp?.value?.trim() || '';
+    if (!prompt) { showToast('Enter a command for Antigravity first'); return; }
+    if (inp) inp.value = '';
+    const box = document.getElementById('ag-out-box');
+    const pre = document.getElementById('ag-out-pre');
+    if (box) box.style.display = 'block';
+    if (pre) pre.textContent = wait ? 'Dispatching to Antigravity and waiting for agent completion...' : 'Launching background Antigravity session...';
+    const r = await fetch('/api/v1/antigravity/action', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ action: 'dispatch', params: { prompt, model, wait, bring_to_front: !wait }, caller_device_id: activeCallerId })
+    });
+    const d = await r.json();
+    if (pre) pre.textContent = r.ok ? (d.output || 'Completed.') : `Error: ${d.error || r.status}`;
+    refreshAntigravityUI();
+  }
+  document.getElementById('ag-run-wait')?.addEventListener('click', () => sendAgDispatch(true));
+  document.getElementById('ag-run-bg')?.addEventListener('click', () => sendAgDispatch(false));
+
+  async function refreshAntigravityUI() {
+    if (!currentIsAdmin) return;
+    try {
+      const r = await fetch(`/api/v1/antigravity/status?caller_device_id=${encodeURIComponent(activeCallerId)}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      const badge = document.getElementById('ag-conn-badge');
+      if (badge) {
+        badge.textContent = d.connected ? `CONNECTED · ${d.ls_address} · ${d.running_count || 0} RUNNING` : 'OFFLINE';
+        badge.style.color = d.connected ? '#52e4ff' : '#f49a38';
+      }
+      const cnt = document.getElementById('ag-sess-count');
+      const convs = d.conversations || [];
+      if (cnt) cnt.textContent = `${convs.length} SESSIONS`;
+      const list = document.getElementById('ag-sess-list');
+      if (!list) return;
+      if (!convs.length) {
+        list.innerHTML = `<div style="color:#8899b8;font:11px var(--mono);padding:8px">${esc(d.error || 'No Antigravity sessions found.')}</div>`;
+        return;
+      }
+      list.innerHTML = convs.map(c => {
+        const run = c.run_state === 'RUN_STATE_RUNNING';
+        return `
+          <div style="border:1px solid ${run ? '#f49a38' : '#2d2722'};background:#12100d;border-radius:10px;padding:12px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <div style="min-width:220px;flex:1">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                <span style="width:8px;height:8px;border-radius:50%;background:${run ? '#f49a38' : '#4ade80'}"></span>
+                <b style="font:600 13px var(--sans);color:#fff">${esc(c.title)}</b>
+                <span class="badge">${run ? 'RUNNING' : 'IDLE'}</span>
+              </div>
+              ${c.summary && c.summary !== c.title ? `<div style="font:11.5px var(--sans);color:#9ea8b8">${esc(c.summary)}</div>` : ''}
+            </div>
+            <div style="display:flex;gap:8px">
+              <button type="button" class="btn" data-ag-read="${esc(c.id)}" style="color:#52e4ff">📖 Read Output</button>
+              <button type="button" class="btn" data-ag-archive="${esc(c.id)}">Archive</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+      list.querySelectorAll('[data-ag-read]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const box = document.getElementById('ag-out-box');
+          const pre = document.getElementById('ag-out-pre');
+          if (box) box.style.display = 'block';
+          if (pre) pre.textContent = 'Reading transcript...';
+          const res = await fetch('/api/v1/antigravity/action', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ action: 'read_output', params: { conversation_id: btn.dataset.agRead }, caller_device_id: activeCallerId })
+          });
+          const out = await res.json();
+          if (pre) pre.textContent = res.ok ? out.output : (out.error || 'Failed');
+        });
+      });
+      list.querySelectorAll('[data-ag-archive]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          await fetch('/api/v1/antigravity/action', {
+            method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ action: 'archive', params: { conversation_id: btn.dataset.agArchive }, caller_device_id: activeCallerId })
+          });
+          refreshAntigravityUI();
+        });
+      });
+    } catch {}
+  }
+
+  let cachedMemories = [];
+  let activeMemoryNode = null;
+  const MP_META = {
+    hub: { num: 'CORE', ico: '🧠', title: 'AI Agent Memory', desc: 'Unified memory fabric that powers reasoning, continuity, and action.', accent: '#60dbff', cat: 'fact', filter: a => a },
+    '1': { num: '1', ico: '📈', title: 'Current Task State', desc: 'What is true now', accent: '#38bdf8', cat: 'task_state', filter: a => { const x = a.filter(m => m.category === 'task_state'); return x.length ? x : a; } },
+    '2': { num: '2', ico: '💬', title: 'Conversation History', desc: 'Recent turns and actions', accent: '#6366f1', cat: 'history', filter: a => { const x = a.filter(m => m.category === 'history'); return x.length ? x : a; } },
+    '3': { num: '3', ico: '📋', title: 'Working Memory', desc: 'Temporary task notes', accent: '#06b6d4', cat: 'working', filter: a => { const x = a.filter(m => m.category === 'working'); return x.length ? x : a; } },
+    '4': { num: '4', ico: '💚', title: 'User & Project Preferences', desc: 'Stable soft constraints', accent: '#94e83a', cat: 'preference', filter: a => a.filter(m => ['preference','profile'].includes((m.category || '').toLowerCase())) },
+    '5': { num: '5', ico: '🗄️', title: 'Long-Term Memory', desc: 'Useful across sessions', accent: '#a855f7', cat: 'fact', filter: a => a },
+    '6': { num: '6', ico: '🔎', title: 'Retrieved Knowledge', desc: 'Loaded when relevant', accent: '#ec4899', cat: 'profile', filter: a => a.filter(m => ['profile','fact'].includes((m.category || '').toLowerCase())) },
+    '7': { num: '7', ico: '🌐', title: 'Tool / Environment State', desc: 'External live state', accent: '#f59e0b', cat: 'environment', filter: a => { const x = a.filter(m => m.category === 'environment'); return x.length ? x : a; } },
+    '8': { num: '8', ico: '🔖', title: 'Checkpoints', desc: 'Resume long workflows', accent: '#14b8a6', cat: 'project', filter: a => a.filter(m => (m.category || '').toLowerCase() === 'project') },
+    '9': { num: '9', ico: '📑', title: 'Summaries / Compaction', desc: 'Shrink old context', accent: '#22c55e', cat: 'summary', filter: a => { const x = a.filter(m => m.category === 'summary'); return x.length ? x : a; } },
+    '10':{ num: '10',ico: '🛡️', title: 'Memory Policy', desc: 'Read · Write · Update · Forget · Verify', accent: '#f43f5e', cat: 'policy', filter: a => a }
+  };
+
+  function renderMemoryPopup() {
+    const host = document.getElementById('mem-popup-host');
+    if (!host) return;
+    document.querySelectorAll('#view-memory [data-am-id]').forEach(el => {
+      el.classList.toggle('active', el.dataset.amId === activeMemoryNode);
+    });
+    if (!activeMemoryNode || !MP_META[activeMemoryNode]) {
+      host.style.display = 'none';
+      host.innerHTML = '';
+      return;
+    }
+    const meta = MP_META[activeMemoryNode];
+    const items = meta.filter(cachedMemories);
+    host.style.display = 'block';
+    host.innerHTML = `
+      <div class="mp-popup" style="--mp-accent:${meta.accent}">
+        <div class="mp-pop-bar">
+          <div style="display:flex;align-items:center;gap:10px">
+            <span style="background:${meta.accent};color:#000;border-radius:99px;padding:2px 9px;font:800 11px var(--mono)">#${meta.num}</span>
+            <b style="font:700 13px var(--mono);color:${meta.accent}">${meta.title.toUpperCase()} (${items.length})</b>
+          </div>
+          <button type="button" id="mp-close-pop" style="width:26px;height:26px;border-radius:7px;border:1px solid #35415c;background:#101930;color:#fff;font:700 15px var(--mono);cursor:pointer">×</button>
+        </div>
+        <div style="font:12.5px var(--sans);color:#c2cede;margin-bottom:10px">${meta.desc}</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px">
+          <input id="mp-pop-input" class="searchbox" style="flex:1" placeholder="Add entry to #${meta.num} ${meta.title}...">
+          <button type="button" class="btn primary" id="mp-pop-add" style="background:${meta.accent};color:#000;border-color:${meta.accent}">＋ Save</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          ${!items.length ? '<div style="color:#8899b8;font:11px var(--mono);padding:8px">No stored entries yet. Add one above — synced across all 6 AI Agents.</div>' : items.map(m => `
+            <div style="border:1px solid color-mix(in srgb, ${meta.accent} 38%, transparent);background:rgba(4,9,22,.75);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
+              <div>
+                <div style="display:flex;gap:7px;align-items:center;margin-bottom:4px">
+                  <span style="background:${meta.accent};color:#000;border-radius:9px;padding:1px 7px;font:700 9.5px var(--mono)">${esc((m.category || 'fact').toUpperCase())}</span>
+                  ${m.pinned ? `<span style="font:700 9.5px var(--mono);color:${meta.accent}">📌 PINNED</span>` : ''}
+                </div>
+                <div style="font:12.5px/1.45 var(--sans);color:#eef4ff">${esc(m.content)}</div>
+              </div>
+              <button type="button" data-del-mem="${esc(m.id)}" style="width:24px;height:24px;border:1px solid #4a2624;border-radius:6px;background:#261312;color:#ff8f87;font:700 14px var(--mono);cursor:pointer">×</button>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('mp-close-pop')?.addEventListener('click', () => {
+      activeMemoryNode = null;
+      renderMemoryPopup();
+    });
+    document.getElementById('mp-pop-add')?.addEventListener('click', async () => {
+      const inp = document.getElementById('mp-pop-input');
+      const content = inp?.value?.trim() || '';
+      if (!content) return;
+      const r = await fetch('/api/v1/memory', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ content, category: meta.cat, pinned: true, caller_device_id: activeCallerId })
+      });
+      if (r.ok) { showToast('Memory saved across all 6 AI Agents'); refreshMemoryUI(); }
+    });
+    host.querySelectorAll('[data-del-mem]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const res = await fetch(`/api/v1/memory/${encodeURIComponent(btn.dataset.delMem)}?caller_device_id=${encodeURIComponent(activeCallerId)}`, { method: 'DELETE' });
+        if (res.ok) { showToast('Memory deleted'); refreshMemoryUI(); }
+      });
+    });
+  }
+
+  // Populate 10 Numbered & Uniquely Colored 3D Cards + Interactive 3D Perspective Drag
+  (function initAnatomy3DBoard() {
+    const mkCard = id => {
+      const m = MP_META[id];
+      return `
+        <div class="am-card" data-am-id="${id}" style="--am-col:${m.accent}">
+          <div class="am-ico">${m.ico}</div>
+          <div style="min-width:0;flex:1">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">
+              <span class="am-num">${m.num}</span>
+              <b style="font:700 14px/1.2 var(--sans);color:#fff">${m.title}</b>
+            </div>
+            <div style="font:12px var(--sans);color:${m.accent};padding-left:32px">${m.desc}</div>
+          </div>
+        </div>
+      `;
+    };
+    const left = document.getElementById('am-col-left');
+    const right = document.getElementById('am-col-right');
+    const bottom = document.getElementById('am-row-bottom');
+    if (left) left.innerHTML = ['1','2','3','4'].map(mkCard).join('');
+    if (right) right.innerHTML = ['5','6','7','8'].map(mkCard).join('');
+    if (bottom) bottom.innerHTML = ['9','10'].map(mkCard).join('');
+
+    const stage = document.getElementById('mem-stage');
+    const rig = document.getElementById('mem-3d-rig');
+    let rx = 4, ry = -5, dragging = false, lx = 0, ly = 0, moved = false;
+    if (rig) rig.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+
+    stage?.addEventListener('pointerdown', e => {
+      dragging = true; moved = false; lx = e.clientX; ly = e.clientY;
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
+    window.addEventListener('pointermove', e => {
+      if (!dragging || !rig) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      if (Math.abs(dx) + Math.abs(dy) > 3) moved = true;
+      lx = e.clientX; ly = e.clientY;
+      ry = Math.max(-24, Math.min(24, ry + dx * 0.16));
+      rx = Math.max(-18, Math.min(20, rx - dy * 0.14));
+      rig.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+    });
+
+    document.getElementById('view-memory')?.addEventListener('click', e => {
+      if (moved) { moved = false; return; }
+      const target = e.target.closest('[data-am-id]');
+      if (!target) return;
+      const id = target.dataset.amId;
+      activeMemoryNode = activeMemoryNode === id ? null : id;
+      renderMemoryPopup();
+    });
+  })();
+
+  async function refreshMemoryUI() {
+    if (!currentIsAdmin) return;
+    try {
+      const r = await fetch(`/api/v1/memory?caller_device_id=${encodeURIComponent(activeCallerId)}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      cachedMemories = d.memories || [];
+      const cnt = document.getElementById('mem-count');
+      if (cnt) cnt.textContent = `${cachedMemories.length} SAVED`;
+      renderMemoryPopup();
+    } catch {}
+  }
+
+  async function refreshConnectorsUI() {
+    if (!currentIsAdmin) return;
+    try {
+      const r = await fetch(`/api/v1/connectors/status?caller_device_id=${encodeURIComponent(activeCallerId)}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const d = await r.json();
+      const menuBtn = document.getElementById('menu-connectors-btn');
+      if (menuBtn) {
+        menuBtn.innerHTML = d.pending_count > 0
+          ? `🔌 Connectors &amp; Approvals <span style="background:#f49a38;color:#000;border-radius:9px;padding:1px 6px;font-size:10px;font-weight:700;margin-left:4px">${d.pending_count}</span>`
+          : '🔌 Connectors &amp; Approvals';
+      }
+      const badge = document.getElementById('conn-google-badge');
+      const desc = document.getElementById('conn-google-desc');
+      if (badge) {
+        badge.textContent = d.google_connected ? `CONNECTED · ${d.google_email || 'Google Account'}` : (d.google_configured ? 'CONFIGURED · SIGN IN REQUIRED' : 'NOT CONNECTED');
+        badge.style.color = d.google_connected ? '#b6e878' : '#f49a38';
+      }
+      if (desc && d.google_connected) {
+        desc.innerHTML = `Connected as <b>${esc(d.google_email || 'Google Workspace')}</b>. Read actions run immediately; sending emails &amp; creating events require approval on iPhone or Web.`;
+      }
+      const pCount = document.getElementById('conn-pending-count');
+      if (pCount) pCount.textContent = `${d.pending_count} PENDING`;
+      const listEl = document.getElementById('conn-approvals-list');
+      if (listEl) {
+        if (!d.approvals || !d.approvals.length) {
+          listEl.innerHTML = '<div style="color:#888;font:11px var(--mono);padding:10px">No pending or recent approval drafts.</div>';
+        } else {
+          listEl.innerHTML = d.approvals.map(a => `
+            <div style="border:1px solid ${a.status === 'pending' ? '#f49a38' : '#2d2722'};background:#12100d;border-radius:10px;padding:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">
+                <b style="font:600 12px var(--mono);color:${a.status === 'pending' ? '#f49a38' : '#b6e878'}">${esc(a.connector.toUpperCase())} · ${esc(a.title)}</b>
+                <span class="badge">${esc(a.status.toUpperCase())}</span>
+              </div>
+              <pre style="margin:0 0 8px;font:11px/1.45 var(--mono);color:#ddd;white-space:pre-wrap">${esc(a.summary)}</pre>
+              ${a.result ? `<div style="font:11px var(--mono);color:#b6e878;margin-bottom:6px">${esc(a.result)}</div>` : ''}
+              ${a.status === 'pending' ? `
+                <div style="display:flex;gap:8px">
+                  <button class="btn primary" data-approve-id="${esc(a.id)}">✅ Approve &amp; Execute</button>
+                  <button class="btn" style="color:#ff8f87" data-reject-id="${esc(a.id)}">❌ Reject</button>
+                </div>` : ''}
+            </div>
+          `).join('');
+          listEl.querySelectorAll('[data-approve-id]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const res = await fetch(`/api/v1/approvals/${encodeURIComponent(btn.dataset.approveId)}/approve`, {
+                method: 'POST', headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ caller_device_id: activeCallerId })
+              });
+              const out = await res.json();
+              showToast(res.ok ? (out.result || 'Approved & executed') : (out.error || 'Approval failed'));
+              refreshConnectorsUI();
+            });
+          });
+          listEl.querySelectorAll('[data-reject-id]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+              const res = await fetch(`/api/v1/approvals/${encodeURIComponent(btn.dataset.rejectId)}/reject`, {
+                method: 'POST', headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ caller_device_id: activeCallerId })
+              });
+              showToast(res.ok ? 'Draft rejected' : 'Could not reject');
+              refreshConnectorsUI();
+            });
+          });
+        }
+      }
+    } catch {}
+  }
+
+  document.getElementById('conn-save-oauth')?.addEventListener('click', async () => {
+    const cid = document.getElementById('conn-client-id')?.value?.trim();
+    const csec = document.getElementById('conn-client-secret')?.value?.trim();
+    if (!cid || !csec) { showToast('Enter both Google Client ID and Client Secret'); return; }
+    const r = await fetch('/api/v1/connectors/google/config', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ client_id: cid, client_secret: csec, caller_device_id: activeCallerId })
+    });
+    const d = await r.json();
+    if (r.ok && d.auth_url) {
+      showToast('Saved OAuth config — opening Google sign-in...');
+      window.open(d.auth_url, '_blank');
+      refreshConnectorsUI();
+    } else showToast(d.error || 'Failed to save Google config');
+  });
+
+  document.getElementById('conn-open-oauth')?.addEventListener('click', async () => {
+    const r = await fetch(`/api/v1/connectors/google/auth-url?caller_device_id=${encodeURIComponent(activeCallerId)}`);
+    const d = await r.json();
+    if (r.ok && d.auth_url) window.open(d.auth_url, '_blank');
+    else showToast(d.error || 'Configure Google Client ID & Secret first');
+  });
+
+  document.getElementById('conn-disconnect-google')?.addEventListener('click', async () => {
+    await fetch(`/api/v1/connectors/google/disconnect?caller_device_id=${encodeURIComponent(activeCallerId)}`, { method: 'POST' });
+    showToast('Disconnected Google Workspace');
+    refreshConnectorsUI();
+  });
+
+  document.getElementById('conn-read-close')?.addEventListener('click', () => {
+    const box = document.getElementById('conn-read-box');
+    const outEl = document.getElementById('conn-read-output');
+    if (box) box.style.display = 'none';
+    if (outEl) outEl.textContent = '';
+  });
+
+  const runRead = async (connector, extra = {}) => {
+    const box = document.getElementById('conn-read-box');
+    const titleEl = document.getElementById('conn-read-title');
+    const outEl = document.getElementById('conn-read-output');
+    if (box) box.style.display = 'block';
+    if (titleEl) titleEl.textContent = `${connector.toUpperCase()} · READ RESULT`;
+    if (outEl) outEl.textContent = `Reading ${connector}...`;
+    const r = await fetch('/api/v1/connectors/read', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ connector, caller_device_id: activeCallerId, ...extra })
+    });
+    const d = await r.json();
+    if (outEl) outEl.textContent = r.ok ? d.output : `Error: ${d.error || r.status}`;
+  };
+  document.getElementById('conn-read-gmail')?.addEventListener('click', () => runRead('gmail', { query: 'is:unread' }));
+  document.getElementById('conn-read-gcal')?.addEventListener('click', () => runRead('gcal', { days: 7 }));
+  document.getElementById('conn-read-url')?.addEventListener('click', () => {
+    const url = document.getElementById('conn-url-input')?.value?.trim() || 'https://news.ycombinator.com';
+    runRead('browser', { url });
+  });
+
+  document.getElementById('conn-draft-mail')?.addEventListener('click', async () => {
+    const to = document.getElementById('conn-mail-to')?.value?.trim() || '';
+    const subject = document.getElementById('conn-mail-sub')?.value?.trim() || 'Message from AI Workroom';
+    const body = document.getElementById('conn-mail-body')?.value?.trim() || '';
+    const r = await fetch('/api/v1/connectors/draft', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ connector: 'gmail', action: 'send_email', payload: { to, subject, body }, caller_device_id: activeCallerId })
+    });
+    const d = await r.json();
+    showToast(r.ok ? 'Email draft added to Approval Queue!' : (d.error || 'Failed'));
+    refreshConnectorsUI();
+  });
+
+  document.getElementById('conn-draft-cal')?.addEventListener('click', async () => {
+    const summary = document.getElementById('conn-cal-title')?.value?.trim() || 'Meeting';
+    const start = document.getElementById('conn-cal-start')?.value?.trim() || '';
+    const location = document.getElementById('conn-cal-loc')?.value?.trim() || '';
+    const r = await fetch('/api/v1/connectors/draft', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ connector: 'gcal', action: 'create_event', payload: { summary, start, location }, caller_device_id: activeCallerId })
+    });
+    const d = await r.json();
+    showToast(r.ok ? 'Calendar draft added to Approval Queue!' : (d.error || 'Failed'));
+    refreshConnectorsUI();
+  });
 
   function applyAdminRoleUI(isAdmin) {
     currentIsAdmin = !!isAdmin;
     document.body.classList.toggle('non-admin-user', !currentIsAdmin);
     document.body.classList.toggle('is-admin-user', currentIsAdmin);
+    installHamburgerChannels();
     syncRoleBasedUI();
-    if (!currentIsAdmin && document.getElementById('view-automations')?.classList.contains('active')) {
+    if (currentIsAdmin) refreshConnectorsUI();
+    if (!currentIsAdmin && (document.getElementById('view-automations')?.classList.contains('active') || document.getElementById('view-connectors')?.classList.contains('active') || document.getElementById('view-memory')?.classList.contains('active'))) {
       switchCustomView('home');
     }
   }
@@ -1116,7 +1751,7 @@
         btnOff.disabled = !isAdmin;
         if (addBtn) addBtn.disabled = !isAdmin;
         if (isAdmin) {
-          desc.innerHTML = `Device <b>${esc(d.caller.display_name)}</b> is an <b>Administrator</b> (100% original host settings enabled). You may manually turn Tailscale ON or OFF. Shareable Tailscale URL: <b>${esc(d.workroom_tailscale_url || 'http://100.85.233.91:4173')}</b>`;
+          desc.innerHTML = `Device <b>${esc(d.caller.display_name)}</b> is an <b>Administrator</b> (100% original host settings enabled). You may manually turn Tailscale ON or OFF. Shareable Tailscale URL: <b>${esc(d.workroom_tailscale_url || 'http://100.64.0.10:4173')}</b>`;
         } else {
           desc.innerHTML = `<span style="color:#f2ada8">🔒 Previewing as regular user (<b>${esc(d.caller.display_name)}</b>): Tailscale toggle is locked, Automations are hidden, and only Gemini & Local AI + Chat History are enabled. (Select <b>MacBook Pro M4 Pro</b> at top-right to return to Administrator mode).</span>`;
         }

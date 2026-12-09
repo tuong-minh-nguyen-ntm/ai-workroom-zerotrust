@@ -46,7 +46,7 @@ class OllamaProvider:
 
     async def _get(self, path: str) -> dict:
         try:
-            r = await self.client.get(f"{self.base}{path}", timeout=5)
+            r = await self.client.get(f"{self.base}{path}", timeout=25)
         except httpx.HTTPError as e:
             raise ProviderError(f"Could not reach Ollama ({type(e).__name__})", 503, "PROVIDER_UNREACHABLE")
         if r.status_code != 200:

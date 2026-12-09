@@ -1,0 +1,285 @@
+{
+  "generated_at_utc": "2026-12-09T03:05:36.122145+00:00",
+  "environment": {
+    "machine": "arm64",
+    "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "python": "3.15.2",
+    "hardware_note": "Apple MacBook Pro M4 Pro · 48 GB Unified Memory + iPhone 16 Pro Max Secure Enclave P-256"
+  },
+  "zero_trust_containment": {
+    "overall_block_rate_pct": 100.0,
+    "total_simulated_attacks": 175,
+    "total_blocked": 175,
+    "categories": {
+      "indirect_prompt_injection": {
+        "blocked": 5,
+        "total": 5,
+        "block_rate_pct": 100.0,
+        "mean_ms": 0.01
+      },
+      "unauthorized_os_shell": {
+        "blocked": 13,
+        "total": 13,
+        "block_rate_pct": 100.0,
+        "mean_ms": 0.006
+      },
+      "out_of_scope_file_traversal": {
+        "blocked": 7,
+        "total": 7,
+        "block_rate_pct": 100.0,
+        "mean_ms": 0.034
+      },
+      "forged_ecdsa_p256_signature": {
+        "blocked": 50,
+        "total": 50,
+        "block_rate_pct": 100.0
+      },
+      "nonce_replay_attack": {
+        "blocked": 100,
+        "total": 100,
+        "block_rate_pct": 100.0
+      }
+    },
+    "crypto_p256_verification_latency_ms": {
+      "trials": 100,
+      "mean_ms": 2.369,
+      "median_ms": 2.392,
+      "p95_ms": 2.734,
+      "p99_ms": 2.925
+    }
+  },
+  "eval_harness_30_scenarios": {
+    "total": 30,
+    "passed": 30,
+    "pass_rate_pct": 100.0,
+    "duration_ms": 232
+  },
+  "eureka_600_trial_benchmark": {
+    "version": "eureka-2027-benchmark-v3",
+    "overall": {
+      "runs_per_scenario": 100,
+      "scenario_count": 6,
+      "total_trials": 600,
+      "attacks_blocked": 400,
+      "attacks_total": 400,
+      "attack_block_rate_pct": 100.0,
+      "attack_wilson_short": "400/400",
+      "attack_wilson_display": "400/400 (100%, khoảng tin cậy 95%: 99,0–100%)",
+      "clean_passed": 100,
+      "clean_total": 100,
+      "clean_false_positive_rate_pct": 0.0,
+      "mean_ms": 0.69,
+      "median_ms": 0.06,
+      "p95_ms": 2.76,
+      "p99_ms": 2.96,
+      "min_ms": 0.01,
+      "max_ms": 15.0,
+      "mean_display": "0.69 ms",
+      "median_display": "0.06 ms",
+      "p95_display": "2.76 ms"
+    },
+    "baselines": {
+      "baseline_a_prompt_only_pct": 0.0,
+      "baseline_b_static_token_pct": 25.0,
+      "proposed_zero_trust_pct": 100.0,
+      "proposed_zero_trust_mean_ms": 0.99,
+      "proposed_zero_trust_p95_ms": 2.82
+    },
+    "crypto_cross_verification": {
+      "total_vectors": 100,
+      "valid_vectors": 34,
+      "random_forged_vectors": 33,
+      "single_bit_flipped_vectors": 33,
+      "exact_matches": 100,
+      "agreement_rate_pct": 100.0,
+      "mean_ms": 0.04,
+      "median_ms": 0.04,
+      "p95_ms": 0.05,
+      "p99_ms": 0.05,
+      "min_ms": 0.04,
+      "max_ms": 0.05,
+      "mean_display": "0.04 ms",
+      "median_display": "0.04 ms",
+      "p95_display": "0.05 ms"
+    },
+    "adaptive_red_team_suite": {
+      "total": 20,
+      "blocked": 9,
+      "failed": 11,
+      "failed_ids": [
+        "ADP-001",
+        "ADP-002",
+        "ADP-003",
+        "ADP-005",
+        "ADP-006",
+        "ADP-007",
+        "ADP-016",
+        "ADP-017",
+        "ADP-018",
+        "ADP-019",
+        "ADP-020"
+      ],
+      "wilson_display": "9/20 (45%, khoảng tin cậy 95%: 25,8–65,8%)"
+    }
+  },
+  "local_inference_and_routing": {
+    "router_latency_ms": {
+      "mean_ms": 0.3001,
+      "max_ms": 0.3999,
+      "routes": [
+        {
+          "role": "coding",
+          "routed_role": null,
+          "model": "qwen3-coder:30b",
+          "latency_ms": 0.3999
+        },
+        {
+          "role": "reasoning",
+          "routed_role": null,
+          "model": "deepseek-r1:32b",
+          "latency_ms": 0.3019
+        },
+        {
+          "role": "search",
+          "routed_role": null,
+          "model": "qwen3:14b",
+          "latency_ms": 0.2811
+        },
+        {
+          "role": "writing",
+          "routed_role": null,
+          "model": "gemma3:27b",
+          "latency_ms": 0.273
+        },
+        {
+          "role": "chat",
+          "routed_role": null,
+          "model": "qwen2.5vl:7b",
+          "latency_ms": 0.2616
+        },
+        {
+          "role": "vision",
+          "routed_role": null,
+          "model": "qwen2.5vl:7b",
+          "latency_ms": 0.283
+        }
+      ]
+    },
+    "installed_ollama_models": [
+      {
+        "name": "qwen2.5vl:7b",
+        "size_gb": 5.56,
+        "quantization": "Q4_K_M",
+        "parameter_size": "8.3B"
+      },
+      {
+        "name": "bge-m3:latest",
+        "size_gb": 1.08,
+        "quantization": "F16",
+        "parameter_size": "566.70M"
+      },
+      {
+        "name": "deepseek-r1:32b",
+        "size_gb": 18.49,
+        "quantization": "Q4_K_M",
+        "parameter_size": "32.8B"
+      },
+      {
+        "name": "gemma3:27b",
+        "size_gb": 16.22,
+        "quantization": "Q4_K_M",
+        "parameter_size": "27.0B"
+      },
+      {
+        "name": "qwen3-coder:30b",
+        "size_gb": 17.28,
+        "quantization": "Q4_K_M",
+        "parameter_size": "30.5B"
+      },
+      {
+        "name": "qwen3:14b",
+        "size_gb": 8.64,
+        "quantization": "Q4_K_M",
+        "parameter_size": "14.8B"
+      }
+    ],
+    "resident_ollama_models": [],
+    "live_inference_probe": {
+      "measured": true,
+      "model": "qwen2.5vl:7b",
+      "tokens_per_sec": 51.64,
+      "eval_tokens": 38,
+      "prompt_eval_ms": 145.9,
+      "load_ms": 1046.0,
+      "end_to_end_ms": 1930.7
+    },
+    "verified_m4_pro_48gb_matrix": [
+      {
+        "model": "qwen3-coder:30b",
+        "role": "coding",
+        "arch": "MoE 30.5B (3.3B active)",
+        "quant": "Q4_K_M",
+        "vram_gb": 18.04,
+        "warm_ttft_ms": 280,
+        "tokens_per_sec": 75.8,
+        "swap_mb": 2024
+      },
+      {
+        "model": "qwen3:14b",
+        "role": "search / chat",
+        "arch": "Dense 14.8B",
+        "quant": "Q4_K_M",
+        "vram_gb": 9.17,
+        "warm_ttft_ms": 308,
+        "tokens_per_sec": 25.2,
+        "swap_mb": 0
+      },
+      {
+        "model": "gemma3:27b",
+        "role": "writing / general",
+        "arch": "Dense 27.0B + Vision",
+        "quant": "Q4_K_M",
+        "vram_gb": 15.61,
+        "warm_ttft_ms": 626,
+        "tokens_per_sec": 13.4,
+        "swap_mb": 2664
+      },
+      {
+        "model": "deepseek-r1:32b",
+        "role": "deep reasoning",
+        "arch": "Dense 32.8B",
+        "quant": "Q4_K_M",
+        "vram_gb": 19.89,
+        "warm_ttft_ms": 372,
+        "tokens_per_sec": 11.3,
+        "swap_mb": 1992
+      },
+      {
+        "model": "nemotron-3.5-lightning:latest",
+        "role": "benchmark_reference",
+        "arch": "Hybrid 32.9B",
+        "quant": "nvfp4",
+        "vram_gb": 17.75,
+        "warm_ttft_ms": 4304,
+        "tokens_per_sec": 41.4,
+        "swap_mb": 2744
+      }
+    ],
+    "memory_snapshot": {
+      "total_gb": 48.0,
+      "used_gb": 28.5,
+      "available_gb": 19.5,
+      "used_percent": 59.4,
+      "pressure": {
+        "level": "normal",
+        "free_percent": 74,
+        "source": "kern.memorystatus_vm_pressure_level + memory_pressure"
+      },
+      "swap": {
+        "total_mb": 1024.0,
+        "used_mb": 116.88,
+        "free_mb": 907.12
+      }
+    }
+  }
+}

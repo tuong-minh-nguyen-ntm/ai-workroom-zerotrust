@@ -56,6 +56,16 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+class _ClosingConnection(sqlite3.Connection):
+    """sqlite3.Connection subclass that commits/rolls back AND closes the FD on context exit."""
+
+    def __exit__(self, exc_type, exc_val, exc_tb):
+        try:
+            return super().__exit__(exc_type, exc_val, exc_tb)
+        finally:
+            self.close()
+
+
 class DB:
     def __init__(self, path: Path):
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -74,7 +84,7 @@ class DB:
         conn.close()
 
     def _conn(self) -> sqlite3.Connection:
-        c = sqlite3.connect(self.path, timeout=5)
+        c = sqlite3.connect(self.path, timeout=5, factory=_ClosingConnection)
         c.row_factory = sqlite3.Row
         c.execute("PRAGMA foreign_keys = ON")
         c.execute("PRAGMA journal_mode = WAL")

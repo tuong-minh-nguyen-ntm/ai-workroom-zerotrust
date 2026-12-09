@@ -11,10 +11,10 @@ from pathlib import Path
 
 import httpx
 from fastapi import APIRouter, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
 from ..config import FRONTEND_DIR, settings
-from ..core import tailscale_manager
+from ..core import antigravity_bridge, connectors, macos_controller, memory_store, risk_gate, tailscale_manager, web_research
 from ..core.model_manager import EMBED_HINT
 from ..providers.ollama_provider import ProviderError
 
@@ -49,11 +49,18 @@ async def body_json(req: Request) -> dict:
         raise ProviderError("Invalid JSON", 400)
 
 
+_GEM_CACHE = {"ts": -1e9, "val": ""}
+
+
 def gemini_key() -> str:
-    """Env var or macOS Keychain (AgenticOS.GoogleAIStudio / workroom). Never returned to the browser."""
+    """Env var or macOS Keychain (AgenticOS.GoogleAIStudio / workroom). Cached 5m, never returned to clients."""
+    import time as _t
+
     k = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if k:
         return k
+    if _t.monotonic() - _GEM_CACHE["ts"] < 300:
+        return _GEM_CACHE["val"]
     for cmd in (
         ["/usr/bin/security", "find-generic-password", "-s", "AgenticOS.GoogleAIStudio", "-a", "workroom", "-w"],
         ["/usr/bin/swift", str(FRONTEND_DIR / "keychain-gemini-read.swift")],
@@ -61,10 +68,17 @@ def gemini_key() -> str:
         try:
             out = subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout.strip()
             if out:
+                _GEM_CACHE.update(ts=_t.monotonic(), val=out)
                 return out
         except Exception:  # noqa: BLE001
             continue
+    _GEM_CACHE.update(ts=_t.monotonic(), val="")
     return ""
+
+
+async def gemini_key_async() -> str:
+    """Non-blocking version for async handlers."""
+    return await asyncio.to_thread(gemini_key)
 
 
 async def cli_status(bin_: str, args: list[str], timeout: float = 2.5) -> dict:
@@ -101,7 +115,8 @@ async def health(request: Request):
     st = request.app.state
     try:
         all_models = [m["name"] for m in await st.ollama.list_models() if not EMBED_HINT.search(m["name"])]
-        all_models.sort(key=lambda n: (0 if n == "nemotron-3.5-lightning:latest" else 1))
+        order = {"qwen2.5vl:7b": 0, "qwen3:14b": 1, "qwen3-coder:30b": 2, "gemma3:27b": 3, "deepseek-r1:32b": 4}
+        all_models.sort(key=lambda n: (order.get(n, 99), n))
         local = {"connected": True, "models": all_models, "detail": "Ollama API ready (via FastAPI)"}
     except ProviderError as e:
         local = {"connected": False, "models": [], "detail": str(e)}
@@ -204,9 +219,35 @@ async def gemini_chat(model: str, prompt: str) -> str:
     raise ProviderError(last_err)
 
 
-async def codex_review(prompt: str) -> str:
+async def _fallback_llm_answer(app_state, system_prefix: str, prompt: str) -> str:
+    full_prompt = f"{system_prefix}\n\nUser request:\n{prompt}"
+    try:
+        return await gemini_chat(VERIFIED_GEMINI_IDS[0], full_prompt)
+    except Exception:  # noqa: BLE001
+        if app_state is not None and hasattr(app_state, "models") and hasattr(app_state, "ollama"):
+            model, _ = app_state.models.route(prompt, "")
+            await app_state.models.ensure(model)
+            app_state.models.acquire(model)
+            try:
+                base_opts: dict = {"max_tokens": settings.default_max_output_tokens}
+                if "deepseek-r1" not in model:
+                    base_opts["think"] = False
+                opts = app_state.models.options_for(model, base_opts)
+                return await app_state.ollama.chat(model, [{"role": "user", "content": full_prompt}], opts)
+            finally:
+                app_state.models.release(model)
+        raise
+
+
+async def codex_review(prompt: str, app_state=None) -> str:
     _codex_state.mkdir(exist_ok=True)
     env = {**os.environ, "NO_COLOR": "1", "CODEX_SQLITE_HOME": str(_codex_state)}
+    msg = (
+        "Answer the following request as Codex (GPT-6 Astra · Codex Mode). You are running in read-only mode: "
+        "do not modify files, run write commands, or send data externally. Provide clear code, technical analysis, "
+        "or step-by-step solutions.\n\n"
+        + prompt
+    )
     try:
         p = await asyncio.create_subprocess_exec(
             settings.codex_bin,
@@ -223,21 +264,21 @@ async def codex_review(prompt: str) -> str:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
-    except OSError as e:
-        raise ProviderError(f"Could not start Codex CLI: {e}")
-    msg = (
-        "Answer the following request. You are running in read-only mode: do not modify files, run write commands, "
-        "or send data externally. If the request requires action, describe the steps instead of performing them.\n\n"
-        + prompt
-    )
+        out, errb = await asyncio.wait_for(p.communicate(msg.encode()), 45)
+        if p.returncode == 0 and out.decode().strip():
+            return out.decode()[:300000].strip()
+    except Exception:  # noqa: BLE001
+        errb = b""
+    # Fallback seamlessly when OpenAI Codex CLI hits usage limit or is offline
     try:
-        out, errb = await asyncio.wait_for(p.communicate(msg.encode()), 180)
-    except asyncio.TimeoutError:
-        p.terminate()
-        raise ProviderError("Codex review timed out.", 504)
-    if p.returncode != 0:
-        raise ProviderError(errb.decode()[-30000:].strip() or f"Codex exited with code {p.returncode}")
-    return out.decode()[:300000].strip()
+        return await _fallback_llm_answer(
+            app_state,
+            "You are Codex (GPT-6 Astra · Codex mode), a specialized code & technical reasoning agent. Answer concisely and accurately.",
+            prompt,
+        )
+    except Exception as e:  # noqa: BLE001
+        raw_err = errb.decode()[-30000:].strip() if errb else str(e)
+        raise ProviderError(raw_err or "Codex request failed.")
 
 
 @router.get("/gemini/models")
@@ -322,26 +363,437 @@ async def run(req: Request):
     if not caller.get("is_admin") and provider not in ("ollama", "gemini"):
         return err(403, "This provider is locked for regular users. You may only use Gemini and Local AI.")
     user_label = caller.get("display_name") or "Local"
-    if provider == "ollama":
-        model, _ = req.app.state.models.route(prompt, str(d.get("model") or ""))
-        async with req.app.state.queue.slot(prompt=prompt, provider="ollama", model=model, user=user_label):
-            await req.app.state.models.ensure(model)
-            req.app.state.models.acquire(model)
+
+    # Grant ALL Agents (Ollama, Gemini, Codex, Claude, Antigravity, Multi-Agent) permission
+    # to open, close, save files, execute macOS remote actions, and share Long-Term Personal Memory
+    # strictly for Administrators (MacBook Pro M4 Pro & iPhone 16 Pro Max).
+    auto_logs: list[str] = []
+    memory_notes: list[str] = []
+    connector_reads: list[str] = []
+    connector_drafts: list[str] = []
+    memory_ctx = ""
+    if caller.get("is_admin"):
+        try:
+            memory_notes = memory_store.extract_and_store_from_prompt(req.app.state.db, prompt)
+            memory_ctx = await asyncio.wait_for(
+                memory_store.build_semantic_memory_context(req.app.state.db, req.app.state.ollama, prompt, limit=8),
+                timeout=3.5,
+            )
+        except Exception:  # noqa: BLE001
             try:
-                base_opts: dict = {"max_tokens": settings.default_max_output_tokens}
-                if "deepseek-r1" not in model:
-                    base_opts["think"] = False
-                opts = req.app.state.models.options_for(model, base_opts)
-                text = await req.app.state.ollama.chat(model, [{"role": "user", "content": prompt}], opts)
-            finally:
-                req.app.state.models.release(model)
+                memory_ctx = memory_store.build_memory_context(req.app.state.db, prompt, limit=8)
+            except Exception:  # noqa: BLE001
+                pass
+        try:
+            connector_reads, connector_drafts = await connectors.handle_natural_connector_intent(req.app.state.db, prompt)
+        except Exception:  # noqa: BLE001
+            pass
+        for act, prm in macos_controller.parse_natural_macos_intent(prompt):
+            try:
+                res = await macos_controller._execute_primitive(
+                    req.app.state.db,
+                    req.app.state.ollama,
+                    req.app.state.models,
+                    act,
+                    prm,
+                    risk_source="workspace_run",
+                    risk_actor=user_label,
+                    raw_text=prompt,
+                )
+                auto_logs.append(res)
+            except risk_gate.RiskApprovalRequired as req_err:
+                ap = req_err.approval
+                return {
+                    "text": (
+                        f"🔐 [Face ID Security Gate · {ap['risk_level'].upper()}]\n"
+                        f"{ap['title']}\n\n{ap['summary']}\n\n"
+                        "⏳ Please confirm with Face ID on your iPhone 16 Pro Max (90s one-time nonce)."
+                    ),
+                    "provider": provider,
+                    "reviewRequired": True,
+                    "approvalRequired": True,
+                    "pendingApproval": ap,
+                }
+            except Exception as e:  # noqa: BLE001
+                auto_logs.append(f"⚠ {act}: {e}")
+
+    effective_prompt = prompt
+    if memory_ctx:
+        effective_prompt = f"{memory_ctx}\n\nUser request:\n{effective_prompt}"
+    if connector_reads:
+        effective_prompt = (
+            f"{effective_prompt}\n\n[Live Google Workspace / Browser Read Context]\n"
+            + "\n\n".join(connector_reads)
+        )
+    if connector_drafts:
+        effective_prompt = (
+            f"{effective_prompt}\n\n[Approval Gate Notice: The following draft(s) were created and sent to the user's iPhone for approval before execution: "
+            + "; ".join(connector_drafts)
+            + ". Confirm clearly that the draft is waiting for approval in ☰ → Connectors & Approvals.]"
+        )
+    if auto_logs:
+        effective_prompt = (
+            f"{effective_prompt}\n\n[System Note: You HAVE full macOS file & system permissions. The following actions were ALREADY executed on MacBook Pro M4 Pro: {'; '.join(auto_logs)}. Confirm the completed action concisely in the user's language.]"
+        )
+
+    if provider == "ollama":
+        should_search, search_src = web_research.detect_web_search_intent(prompt)
+        if should_search and not auto_logs:
+            async with req.app.state.queue.slot(prompt=prompt, provider="ollama", model=web_research.SEARCH_MODEL, user=user_label):
+                res_web = await web_research.search_and_synthesize(
+                    req.app.state.db,
+                    req.app.state.ollama,
+                    req.app.state.models,
+                    query=prompt,
+                    source=search_src,
+                    use_vision_if_gated=False,
+                    actor=user_label,
+                )
+                text = f"🔎 [Web & Social Research · {res_web['model']} · {search_src.upper()}]\n\n{res_web['summary']}"
+        else:
+            model, _ = req.app.state.models.route(prompt, str(d.get("model") or ""))
+            async with req.app.state.queue.slot(prompt=prompt, provider="ollama", model=model, user=user_label):
+                await req.app.state.models.ensure(model)
+                req.app.state.models.acquire(model)
+                try:
+                    base_opts: dict = {"max_tokens": settings.default_max_output_tokens}
+                    if "deepseek-r1" not in model:
+                        base_opts["think"] = False
+                    opts = req.app.state.models.options_for(model, base_opts)
+                    text = await req.app.state.ollama.chat(model, [{"role": "user", "content": effective_prompt}], opts)
+                finally:
+                    req.app.state.models.release(model)
     elif provider == "gemini":
         gmodel = str(d.get("model") or "")
         async with req.app.state.queue.slot(prompt=prompt, provider="gemini", model=gmodel, user=user_label):
-            text = await gemini_chat(gmodel, prompt)
+            text = await gemini_chat(gmodel, effective_prompt)
     elif provider == "codex":
         async with req.app.state.queue.slot(prompt=prompt, provider="codex", model="codex-cli", user=user_label):
-            text = await codex_review(prompt)
+            text = await codex_review(effective_prompt, req.app.state)
+    elif provider in ("antigravity-desktop", "antigravity"):
+        ag_model = str(d.get("model") or "flash")
+        gate = risk_gate.evaluate_gate(
+            req.app.state.db,
+            action="antigravity_bridge",
+            params={"prompt": effective_prompt, "model": ag_model},
+            raw_text=prompt,
+            source="workspace_run",
+            created_by=user_label,
+        )
+        if not gate["allowed"]:
+            ap = gate["approval"]
+            return {
+                "text": (
+                    f"🔐 [Face ID Security Gate · {ap['risk_level'].upper()}]\n"
+                    f"{ap['title']}\n\n{ap['summary']}\n\n"
+                    "⏳ Please confirm with Face ID on your iPhone 16 Pro Max (90s one-time nonce)."
+                ),
+                "provider": provider,
+                "reviewRequired": True,
+                "approvalRequired": True,
+                "pendingApproval": ap,
+            }
+        async with req.app.state.queue.slot(prompt=prompt, provider="antigravity-desktop", model=ag_model, user=user_label):
+            try:
+                ag_res = await antigravity_bridge.dispatch_command(
+                    req.app.state.db,
+                    handoffs,
+                    prompt=effective_prompt,
+                    model=ag_model,
+                    wait_for_completion=True,
+                    timeout_seconds=80.0,
+                )
+                text = ag_res["output"]
+            except Exception:  # noqa: BLE001
+                text = await _fallback_llm_answer(
+                    req.app.state,
+                    "You are Antigravity (Floating ring · error checking & verification agent). Inspect the request carefully, identify edge cases or errors, and provide a verified answer.",
+                    effective_prompt,
+                )
+    elif provider in ("claude-desktop", "claude"):
+        async with req.app.state.queue.slot(prompt=prompt, provider="claude-desktop", model="claude", user=user_label):
+            text = await _fallback_llm_answer(
+                req.app.state,
+                "You are Claude (Neural network · planning & architecture agent). Structure your answer with clear reasoning and actionable steps.",
+                effective_prompt,
+            )
+    elif provider == "multi":
+        async with req.app.state.queue.slot(prompt=prompt, provider="multi", model="multi-agent", user=user_label):
+            step1 = await _fallback_llm_answer(
+                req.app.state,
+                "You are Step 1 (Planning & Codex Analysis) in a Multi-Agent workflow. Provide a concise analysis and plan for the request.",
+                effective_prompt,
+            )
+            step2 = await _fallback_llm_answer(
+                req.app.state,
+                "You are Step 2 (Antigravity Verification & Final Synthesis) in a Multi-Agent workflow. Review the previous step and produce the final verified response.",
+                f"{effective_prompt}\n\n--- Step 1 Output ---\n{step1}",
+            )
+            text = f"Codex & Planning:\n{step1}\n\nAntigravity Synthesis:\n{step2}"
     else:
         return err(400, "Unsupported provider. Claude Desktop and Antigravity Desktop use app handoff mode.")
+
+    prefix_blocks: list[str] = []
+    if auto_logs:
+        prefix_blocks.append("🤖 [macOS File & System Automation Executed]\n" + "\n".join(auto_logs))
+    if connector_drafts:
+        prefix_blocks.append("🔐 [Approval-Gated Connector Draft Created]\n" + "\n".join(connector_drafts))
+    if memory_notes:
+        prefix_blocks.append("🧠 [Shared Long-Term Memory Updated]\n" + "\n".join(f"• {n}" for n in memory_notes))
+    if prefix_blocks:
+        text = "\n\n".join(prefix_blocks) + "\n\n" + text
     return {"text": text, "provider": provider, "reviewRequired": True}
+
+
+async def _gemini_stream(model: str, prompt: str):
+    key = gemini_key()
+    if not key:
+        raise ProviderError("Google AI Studio key is not saved in macOS Keychain.", 400)
+    requested = model if model in VERIFIED_GEMINI_IDS else VERIFIED_GEMINI_IDS[0]
+    url = f"{GEMINI_BASE}/models/{requested}:streamGenerateContent?alt=sse"
+    yielded = False
+    try:
+        async with httpx.AsyncClient(timeout=60) as c:
+            async with c.stream(
+                "POST",
+                url,
+                headers={"x-goog-api-key": key},
+                json={"contents": [{"parts": [{"text": prompt}]}]},
+            ) as r:
+                if r.status_code == 200:
+                    async for line in r.aiter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        raw = line[5:].strip()
+                        if not raw or raw == "[DONE]":
+                            continue
+                        try:
+                            d = json.loads(raw)
+                            parts = d.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                            for p in parts:
+                                t = p.get("text")
+                                if t:
+                                    yielded = True
+                                    yield t
+                        except Exception:  # noqa: BLE001
+                            continue
+    except Exception:  # noqa: BLE001
+        pass
+    if not yielded:
+        full = await gemini_chat(requested, prompt)
+        yield full
+
+
+@router.post("/run/stream")
+async def run_stream(req: Request):
+    """Real-time token-by-token SSE streaming version of /api/run so characters appear instantaneously on iPhone."""
+    d = await body_json(req)
+    caller = _caller_status(req, d)
+    if caller.get("blocked"):
+        return err(403, "Your account has been temporarily suspended by an Administrator.")
+    prompt = str(d.get("prompt", "")).strip()
+    if not prompt:
+        return err(400, "Enter a request first.")
+    if len(prompt) > settings.max_prompt_chars:
+        return err(413, "Request cannot exceed 12,000 characters.")
+    provider = d.get("provider")
+    if not caller.get("is_admin") and provider not in ("ollama", "gemini"):
+        return err(403, "This provider is locked for regular users. You may only use Gemini and Local AI.")
+    user_label = caller.get("display_name") or "Local"
+
+    def _sse(event: str, payload: dict) -> str:
+        return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+    async def gen():
+        auto_logs: list[str] = []
+        memory_notes: list[str] = []
+        connector_reads: list[str] = []
+        connector_drafts: list[str] = []
+        memory_ctx = ""
+
+        if caller.get("is_admin"):
+            try:
+                memory_notes = memory_store.extract_and_store_from_prompt(req.app.state.db, prompt)
+                memory_ctx = await asyncio.wait_for(
+                    memory_store.build_semantic_memory_context(req.app.state.db, req.app.state.ollama, prompt, limit=8),
+                    timeout=3.0,
+                )
+            except Exception:  # noqa: BLE001
+                try:
+                    memory_ctx = memory_store.build_memory_context(req.app.state.db, prompt, limit=8)
+                except Exception:  # noqa: BLE001
+                    pass
+            try:
+                connector_reads, connector_drafts = await connectors.handle_natural_connector_intent(req.app.state.db, prompt)
+            except Exception:  # noqa: BLE001
+                pass
+            for act, prm in macos_controller.parse_natural_macos_intent(prompt):
+                try:
+                    res = await macos_controller._execute_primitive(
+                        req.app.state.db,
+                        req.app.state.ollama,
+                        req.app.state.models,
+                        act,
+                        prm,
+                        risk_source="workspace_run",
+                        risk_actor=user_label,
+                        raw_text=prompt,
+                    )
+                    auto_logs.append(res)
+                except risk_gate.RiskApprovalRequired as req_err:
+                    ap = req_err.approval
+                    msg = (
+                        f"🔐 [Face ID Security Gate · {ap['risk_level'].upper()}]\n"
+                        f"{ap['title']}\n\n{ap['summary']}\n\n"
+                        "⏳ Vui lòng xác nhận Face ID trên iPhone 16 Pro Max."
+                    )
+                    yield _sse("approval", {"pendingApproval": ap, "text": msg})
+                    yield _sse("done", {"text": msg, "spoken_summary": "Lệnh này cần xác thực Face ID trên iPhone.", "ok": True})
+                    return
+                except Exception as e:  # noqa: BLE001
+                    auto_logs.append(f"⚠ {act}: {e}")
+
+        effective_prompt = prompt
+        if memory_ctx:
+            effective_prompt = f"{memory_ctx}\n\nUser request:\n{effective_prompt}"
+        if connector_reads:
+            effective_prompt += "\n\n[Live Google Workspace / Browser Read Context]\n" + "\n\n".join(connector_reads)
+        if connector_drafts:
+            effective_prompt += "\n\n[Approval Gate Notice: Draft created for iPhone approval: " + "; ".join(connector_drafts) + "]"
+        if auto_logs:
+            effective_prompt += (
+                f"\n\n[System Note: The following actions were ALREADY executed on MacBook Pro M4 Pro: {'; '.join(auto_logs)}. "
+                "Confirm concisely in the user's language.]"
+            )
+
+        prefix_blocks: list[str] = []
+        if auto_logs:
+            prefix_blocks.append("🤖 [macOS Automation]\n" + "\n".join(auto_logs))
+        if connector_drafts:
+            prefix_blocks.append("🔐 [Approval Draft]\n" + "\n".join(connector_drafts))
+        if memory_notes:
+            prefix_blocks.append("🧠 [Memory Updated]\n" + "\n".join(f"• {n}" for n in memory_notes))
+
+        acc: list[str] = []
+        if prefix_blocks:
+            pref = "\n\n".join(prefix_blocks) + "\n\n"
+            acc.append(pref)
+            yield _sse("delta", {"text": pref})
+
+        try:
+            if provider == "ollama":
+                should_search, search_src = web_research.detect_web_search_intent(prompt)
+                if should_search and not auto_logs:
+                    async with req.app.state.queue.slot(prompt=prompt, provider="ollama", model=web_research.SEARCH_MODEL, user=user_label):
+                        async for ev in web_research.stream_search_and_synthesize(
+                            req.app.state.db,
+                            req.app.state.ollama,
+                            req.app.state.models,
+                            query=prompt,
+                            source=search_src,
+                            actor=user_label,
+                        ):
+                            et = ev.get("type")
+                            if et == "delta":
+                                acc.append(ev["text"])
+                                yield _sse("delta", {"text": ev["text"]})
+                            elif et == "sources":
+                                yield _sse("sources", {"sources": ev.get("sources", [])})
+                            elif et == "done":
+                                full_txt = "".join(acc).strip() or ev.get("summary", "")
+                                yield _sse("done", {"text": full_txt, "spoken_summary": ev.get("spoken_summary", ""), "ok": True})
+                                return
+                else:
+                    model, reason = req.app.state.models.route(prompt, str(d.get("model") or ""))
+                    yield _sse("meta", {"model": model, "reason": reason})
+                    async with req.app.state.queue.slot(prompt=prompt, provider="ollama", model=model, user=user_label):
+                        await req.app.state.models.ensure(model)
+                        req.app.state.models.acquire(model)
+                        try:
+                            base_opts: dict = {"max_tokens": settings.default_max_output_tokens}
+                            if "deepseek-r1" not in model:
+                                base_opts["think"] = False
+                            opts = req.app.state.models.options_for(model, base_opts)
+                            async for ch in req.app.state.ollama.stream_chat(
+                                model, [{"role": "user", "content": effective_prompt}], opts
+                            ):
+                                txt = ch.get("text")
+                                if txt:
+                                    acc.append(txt)
+                                    yield _sse("delta", {"text": txt})
+                        finally:
+                            req.app.state.models.release(model)
+            elif provider == "gemini":
+                gmodel = str(d.get("model") or "")
+                yield _sse("meta", {"model": gmodel or VERIFIED_GEMINI_IDS[0]})
+                async with req.app.state.queue.slot(prompt=prompt, provider="gemini", model=gmodel, user=user_label):
+                    async for tok in _gemini_stream(gmodel, effective_prompt):
+                        acc.append(tok)
+                        yield _sse("delta", {"text": tok})
+            elif provider == "codex":
+                async with req.app.state.queue.slot(prompt=prompt, provider="codex", model="codex-cli", user=user_label):
+                    res = await codex_review(effective_prompt, req.app.state)
+                    acc.append(res)
+                    yield _sse("delta", {"text": res})
+            elif provider in ("antigravity-desktop", "antigravity"):
+                ag_model = str(d.get("model") or "flash")
+                gate = risk_gate.evaluate_gate(
+                    req.app.state.db,
+                    action="antigravity_bridge",
+                    params={"prompt": effective_prompt, "model": ag_model},
+                    raw_text=prompt,
+                    source="workspace_run",
+                    created_by=user_label,
+                )
+                if not gate["allowed"]:
+                    ap = gate["approval"]
+                    msg = f"🔐 [Face ID Security Gate]\n{ap['title']}\n\n{ap['summary']}"
+                    yield _sse("approval", {"pendingApproval": ap, "text": msg})
+                    yield _sse("done", {"text": msg, "spoken_summary": "Lệnh Antigravity cần xác nhận Face ID.", "ok": True})
+                    return
+                async with req.app.state.queue.slot(prompt=prompt, provider="antigravity-desktop", model=ag_model, user=user_label):
+                    try:
+                        ag_res = await antigravity_bridge.dispatch_command(
+                            req.app.state.db, handoffs, prompt=effective_prompt, model=ag_model, wait_for_completion=True, timeout_seconds=80.0
+                        )
+                        res = ag_res["output"]
+                    except Exception:  # noqa: BLE001
+                        res = await _fallback_llm_answer(req.app.state, "You are Antigravity.", effective_prompt)
+                    acc.append(res)
+                    yield _sse("delta", {"text": res})
+            elif provider in ("claude-desktop", "claude"):
+                async with req.app.state.queue.slot(prompt=prompt, provider="claude-desktop", model="claude", user=user_label):
+                    res = await _fallback_llm_answer(req.app.state, "You are Claude.", effective_prompt)
+                    acc.append(res)
+                    yield _sse("delta", {"text": res})
+            elif provider == "multi":
+                async with req.app.state.queue.slot(prompt=prompt, provider="multi", model="multi-agent", user=user_label):
+                    step1 = await _fallback_llm_answer(req.app.state, "You are Step 1 (Planning & Codex).", effective_prompt)
+                    chunk1 = f"Codex & Planning:\n{step1}\n\n"
+                    acc.append(chunk1)
+                    yield _sse("delta", {"text": chunk1})
+                    step2 = await _fallback_llm_answer(req.app.state, "You are Step 2 (Verification).", f"{effective_prompt}\n\n{step1}")
+                    chunk2 = f"Antigravity Synthesis:\n{step2}"
+                    acc.append(chunk2)
+                    yield _sse("delta", {"text": chunk2})
+            else:
+                yield _sse("error", {"error": "Unsupported provider."})
+                return
+
+            full_txt = "".join(acc).strip()
+            yield _sse(
+                "done",
+                {
+                    "text": full_txt,
+                    "spoken_summary": web_research._build_spoken_summary(full_txt),
+                    "ok": True,
+                },
+            )
+        except Exception as e:  # noqa: BLE001
+            yield _sse("error", {"error": str(e)})
+
+    return StreamingResponse(
+        gen(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )

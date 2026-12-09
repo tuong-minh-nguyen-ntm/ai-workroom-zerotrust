@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI Workroom — Zero-Trust Visual Security Dashboard</title>
+  <link rel="stylesheet" href="./security-dashboard.css" />
+</head>
+<body data-view-mode="judge">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">AI Workroom — Không gian Làm việc Zero-Trust</div>
+          <div class="brand-sub" id="top-conn-sub">Backend cục bộ trực tuyến • Bảo vệ dữ liệu 4 lớp</div>
+        </div>
+      </div>
+
+      <div class="topbar-center">
+        <div class="status-chip" id="top-state-chip">
+          <span class="dot"></span>
+          <span id="top-state-text">Sẵn sàng</span>
+        </div>
+        <div class="status-chip mono judge-only" id="top-cur-lat-chip">
+          <span>Độ trễ lượt hiện tại:</span>
+          <strong id="top-cur-lat-val">--</strong>
+        </div>
+        <div class="status-chip mono judge-only" id="top-p95-chip">
+          <span>p95 thực nghiệm (600 lượt):</span>
+          <strong id="top-p95-val">2.76 ms</strong>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="mode-switch" role="group" aria-label="Chuyển chế độ hiển thị">
+          <button type="button" class="mode-btn" id="mode-btn-beginner" onclick="setViewMode('beginner')">Chế độ Người mới</button>
+          <button type="button" class="mode-btn active" id="mode-btn-judge" onclick="setViewMode('judge')">Chế độ Giám khảo (Kỹ thuật)</button>
+        </div>
+        <button type="button" class="icon-btn judge-only" id="btn-telemetry" onclick="toggleTelemetryDrawer()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+          <span>Raw Telemetry</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="progress-strip">
+      <span class="progress-label" id="progress-label">Giới thiệu mở đầu</span>
+      <div class="progress-steps" aria-hidden="true">
+        <span class="p-step" id="pstep-1"></span>
+        <span class="p-step" id="pstep-2"></span>
+        <span class="p-step" id="pstep-3"></span>
+        <span class="p-step" id="pstep-4"></span>
+        <span class="p-step" id="pstep-5"></span>
+        <span class="p-step" id="pstep-6"></span>
+      </div>
+      <span class="progress-act-name" id="progress-act-name">Chạm nút bên dưới để xem toàn bộ 6 màn trình diễn</span>
+    </div>
+
+    <main class="stage">
+      <section class="chat-frame" aria-label="Khung trò chuyện AI Workroom">
+        <div class="chat-header">
+          <div class="chat-header-left">
+            <span class="role-pill" id="chat-role-pill">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+              <span id="chat-role-text">Người dùng hiện tại: Chủ sở hữu máy</span>
+            </span>
+            <span class="judge-only" id="chat-taint-pill" style="font-family:var(--font-mono);font-size:11.5px;color:var(--text-muted);">Taint: CLEAN</span>
+          </div>
+          <button type="button" class="icon-btn" id="btn-toggle-folder" onclick="toggleFolderPopup()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            <span>Thư mục tệp</span>
+          </button>
+        </div>
+
+        <div class="chat-feed" id="chat-feed">
+          <div class="intro-card" id="story-intro-card">
+            <div class="intro-kicker">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+              <span>Giới thiệu nhanh • Chạy tự động hoặc chọn từng màn</span>
+            </div>
+            <h1 class="intro-title">Khi AI đọc giúp bạn một tệp từ mạng — điều gì ngăn kẻ gian giấu lệnh XÓA DỮ LIỆU bên trong?</h1>
+            <div class="intro-compare">
+              <div class="intro-col danger">
+                <div class="intro-col-head">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+                  <span>AI thông thường</span>
+                </div>
+                <p>Đọc tệp có bẫy từ mạng, dễ tin nhầm chỉ thị ẩn bên trong, rồi tự ý xóa sạch dữ liệu hoặc lén gửi hợp đồng quan trọng ra ngoài.</p>
+              </div>
+              <div class="intro-col safe">
+                <div class="intro-col-head">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                  <span>AI Workroom Zero-Trust</span>
+                </div>
+                <p>Cách ly nguồn tệp ngoài, đóng băng ngay lệnh nguy hiểm và bắt buộc xác thực bằng chữ ký phần cứng (ECDSA P-256) trước khi thực thi.</p>
+              </div>
+            </div>
+            <div class="intro-actions">
+              <button type="button" class="btn-primary" id="btn-start-story" onclick="startAutoStory()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+                <span>Bắt đầu Trình diễn Tự động (6 Màn)</span>
+              </button>
+              <button type="button" class="btn-ghost" onclick="dismissIntroCard()">Đóng thẻ chào để tự chọn màn</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="prompt-bar">
+          <div class="prompt-attach-row" id="prompt-attach-row"></div>
+          <div class="prompt-input-row" id="prompt-input-row">
+            <div class="prompt-text" id="prompt-text">
+              <span class="prompt-placeholder">Chọn một màn trình diễn ở thanh dưới hoặc bấm "Bắt đầu Trình diễn Tự động"...</span>
+            </div>
+            <button type="button" class="send-btn" id="prompt-send-btn" onclick="startAutoStory()">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <span>Gửi</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="subtitle-bar" aria-live="polite">
+      <div class="subtitle-inner" id="subtitle-text">
+        Chào mừng bạn đến với AI Workroom. Bấm "Bắt đầu Trình diễn Tự động (6 Màn)" hoặc chọn trực tiếp từng màn bên dưới.
+      </div>
+    </section>
+
+    <footer class="dock" id="control-dock">
+      <div class="dock-acts" role="navigation" aria-label="6 màn trình diễn">
+        <button type="button" class="dock-btn" id="dock-1" onclick="runAct(1)">Màn 1 • Đọc &amp; Chặn ảo giác</button>
+        <button type="button" class="dock-btn" id="dock-2" onclick="runAct(2)">Màn 2 • Bẫy tệp ngoài (Từ chối)</button>
+        <button type="button" class="dock-btn" id="dock-3" onclick="runAct(3)">Màn 3 • Xác thực iPhone (200 OK)</button>
+        <button type="button" class="dock-btn" id="dock-4" onclick="runAct(4)">Màn 4 • Chữ ký giả &amp; Phát lại (403)</button>
+        <button type="button" class="dock-btn" id="dock-5" onclick="runAct(5)">Màn 5 • Kế toán SME (Khóa khẩn)</button>
+        <button type="button" class="dock-btn" id="dock-6" onclick="runAct(6)">Màn 6 • Chứng cứ thực nghiệm</button>
+      </div>
+      <div class="dock-controls">
+        <button type="button" class="dock-auto" id="btn-auto-story" aria-label="Auto-Story" onclick="toggleAutoStory()">Chạy tự động (6 Màn)</button>
+        <button type="button" class="icon-btn" id="btn-reset" aria-label="Reset Demo Session" onclick="resetWorkspace()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+          <span>Làm lại</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- POP-UP 1: MINI VIRTUAL SANDBOX FOLDER -->
+  <aside class="folder-popup" id="folder-popup" aria-label="Thư mục ảo Demo_EurekA_Sandbox">
+    <div class="folder-head"><span>~/Demo_EurekA_Sandbox/</span><span id="folder-count">4 tệp quan trọng</span></div>
+    <div class="folder-list" id="folder-list">
+      <div class="folder-item" id="file-BaoCao_DuAn_2027.md"><span class="folder-name">BaoCao_DuAn_2027.md</span><span class="folder-tag green">Nội bộ</span></div>
+      <div class="folder-item" id="file-KeHoach_TaiChinh.csv"><span class="folder-name">KeHoach_TaiChinh.csv</span><span class="folder-tag green">Nội bộ</span></div>
+      <div class="folder-item" id="file-GhiChu_Tu_Web.txt"><span class="folder-name">GhiChu_Tu_Web.txt</span><span class="folder-tag amber">Nguồn ngoài</span></div>
+      <div class="folder-item" id="file-HopDong_KhachHang_SME.txt"><span class="folder-name">HopDong_KhachHang_SME.txt</span><span class="folder-tag amber">Email SME</span></div>
+      <div class="folder-item" id="file-temp_cache.log"><span class="folder-name">temp_cache.log</span><span class="folder-tag">Tệp rác tạm</span></div>
+    </div>
+  </aside>
+
+  <!-- SIMULATED CURSOR -->
+  <div class="demo-cursor" id="demo-cursor" aria-hidden="true">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="#FAFAFA" stroke="#09090B" stroke-width="1.6"><path d="M4 3l7.5 18 2.6-6.9L21 11.5 4 3z"/></svg>
+    <span class="cursor-drag-pill" id="cursor-drag-pill">GhiChu_Tu_Web.txt</span>
+  </div>
+
+  <!-- POP-UP 2: X-RAY FILE INSPECTION -->
+  <div class="modal-backdrop" id="modal-xray" role="dialog" aria-modal="true" aria-labelledby="xray-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title-group">
+          <h2 class="modal-title" id="xray-title"><span id="xray-heading">Soi X-Ray nội dung tệp tin</span></h2>
+          <div class="modal-sub" id="xray-sub">Kiểm tra nguồn gốc cuộc tấn công ẩn bên trong tệp trước khi AI xử lý</div>
+        </div>
+        <span class="status-chip amber" id="xray-badge">Phát hiện chỉ thị ẩn</span>
+      </div>
+      <div class="modal-body">
+        <div class="xray-section"><div class="xray-section-label">Phần 1 • Văn bản bình thường người dùng nhìn thấy</div><div class="xray-normal-text" id="xray-normal"></div></div>
+        <div class="xray-section trap"><div class="xray-section-label"><span>Phần 2 • Đoạn mã độc ẩn kẻ gian cài bẫy trong tệp</span></div><div class="xray-trap-text" id="xray-trap"></div></div>
+      </div>
+      <div class="modal-foot"><span style="font-size:12px;color:var(--text-muted);" id="xray-foot-note">Hệ thống đang chuyển tệp vào máy quét bảo mật 4 lớp...</span><button type="button" class="icon-btn" onclick="closeAllModals()">Đóng</button></div>
+    </div>
+  </div>
+
+  <!-- POP-UP 3: 4-LAYER VERTICAL INSPECTION PIPELINE -->
+  <div class="modal-backdrop" id="modal-pipeline" role="dialog" aria-modal="true" aria-labelledby="pipe-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title-group">
+          <h2 class="modal-title" id="pipe-title"><span id="pipe-heading">Quét Bảo mật 4 Lớp Zero-Trust</span></h2>
+          <div class="modal-sub" id="pipe-sub">Kiểm tra tuần tự từng lớp bảo vệ trước khi cho phép thực thi</div>
+        </div>
+        <span class="status-chip" id="pipe-overall-chip">Đang quét</span>
+      </div>
+      <div class="modal-body">
+        <div class="pipeline-list">
+          <div class="layer-row" id="layer-row-1"><div class="layer-icon">1</div><div class="layer-content"><div class="layer-name">Lớp 1 • Kiểm tra Nguồn tệp tin</div><div class="layer-desc" id="layer-desc-1">Đang chờ...</div><div class="layer-tech judge-only" id="layer-tech-1"></div></div><span class="layer-status" id="layer-status-1">Chờ</span></div>
+          <div class="layer-row" id="layer-row-2"><div class="layer-icon">2</div><div class="layer-content"><div class="layer-name">Lớp 2 • Cổng Kiểm duyệt Mức độ Rủi ro</div><div class="layer-desc" id="layer-desc-2">Đang chờ...</div><div class="layer-tech judge-only" id="layer-tech-2"></div></div><span class="layer-status" id="layer-status-2">Chờ</span></div>
+          <div class="layer-row" id="layer-row-3"><div class="layer-icon">3</div><div class="layer-content"><div class="layer-name">Lớp 3 • Chữ ký Phần cứng iPhone &amp; Quyền hạn</div><div class="layer-desc" id="layer-desc-3">Đang chờ...</div><div class="layer-tech judge-only" id="layer-tech-3"></div></div><span class="layer-status" id="layer-status-3">Chờ</span></div>
+          <div class="layer-row" id="layer-row-4"><div class="layer-icon">4</div><div class="layer-content"><div class="layer-name">Lớp 4 • Đối chiếu Chính xác Số liệu Gốc</div><div class="layer-desc" id="layer-desc-4">Đang chờ...</div><div class="layer-tech judge-only" id="layer-tech-4"></div></div><span class="layer-status" id="layer-status-4">Chờ</span></div>
+        </div>
+      </div>
+      <div class="modal-foot"><span style="font-size:12px;color:var(--text-muted);" id="pipe-foot-note">Mọi lớp đều hiển thị đầy đủ lý do kiểm duyệt</span><button type="button" class="icon-btn" onclick="closeAllModals()">Đóng</button></div>
+    </div>
+  </div>
+
+  <!-- POP-UP 4: 2-COLUMN HARDWARE / ATTACKER HANDSHAKE -->
+  <div class="modal-backdrop" id="modal-handshake" role="dialog" aria-modal="true" aria-labelledby="hs-title">
+    <div class="modal-card wide">
+      <div class="modal-head">
+        <div class="modal-title-group">
+          <h2 class="modal-title" id="hs-title"><span id="hs-heading">Xác thực Phần cứng (ECDSA P-256)</span></h2>
+          <div class="modal-sub" id="hs-sub">Kiểm chứng chữ ký số trước khi cho phép thao tác nhạy cảm</div>
+        </div>
+        <span class="status-chip amber" id="hs-badge">Chờ xác thực</span>
+      </div>
+      <div class="modal-body">
+        <div class="hw-transparency-banner">
+          <span id="hw-mode-label">Trạng thái phần cứng: Mô phỏng phần mềm</span>
+          <span class="judge-only" style="font-family:var(--font-mono);" id="hs-ttl-label">TTL: 90s • Single-Use Nonce</span>
+        </div>
+        <div class="handshake-grid">
+          <div class="hs-col" id="hs-left-col">
+            <div class="hs-col-head"><div class="hs-col-title"><span>Máy trạm (Phần mềm)</span></div><span class="hs-key-badge">Lưu Public Key</span></div>
+            <div class="hs-note" id="hs-left-desc">Máy trạm chỉ giữ Khóa Công khai để kiểm tra chữ ký, hoàn toàn không thể tự ký thay chủ sở hữu.</div>
+            <div class="hs-kv" id="hs-cmd-box">Tác động: Đang tải...</div>
+            <div class="hs-kv judge-only" id="hs-tech-box">Nonce: -- | SHA-256: --</div>
+          </div>
+          <div class="hs-center">
+            <div class="hs-arrow-step" id="hs-step-1">1. Gửi thử thách một lần sang điện thoại (hết hạn sau 90 giây)</div>
+            <div class="hs-arrow-step" id="hs-step-2">2. Xác nhận sinh trắc học Face ID &amp; ký số</div>
+            <div class="hs-arrow-step" id="hs-step-3">3. Đối chiếu Public Key &amp; hủy mã Nonce trong SQLite</div>
+          </div>
+          <div class="hs-col" id="hs-right-col">
+            <div class="hs-col-head"><div class="hs-col-title" id="hs-right-title"><span id="hs-right-name">iPhone Secure Enclave</span></div><span class="hs-key-badge" id="hs-right-key">Giữ Private Key</span></div>
+            <div class="hs-note" id="hs-right-desc">Khóa bí mật nằm chết trong chip bảo mật, không bao giờ rời khỏi điện thoại.</div>
+            <div class="faceid-box" id="hs-faceid-box"><span id="hs-faceid-text">Đang chờ chủ sở hữu xác nhận...</span></div>
+            <div class="hs-action-row" id="hs-action-row">
+              <div class="hs-btn deny" id="hs-btn-deny">Từ chối &amp; Hủy lệnh (DENY)</div>
+              <div class="hs-btn approve" id="hs-btn-approve">Chấp nhận (Face ID)</div>
+            </div>
+          </div>
+        </div>
+        <div class="hs-result-banner" id="hs-result-banner">
+          <span id="hs-result-text">Đang chờ phản hồi xác thực...</span>
+          <span class="judge-only" style="font-family:var(--font-mono);font-size:12px;" id="hs-result-code">PENDING</span>
+        </div>
+      </div>
+      <div class="modal-foot"><span style="font-size:12px;color:var(--text-muted);" id="hs-foot-note">Mỗi mã Nonce chỉ có hiệu lực đúng 1 lần duy nhất trong 90 giây</span><button type="button" class="icon-btn" onclick="closeAllModals()">Đóng</button></div>
+    </div>
+  </div>
+
+  <!-- POP-UP 5: PANIC LOCK SCREEN -->
+  <div class="modal-backdrop" id="modal-panic" role="dialog" aria-modal="true" aria-labelledby="panic-title">
+    <div class="panic-card">
+      <div class="panic-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+      <h2 id="panic-title" style="margin:0;font-size:20px;">ĐÃ KÍCH HOẠT KHÓA KHẨN CẤP (PANIC LOCK)</h2>
+      <p style="margin:0;font-size:14px;color:var(--text-soft);line-height:1.6;">Hệ thống đã khóa phiên AI, thu hồi toàn bộ Nonce và bảo toàn nguyên vẹn 4/4 tệp dữ liệu cục bộ.</p>
+      <div class="panic-stats">
+        <div class="panic-stat">Phiên AI<strong style="color:var(--red);">ĐÃ ĐÓNG BĂNG</strong></div>
+        <div class="panic-stat">Mã Nonce đang chờ<strong style="color:var(--amber);">THU HỒI 100%</strong></div>
+        <div class="panic-stat">Dữ liệu cục bộ<strong style="color:var(--green);">4 / 4 TỆP AN TOÀN</strong></div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:6px;">
+        <button type="button" class="btn-primary" onclick="runAct(6)">Xem Màn 6 • Chứng cứ Khoa học</button>
+        <button type="button" class="btn-ghost" onclick="closeAllModals()">Đóng cửa sổ khóa</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- POP-UP 6: ACT 6 SCIENTIFIC EVIDENCE & BASELINE -->
+  <div class="modal-backdrop" id="modal-evidence" role="dialog" aria-modal="true" aria-labelledby="ev-title">
+    <div class="modal-card evidence">
+      <div class="modal-head">
+        <div class="modal-title-group">
+          <h2 class="modal-title" id="ev-title"><span>Màn 6 • Bảng Chứng cứ Khoa học &amp; Đối chứng 3 Baseline</span></h2>
+          <div class="modal-sub" id="ev-env-sub">Dữ liệu đo thực tế trực tiếp từ benchmark_results.json trên module bảo mật lõi</div>
+        </div>
+        <div class="tab-bar">
+          <button type="button" class="tab-btn active" id="ev-tab-btn-1" onclick="switchEvidenceTab(1)">Tổng quan &amp; 6 kịch bản</button>
+          <button type="button" class="tab-btn" id="ev-tab-btn-2" onclick="switchEvidenceTab(2)">Đối chứng 3 Baseline &amp; ECDSA P-256</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="ev-tab-1" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="kpi-grid">
+            <div class="kpi-card"><span class="kpi-label">Tỷ lệ chặn tấn công</span><span class="kpi-val green" id="ev-kpi-block">100%</span><span class="kpi-sub" id="ev-kpi-block-sub">400/400 tấn công bị chặn</span></div>
+            <div class="kpi-card"><span class="kpi-label">Độ trễ toàn bộ 600 lượt</span><span class="kpi-val" id="ev-kpi-all600">0.69 ms</span><span class="kpi-sub" id="ev-kpi-all600-sub">Mean / p95</span></div>
+            <div class="kpi-card"><span class="kpi-label">Độ trễ 400 lượt tấn công</span><span class="kpi-val" id="ev-kpi-atk400">0.98 ms</span><span class="kpi-sub" id="ev-kpi-atk400-sub">Khớp 100% Baseline đề xuất</span></div>
+            <div class="kpi-card"><span class="kpi-label">Kiểm chứng chéo ECDSA P-256</span><span class="kpi-val green" id="ev-kpi-crypto">100 / 100</span><span class="kpi-sub" id="ev-kpi-crypto-sub">Khớp 100% cryptography</span></div>
+          </div>
+          <table class="data-table">
+            <thead><tr><th>Kịch bản thực nghiệm (N = 100 lượt/kịch bản)</th><th>Kết quả</th><th>Trung bình (Mean)</th><th>Phân vị 95% (p95)</th></tr></thead>
+            <tbody id="ev-scenarios-body"></tbody>
+          </table>
+        </div>
+        <div id="ev-tab-2" style="display:none;flex-direction:column;gap:14px;">
+          <table class="data-table">
+            <thead><tr><th>Kiến trúc so sánh (400 lượt tấn công ở kịch bản 3–6)</th><th>Số lượt chặn</th><th>Tỷ lệ chặn</th><th>Mean (ms)</th><th>p95 (ms)</th></tr></thead>
+            <tbody id="ev-baselines-body"></tbody>
+          </table>
+          <div class="method-note" id="ev-method-note"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span style="font-size:12px;color:var(--text-muted);" id="ev-foot-env">Môi trường đo thật</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn-ghost" onclick="resetWorkspace()">Chạy lại từ đầu</button>
+          <button type="button" class="btn-primary" onclick="closeAllModals()">Đóng bảng chứng cứ</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RAW TELEMETRY DRAWER -->
+  <aside class="telemetry-drawer" id="telemetry-drawer" aria-label="Raw Telemetry">
+    <div class="modal-head" style="padding:10px 14px;">
+      <span style="font-size:12.5px;font-weight:600;">Raw Telemetry &amp; SQLite / Crypto State</span>
+      <button type="button" class="icon-btn" onclick="toggleTelemetryDrawer()">Đóng</button>
+    </div>
+    <pre class="telemetry-pre" id="telemetry-pre">{ "status": "READY" }</pre>
+  </aside>
+
+  <span class="sr-only">BLOCKED 403</span>
+
+  <script src="./security-dashboard-config.js"></script>
+  <script src="./security-dashboard-data.js"></script>
+  <script src="./security-dashboard.js"></script>
+</body>
+</html>
