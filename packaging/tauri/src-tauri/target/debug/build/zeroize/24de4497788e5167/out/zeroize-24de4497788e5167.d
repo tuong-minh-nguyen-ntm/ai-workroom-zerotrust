@@ -1,0 +1,10 @@
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/debug/build/zeroize/24de4497788e5167/out/zeroize-24de4497788e5167.d: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/aarch64.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/barrier.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/bulk.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/stack.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/../README.md
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/debug/build/zeroize/24de4497788e5167/out/libzeroize-24de4497788e5167.rmeta: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/aarch64.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/barrier.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/bulk.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/stack.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/../README.md
+
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/lib.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/aarch64.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/barrier.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/bulk.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/stack.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/zeroize-1.9.2/src/../README.md:

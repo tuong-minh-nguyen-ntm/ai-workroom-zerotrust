@@ -25,6 +25,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": "all",
     "externalBin": [
       "binaries/ai-workroom-backend"
@@ -34,5 +35,14 @@
       "icons/icon.ico",
       "icons/128x128.png"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "active": true,
+      "endpoints": [
+        "https://github.com/tuong-minh-nguyen-ntm/ai-workroom-zerotrust/releases/latest/download/latest.json"
+      ],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFCN0JGNjc3OUY2QzMwMTAKUldRUU1HeWZkL1o3cTlvc0xPZDhrY3hvK1hUcHNaVitTb1JMWDBOdXB1SFRjR3RtS3ZIZTZhK2EK"
+    }
   }
 }

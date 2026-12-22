@@ -1,0 +1,10 @@
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/bit-set/d1223ab9f968887e/out/bit_set-d1223ab9f968887e.d: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/iter.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/set.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/util.rs
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/bit-set/d1223ab9f968887e/out/libbit_set-d1223ab9f968887e.rlib: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/iter.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/set.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/util.rs
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/bit-set/d1223ab9f968887e/out/libbit_set-d1223ab9f968887e.rmeta: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/iter.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/set.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/util.rs
+
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/lib.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/iter.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/set.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/bit-set-0.11.1/src/util.rs:

@@ -1,0 +1,9 @@
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/debug/build/crypto-common/23a7a67aa681ffbe/out/crypto_common-23a7a67aa681ffbe.d: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2/src/hazmat.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2/src/../README.md
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/debug/build/crypto-common/23a7a67aa681ffbe/out/libcrypto_common-23a7a67aa681ffbe.rlib: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2/src/hazmat.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2/src/../README.md
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/debug/build/crypto-common/23a7a67aa681ffbe/out/libcrypto_common-23a7a67aa681ffbe.rmeta: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2/src/hazmat.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2/src/../README.md
+
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2/src/lib.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2/src/hazmat.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/crypto-common-0.2.2/src/../README.md:

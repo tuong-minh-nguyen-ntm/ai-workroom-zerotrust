@@ -1,0 +1,9 @@
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/debug/build/siphasher/f83e5f75c0035d42/out/siphasher-f83e5f75c0035d42.d: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/common.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/sip.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/sip128.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/../README.md
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/debug/build/siphasher/f83e5f75c0035d42/out/libsiphasher-f83e5f75c0035d42.rmeta: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/common.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/sip.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/sip128.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/../README.md
+
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/lib.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/common.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/sip.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/sip128.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/siphasher-1.0.5/src/../README.md:

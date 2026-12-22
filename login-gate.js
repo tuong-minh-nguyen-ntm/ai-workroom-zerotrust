@@ -9,7 +9,7 @@
       font-family: var(--sans, 'Plus Jakarta Sans', -apple-system, sans-serif);
       -webkit-font-smoothing: antialiased;
     }
-    #wrLoginGate.open { display: block; animation: wrGateFade .35s ease both; }
+    #wrLoginGate.open { display: block; opacity: 1; }
     @keyframes wrGateFade { from { opacity: 0; } to { opacity: 1; } }
     #wrGateStars { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
     .wr-gate-vig {
@@ -42,7 +42,8 @@
       transform: translateY(14px) scale(.985);
       transition: opacity .5s cubic-bezier(.16,1,.3,1), transform .6s cubic-bezier(.16,1,.3,1);
     }
-    .wr-gate-scene.active { opacity: 1; pointer-events: auto; transform: none; }
+    .wr-gate-scene.active { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+    .wr-gate-scene:not(.active), .wr-gate-scene:not(.active) * { visibility: hidden; pointer-events: none !important; }
     .wr-gate-mark { width: 42px; height: 42px; margin-bottom: 14px; }
     .wr-gate-word {
       font: 600 13px var(--heading, 'Space Grotesk', sans-serif);
@@ -86,6 +87,7 @@
       width: 100%; padding: 12px 18px; background: #f4f2ee; color: #060608; border: 1px solid #f4f2ee;
       font: 700 11px var(--mono, monospace); letter-spacing: .2em; text-transform: uppercase;
       cursor: pointer; transition: opacity .2s, transform .18s;
+      position: relative; z-index: 25; pointer-events: auto;
     }
     .wr-gate-solid:hover { opacity: .92; transform: translateY(-1px); }
     .wr-gate-solid:disabled { opacity: .6; cursor: wait; }
@@ -229,6 +231,7 @@
     if (isMandatory) return;
     clearTimeout(introTimer);
     gate.classList.remove('open');
+    document.documentElement.classList.remove('wr-auth-pending');
   }
 
   window.openWorkroomLoginGate = function (startStep = 1, mandatory = false) {
@@ -255,25 +258,88 @@
     if (e.key === 'Escape' && gate.classList.contains('open') && !isMandatory) closeGate();
   });
 
-  // Enforce mandatory sign-in for ALL users (including Owner on localhost) until a real team_session cookie is present
-  fetch('/api/v1/team/me', { cache: 'no-store' })
-    .then(r => (r.ok ? r.json() : null))
-    .then(d => {
-      const hasRealSession = Boolean(d && d.authenticated && d.user && d.user.zone === 'team_session');
-      if (!hasRealSession) {
+  // Always require sign-in on every fresh app launch / new session window
+  // Open login gate IMMEDIATELY (synchronous) so main workspace never flashes first
+  const hasTabSession = (() => {
+    try { return sessionStorage.getItem('wr:sessionActive') === '1'; } catch { return false; }
+  })();
+  if (!hasTabSession) {
+    window.openWorkroomLoginGate(1, true);
+    fetch('/api/v1/team/logout', { method: 'POST' }).catch(() => {});
+  } else {
+    fetch('/api/v1/team/me', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        const hasRealSession = Boolean(d && d.authenticated && d.user && d.user.zone === 'team_session');
+        if (!hasRealSession) {
+          try { sessionStorage.removeItem('wr:sessionActive'); } catch {}
+          window.openWorkroomLoginGate(1, true);
+        } else {
+          document.documentElement.classList.remove('wr-auth-pending');
+        }
+      })
+      .catch(() => {
         window.openWorkroomLoginGate(1, true);
-      }
-    })
-    .catch(() => {
-      window.openWorkroomLoginGate(1, true);
-    });
+      });
+  }
 
   gate.querySelector('#wrGateLogout').onclick = async () => {
     await fetch('/api/v1/team/logout', { method: 'POST' }).catch(() => {});
-    try { ['agentos:recent', 'agentos:history', 'agentos:runs', 'agentos:tasks'].forEach(k => localStorage.removeItem(k)); } catch {}
+    try {
+      sessionStorage.removeItem('wr:sessionActive');
+      ['agentos:recent', 'agentos:history', 'agentos:runs', 'agentos:tasks'].forEach(k => localStorage.removeItem(k));
+    } catch {}
     window.location.reload();
   };
 
+  // Add One-Time Code (OTP) login link inside the login form
+  const formEl = gate.querySelector('#wrGateForm');
+  if (formEl && !gate.querySelector('#wrGateOtpBtn')) {
+    const otpBtn = document.createElement('button');
+    otpBtn.type = 'button';
+    otpBtn.id = 'wrGateOtpBtn';
+    otpBtn.className = 'wr-gate-ghost';
+    otpBtn.style.marginTop = '8px';
+    otpBtn.style.width = '100%';
+    otpBtn.textContent = 'Sign In with One-Time Code';
+    otpBtn.onclick = async () => {
+      const code = window.prompt('Enter your One-Time Login Code (e.g. WR-A1B2C3):');
+      if (!code) return;
+      const errEl = gate.querySelector('#wrGateErr');
+      errEl.textContent = '';
+      try {
+        const r = await fetch('/api/v1/team/otp/login', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ code: code.trim() }),
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          errEl.textContent = d.detail || d.error || 'Invalid or expired one-time code.';
+          return;
+        }
+        try { sessionStorage.setItem('wr:sessionActive', '1'); } catch {}
+        gate.querySelector('#wrGateWelcomeMeta').textContent = `${(d.user?.display_name || d.user?.username || 'USER').toUpperCase()} · OTP VERIFIED`;
+        goScene(4);
+        setTimeout(() => window.location.reload(), 1000);
+      } catch (err) {
+        errEl.textContent = err.message || 'Connection error.';
+      }
+    };
+    formEl.appendChild(otpBtn);
+  }
+
+  // Ensure Sign In button always triggers reliably
+  const submitBtn = gate.querySelector('#wrGateSubmit');
+  if (submitBtn) {
+    submitBtn.style.pointerEvents = 'auto';
+    submitBtn.onclick = (ev) => {
+      if (submitBtn.type !== 'submit') {
+        ev.preventDefault();
+        gate.querySelector('#wrGateForm')?.requestSubmit?.();
+      }
+    };
+  }
   gate.querySelector('#wrGateForm').onsubmit = async e => {
     e.preventDefault();
     const errEl = gate.querySelector('#wrGateErr');
@@ -294,7 +360,10 @@
         errEl.textContent = d.error || d.detail || 'Invalid username or password.';
         return;
       }
-      try { ['agentos:recent', 'agentos:history', 'agentos:runs', 'agentos:tasks'].forEach(k => localStorage.removeItem(k)); } catch {}
+      try {
+        sessionStorage.setItem('wr:sessionActive', '1');
+        ['agentos:recent', 'agentos:history', 'agentos:runs', 'agentos:tasks'].forEach(k => localStorage.removeItem(k));
+      } catch {}
       const userObj = d.user || {};
       gate.querySelector('#wrGateWelcomeMeta').textContent =
         `${(userObj.display_name || username).toUpperCase()} · ACCESS GRANTED`;

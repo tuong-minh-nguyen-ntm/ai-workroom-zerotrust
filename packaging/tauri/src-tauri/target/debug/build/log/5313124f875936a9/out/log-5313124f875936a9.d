@@ -1,0 +1,10 @@
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/debug/build/log/5313124f875936a9/out/log-5313124f875936a9.d: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/macros.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/serde.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/__private_api.rs
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/debug/build/log/5313124f875936a9/out/liblog-5313124f875936a9.rlib: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/macros.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/serde.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/__private_api.rs
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/debug/build/log/5313124f875936a9/out/liblog-5313124f875936a9.rmeta: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/macros.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/serde.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/__private_api.rs
+
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/lib.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/macros.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/serde.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/log-0.4.35/src/__private_api.rs:

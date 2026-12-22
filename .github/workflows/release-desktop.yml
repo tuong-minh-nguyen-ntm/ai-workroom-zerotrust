@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-latest
+          - os: macos-14
             target: aarch64-apple-darwin
           - os: windows-latest
             target: x86_64-pc-windows-msvc
@@ -70,10 +70,12 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: packaging/tauri
           tagName: ${{ github.ref_name }}
           releaseName: "AI Workroom ${{ github.ref_name }}"
-          releaseBody: "Free 0đ desktop release (macOS .dmg + Windows .exe) built automatically via GitHub Actions."
+          releaseBody: "Free 0đ desktop release (macOS .dmg + Windows .exe + Auto-Updater latest.json) built automatically via GitHub Actions."
           releaseDraft: false
           prerelease: false

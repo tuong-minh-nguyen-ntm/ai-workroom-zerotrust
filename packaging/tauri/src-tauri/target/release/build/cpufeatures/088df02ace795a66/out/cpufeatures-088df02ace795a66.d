@@ -1,0 +1,12 @@
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/cpufeatures/088df02ace795a66/out/cpufeatures-088df02ace795a66.d: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2/src/aarch64.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2/src/../README.md /Users/_ngtminhhhh_/Projects/AI\ Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/cpufeatures/09544b6b5874a06e/out/feature_cfg.rs
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/cpufeatures/088df02ace795a66/out/libcpufeatures-088df02ace795a66.rlib: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2/src/aarch64.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2/src/../README.md /Users/_ngtminhhhh_/Projects/AI\ Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/cpufeatures/09544b6b5874a06e/out/feature_cfg.rs
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/cpufeatures/088df02ace795a66/out/libcpufeatures-088df02ace795a66.rmeta: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2/src/aarch64.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2/src/../README.md /Users/_ngtminhhhh_/Projects/AI\ Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/cpufeatures/09544b6b5874a06e/out/feature_cfg.rs
+
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2/src/lib.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2/src/aarch64.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cpufeatures-0.3.2/src/../README.md:
+/Users/_ngtminhhhh_/Projects/AI\ Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/cpufeatures/09544b6b5874a06e/out/feature_cfg.rs:
+
+# env-dep:OUT_DIR=/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/cpufeatures/09544b6b5874a06e/out

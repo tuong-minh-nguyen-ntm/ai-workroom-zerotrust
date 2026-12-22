@@ -1,0 +1,11 @@
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/web_atoms/99cce95d13ca4ec3/out/web_atoms-99cce95d13ca4ec3.d: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/web_atoms-0.3.0/lib.rs /Users/_ngtminhhhh_/Projects/AI\ Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/web_atoms/e1bb77fab95adc6d/out/named_entities.rs /Users/_ngtminhhhh_/Projects/AI\ Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/web_atoms/e1bb77fab95adc6d/out/generated.rs
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/web_atoms/99cce95d13ca4ec3/out/libweb_atoms-99cce95d13ca4ec3.rlib: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/web_atoms-0.3.0/lib.rs /Users/_ngtminhhhh_/Projects/AI\ Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/web_atoms/e1bb77fab95adc6d/out/named_entities.rs /Users/_ngtminhhhh_/Projects/AI\ Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/web_atoms/e1bb77fab95adc6d/out/generated.rs
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/web_atoms/99cce95d13ca4ec3/out/libweb_atoms-99cce95d13ca4ec3.rmeta: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/web_atoms-0.3.0/lib.rs /Users/_ngtminhhhh_/Projects/AI\ Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/web_atoms/e1bb77fab95adc6d/out/named_entities.rs /Users/_ngtminhhhh_/Projects/AI\ Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/web_atoms/e1bb77fab95adc6d/out/generated.rs
+
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/web_atoms-0.3.0/lib.rs:
+/Users/_ngtminhhhh_/Projects/AI\ Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/web_atoms/e1bb77fab95adc6d/out/named_entities.rs:
+/Users/_ngtminhhhh_/Projects/AI\ Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/web_atoms/e1bb77fab95adc6d/out/generated.rs:
+
+# env-dep:OUT_DIR=/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/web_atoms/e1bb77fab95adc6d/out

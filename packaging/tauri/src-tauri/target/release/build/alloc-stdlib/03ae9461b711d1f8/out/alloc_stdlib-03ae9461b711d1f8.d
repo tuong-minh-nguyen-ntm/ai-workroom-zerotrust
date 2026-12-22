@@ -1,0 +1,9 @@
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/alloc-stdlib/03ae9461b711d1f8/out/alloc_stdlib-03ae9461b711d1f8.d: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloc-stdlib-0.3.0/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloc-stdlib-0.3.0/src/heap_alloc.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloc-stdlib-0.3.0/src/std_alloc.rs
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/alloc-stdlib/03ae9461b711d1f8/out/liballoc_stdlib-03ae9461b711d1f8.rlib: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloc-stdlib-0.3.0/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloc-stdlib-0.3.0/src/heap_alloc.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloc-stdlib-0.3.0/src/std_alloc.rs
+
+/Users/_ngtminhhhh_/Projects/AI Workroom/01_Workroom/packaging/tauri/src-tauri/target/release/build/alloc-stdlib/03ae9461b711d1f8/out/liballoc_stdlib-03ae9461b711d1f8.rmeta: /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloc-stdlib-0.3.0/src/lib.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloc-stdlib-0.3.0/src/heap_alloc.rs /Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloc-stdlib-0.3.0/src/std_alloc.rs
+
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloc-stdlib-0.3.0/src/lib.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloc-stdlib-0.3.0/src/heap_alloc.rs:
+/Users/_ngtminhhhh_/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/alloc-stdlib-0.3.0/src/std_alloc.rs:

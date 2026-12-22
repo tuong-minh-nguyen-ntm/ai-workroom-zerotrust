@@ -8,6 +8,7 @@ use std::sync::Mutex;
 use std::thread;
 use std::time::{Duration, Instant};
 use tauri::{Manager, RunEvent};
+use tauri_plugin_updater::UpdaterExt;
 
 struct BackendState(Mutex<Option<Child>>);
 
@@ -76,6 +77,18 @@ fn main() {
     tauri::Builder::default()
         .manage(BackendState(Mutex::new(child)))
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .setup(|app| {
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                if let Ok(updater) = handle.updater() {
+                    if let Ok(Some(update)) = updater.check().await {
+                        let _ = update.download_and_install(|_, _| {}, || {}).await;
+                    }
+                }
+            });
+            Ok(())
+        })
         .build(tauri::generate_context!())
         .expect("error while building AI Workroom")
         .run(|app_handle, event| {
