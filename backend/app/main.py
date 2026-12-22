@@ -218,3 +218,12 @@ async def static(name: str):
     if f.parent != FRONTEND_DIR or f.suffix not in STATIC_EXT or not f.is_file():
         return PlainTextResponse("Not found", status_code=404)
     return FileResponse(f, headers={"cache-control": "no-store"})
+
+
+if __name__ == "__main__":
+    import os
+    import uvicorn
+
+    host = os.environ.get("WORKROOM_HOST", "127.0.0.1")
+    port = int(os.environ.get("WORKROOM_PORT", "4173"))
+    uvicorn.run(app, host=host, port=port, log_level="warning")

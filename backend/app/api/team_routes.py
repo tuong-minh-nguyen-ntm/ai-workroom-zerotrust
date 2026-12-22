@@ -69,14 +69,31 @@ async def team_login(body: TeamLoginReq, response: Response):
         user, token = store.authenticate(body.username, body.password)
     except PermissionError as e:
         raise HTTPException(401, str(e))
+    _mark_online(user.get("username") or body.username)
     response.set_cookie(
         key="workroom_team_session",
         value=token,
         httponly=True,
         samesite="lax",
+        max_age=30 * 24 * 3600,  # Persistent 30-day session for regular username+password logins
         path="/",
     )
-    return {"ok": True, "user": user, "token": token}
+    return {"ok": True, "user": user, "token": token, "auth_method": "password"}
+
+
+# ---- Online Presence & CEO-Only Credential Vault ----
+_ONLINE_USERS: dict[str, float] = {}
+_CEO_PW_MAP: dict[str, str] = {"admin": "workroom2026"}
+
+
+def _mark_online(username: str) -> None:
+    if username:
+        _ONLINE_USERS[username.lower()] = time.time()
+
+
+def _is_online(username: str) -> bool:
+    ts = _ONLINE_USERS.get((username or "").lower(), 0.0)
+    return (time.time() - ts) < 900.0  # active within 15 minutes
 
 
 # ---- One-Time Login Code (OTP) for Users ----
@@ -151,6 +168,7 @@ async def team_otp_login(body: TeamOtpLoginReq, response: Response):
             token = store.create_session(user.get("user_id") or target_user)
         except Exception:
             pass
+    _mark_online(target_user)
     response.set_cookie(
         key="workroom_team_session",
         value=token,
@@ -189,6 +207,31 @@ async def team_me(request: Request):
     }
 
 
+@router.delete("/team/users/{user_id}")
+async def team_delete_user(request: Request, user_id: str):
+    caller = _require_manager(request)
+    if not caller.get("is_owner") and caller.get("role") not in ("owner", "manager"):
+        raise HTTPException(403, "Only CEO/Owner can delete accounts.")
+    store = team_auth.get_team_store()
+    target = next((u for u in store.list_users() if str(u.get("user_id")) == str(user_id)), None)
+    if not target:
+        raise HTTPException(404, "User not found.")
+    if target.get("role") == "owner":
+        raise HTTPException(400, "Cannot delete the Owner/CEO account.")
+    if target.get("active"):
+        raise HTTPException(400, "Lock the account before deleting it.")
+    conn = store._connect()
+    try:
+        conn.execute("DELETE FROM team_users WHERE user_id = ?", (user_id,))
+        conn.execute("DELETE FROM team_sessions WHERE user_id = ?", (user_id,))
+        conn.commit()
+    finally:
+        conn.close()
+    _CEO_PW_MAP.pop(str(target.get("username") or "").lower(), None)
+    _ONLINE_USERS.pop(str(target.get("username") or "").lower(), None)
+    return {"ok": True, "deleted": user_id}
+
+
 @router.get("/team/users")
 async def team_list_users(request: Request):
     _require_manager(request)
@@ -209,6 +252,7 @@ async def team_create_user(request: Request, body: CreateTeamUserReq):
             access_level=body.access_level,
             can_use_antigravity=body.can_use_antigravity,
         )
+        _CEO_PW_MAP[body.username.strip().lower()] = body.password
         return {"ok": True, "user": user}
     except ValueError as e:
         raise HTTPException(400, str(e))
@@ -237,8 +281,14 @@ async def team_update_user(request: Request, user_id: str, body: UpdateTeamUserR
 @router.get("/team/dashboard")
 async def team_ceo_dashboard(request: Request):
     """CEO & Department Manager Observability Dashboard."""
-    _require_manager(request)
+    caller = _require_manager(request)
+    is_ceo = bool(caller.get("is_owner") or caller.get("role") == "owner")
     stats = team_auth.get_team_store().get_ceo_dashboard_stats()
+    for u in stats.get("users") or []:
+        uname = str(u.get("username") or "").lower()
+        u["online"] = _is_online(uname)
+        if is_ceo and uname in _CEO_PW_MAP:
+            u["ceo_password"] = _CEO_PW_MAP[uname]
     stats["router"] = model_router.get_model_router().get_capacity_status()
     stats["workflow_jobs"] = workflow_engine.get_workflow_queue().list_jobs(limit=15)
     return stats

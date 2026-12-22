@@ -213,9 +213,14 @@ async def gemini_chat(
                 b64 = b64.split(",", 1)[1]
             parts_in.append({"inline_data": {"mime_type": mime, "data": b64}})
 
-    tl = (thinking_level or "balanced").strip().lower()
-    budget_map = {"fast": 0, "balanced": 1024, "deep": 4096}
-    gen_cfg = {"thinkingConfig": {"thinkingBudget": budget_map.get(tl, 1024)}} if tl in ("fast", "deep") else None
+    tl = (thinking_level or "medium").strip().lower()
+    budget_map = {
+        "low": 0, "fast": 0,
+        "medium": 1024, "balanced": 1024,
+        "high": 4096, "deep": 4096,
+        "xhigh": 8192, "extra high": 8192,
+    }
+    gen_cfg = {"thinkingConfig": {"thinkingBudget": budget_map.get(tl, 1024)}} if tl in budget_map else None
 
     async with httpx.AsyncClient(timeout=60) as c:
         for cand in candidates:
@@ -506,7 +511,7 @@ async def run(req: Request):
                 try:
                     base_opts: dict = {"max_tokens": settings.default_max_output_tokens}
                     if "deepseek-r1" not in model:
-                        base_opts["think"] = thinking_level == "deep"
+                        base_opts["think"] = thinking_level in ("high", "xhigh", "extra high", "deep")
                     opts = req.app.state.models.options_for(model, base_opts)
                     user_msg: dict = {"role": "user", "content": effective_prompt}
                     if images_clean:

@@ -258,12 +258,14 @@
     if (e.key === 'Escape' && gate.classList.contains('open') && !isMandatory) closeGate();
   });
 
-  // Always require sign-in on every fresh app launch / new session window
-  // Open login gate IMMEDIATELY (synchronous) so main workspace never flashes first
+  // Persistent login for regular accounts (username+password); session-only for One-Time Codes (OTP)
+  const hasPersistent = (() => {
+    try { return localStorage.getItem('wr:persistentSession') === '1'; } catch { return false; }
+  })();
   const hasTabSession = (() => {
     try { return sessionStorage.getItem('wr:sessionActive') === '1'; } catch { return false; }
   })();
-  if (!hasTabSession) {
+  if (!hasPersistent && !hasTabSession) {
     window.openWorkroomLoginGate(1, true);
     fetch('/api/v1/team/logout', { method: 'POST' }).catch(() => {});
   } else {
@@ -272,7 +274,10 @@
       .then(d => {
         const hasRealSession = Boolean(d && d.authenticated && d.user && d.user.zone === 'team_session');
         if (!hasRealSession) {
-          try { sessionStorage.removeItem('wr:sessionActive'); } catch {}
+          try {
+            localStorage.removeItem('wr:persistentSession');
+            sessionStorage.removeItem('wr:sessionActive');
+          } catch {}
           window.openWorkroomLoginGate(1, true);
         } else {
           document.documentElement.classList.remove('wr-auth-pending');
@@ -286,6 +291,7 @@
   gate.querySelector('#wrGateLogout').onclick = async () => {
     await fetch('/api/v1/team/logout', { method: 'POST' }).catch(() => {});
     try {
+      localStorage.removeItem('wr:persistentSession');
       sessionStorage.removeItem('wr:sessionActive');
       ['agentos:recent', 'agentos:history', 'agentos:runs', 'agentos:tasks'].forEach(k => localStorage.removeItem(k));
     } catch {}
@@ -361,6 +367,7 @@
         return;
       }
       try {
+        localStorage.setItem('wr:persistentSession', '1');
         sessionStorage.setItem('wr:sessionActive', '1');
         ['agentos:recent', 'agentos:history', 'agentos:runs', 'agentos:tasks'].forEach(k => localStorage.removeItem(k));
       } catch {}

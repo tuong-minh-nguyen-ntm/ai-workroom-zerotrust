@@ -254,11 +254,27 @@
     ceoBtn.style.color = "#ffd28a";
     ceoBtn.innerHTML = "📊 CEO Dashboard";
 
-    // 3. Account / Login Button (inside #overflowMenu)
+    // 3. Account / Login Button (hidden from hamburger menu; shown as role badge under header)
     const acctBtn = document.createElement("button");
     acctBtn.type = "button";
     acctBtn.id = "entAccountBtn";
+    acctBtn.style.display = "none";
     acctBtn.innerHTML = "👤 Owner · L5";
+
+    let roleBadge = document.getElementById("wrUserRoleBadge");
+    if (!roleBadge) {
+      roleBadge = document.createElement("button");
+      roleBadge.type = "button";
+      roleBadge.id = "wrUserRoleBadge";
+      roleBadge.title = "Current user role & clearance level";
+      roleBadge.style.cssText =
+        "position:fixed;top:62px;right:18px;z-index:5;display:inline-flex;align-items:center;gap:6px;" +
+        "padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.12);" +
+        "background:rgba(18,18,20,.78);backdrop-filter:blur(10px);color:#d4d4d8;" +
+        "font:500 11.5px/1 'Plus Jakarta Sans',-apple-system,sans-serif;cursor:default;pointer-events:none;";
+      roleBadge.innerHTML = `<span style="width:7px;height:7px;border-radius:999px;background:#34d17a;box-shadow:0 0 6px #34d17a"></span><span>Owner · L5</span>`;
+      document.body.appendChild(roleBadge);
+    }
 
     const divider = document.createElement("div");
     divider.id = "entMenuDivider";
@@ -422,7 +438,12 @@
         }
       } catch {}
       const roleTag = currentUser.role === "owner" ? "Owner" : currentUser.role === "manager" ? "Manager" : "Staff";
-      acctBtn.textContent = `👤 ${currentUser.display_name || currentUser.username} · L${currentUser.access_level}`;
+      const badgeText = `${currentUser.display_name || currentUser.username || roleTag} · L${currentUser.access_level}`;
+      acctBtn.textContent = `👤 ${badgeText}`;
+      acctBtn.style.display = "none";
+      if (roleBadge) {
+        roleBadge.innerHTML = `<span style="width:7px;height:7px;border-radius:999px;background:#34d17a;box-shadow:0 0 6px #34d17a"></span><span>${badgeText}</span>`;
+      }
       ceoBtn.style.display = currentUser.is_manager || currentUser.is_owner ? "block" : "none";
       mountIntoHamburger();
       const box = loginOverlay.querySelector("#entCurrentUserBox");
@@ -487,17 +508,36 @@
     async function renderCeoDashboard() {
       const body = ceoOverlay.querySelector("#entCeoBody");
       body.innerHTML = `<div style="color:#9c9388">Loading CEO report...</div>`;
-      const r = await fetch("/api/v1/team/dashboard", { cache: "no-store" });
+      const [r, otpResp] = await Promise.all([
+        fetch("/api/v1/team/dashboard", { cache: "no-store" }),
+        fetch("/api/v1/team/otp/list", { cache: "no-store" }).catch(() => null),
+      ]);
       if (!r.ok) {
         body.innerHTML = `<div style="color:#ff9b93">Access denied to CEO Dashboard (HTTP ${r.status}).</div>`;
         return;
       }
       const d = await r.json();
+      const otpData = (otpResp && otpResp.ok) ? await otpResp.json().catch(() => ({ codes: [] })) : { codes: [] };
+      const otpListHtml = (otpData.codes || []).length
+        ? (otpData.codes || []).map(c => `<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:#181512;border:1px solid #2e2923;border-radius:7px;font:600 12px var(--mono);"><span style="color:#8ff0b7">${c.code}</span><span style="color:#9b9286;font-size:11px">for ${c.username}</span><button type="button" class="ent-btn" data-copy-otp="${c.code}" style="padding:2px 8px;font-size:10px">Copy</button></div>`).join("")
+        : `<div style="color:#8b8378;font-size:11.5px">No active one-time codes.</div>`;
+
       const usersHtml = (d.users || [])
         .map(
-          (u) => `
+          (u) => {
+            const dot = u.online
+              ? `<span title="Online now" style="display:inline-block;width:8px;height:8px;border-radius:999px;background:#34d17a;box-shadow:0 0 6px #34d17a;margin-right:6px;vertical-align:middle"></span>`
+              : `<span title="Offline" style="display:inline-block;width:8px;height:8px;border-radius:999px;background:#444;margin-right:6px;vertical-align:middle"></span>`;
+            const pwDisplay = u.ceo_password
+              ? `<code style="color:#ffd28a;font-size:11px">${String(u.ceo_password).replaceAll("<", "&lt;")}</code>`
+              : `<span style="color:#777;font-size:10.5px">(hashed)</span>`;
+            const delBtn = (!u.active && u.role !== "owner")
+              ? `<button type="button" class="ent-btn danger" data-del-uid="${u.user_id}" data-del-name="${u.username}" style="padding:4px 8px;font-size:10.5px;margin-left:5px">Delete</button>`
+              : "";
+            return `
           <tr>
-            <td><b>${u.username}</b><br><span style="color:#9b9286;font-size:11px">${u.display_name}</span></td>
+            <td>${dot}<b>${u.username}</b><br><span style="color:#9b9286;font-size:11px">${u.display_name}</span></td>
+            <td>${pwDisplay}</td>
             <td>${u.role.toUpperCase()}</td>
             <td>L${u.access_level}</td>
             <td>${u.can_use_antigravity ? "✓ Yes" : "—"}</td>
@@ -505,9 +545,10 @@
             <td>
               <button type="button" class="ent-btn ${u.active ? "danger" : "primary"}" data-toggle-uid="${u.user_id}" data-next-active="${u.active ? "0" : "1"}" style="padding:4px 8px;font-size:10.5px">
                 ${u.active ? "Lock" : "Unlock"}
-              </button>
+              </button>${delBtn}
             </td>
-          </tr>`
+          </tr>`;
+          }
         )
         .join("");
 
@@ -547,10 +588,18 @@
           </form>
         </div>
 
+        <div style="background:#0f0d0c;border:1px solid #2b2620;border-radius:12px;padding:12px">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
+            <div style="font:700 12px var(--mono);color:#8ff0b7">🔑 ONE-TIME LOGIN CODES (SINGLE-USE OTP · 15 MIN)</div>
+            <button type="button" class="ent-btn primary" id="entGenOtpBtn" style="padding:4px 10px;font-size:11px">+ Generate OTP</button>
+          </div>
+          <div style="display:grid;gap:6px">${otpListHtml}</div>
+        </div>
+
         <div>
-          <div style="font:700 12px var(--mono);color:#e4ded5;margin-bottom:6px">TEAM ACCOUNTS & CLEARANCE LEVELS</div>
+          <div style="font:700 12px var(--mono);color:#e4ded5;margin-bottom:6px">TEAM ACCOUNTS & CLEARANCE LEVELS (CEO VIEW)</div>
           <table class="ent-table">
-            <thead><tr><th>Member</th><th>Role</th><th>Level</th><th>Antigravity</th><th>Status</th><th>Action</th></tr></thead>
+            <thead><tr><th>Member</th><th>Password</th><th>Role</th><th>Level</th><th>Antigravity</th><th>Status</th><th>Action</th></tr></thead>
             <tbody>${usersHtml}</tbody>
           </table>
         </div>
@@ -592,6 +641,46 @@
             body: JSON.stringify({ active: btn.dataset.nextActive === "1" }),
           });
           renderCeoDashboard();
+        };
+      });
+
+      body.querySelectorAll("[data-del-uid]").forEach((btn) => {
+        btn.onclick = async () => {
+          if (!window.confirm(`Permanently delete locked account '${btn.dataset.delName}'?`)) return;
+          const resp = await fetch(`/api/v1/team/users/${encodeURIComponent(btn.dataset.delUid)}`, { method: "DELETE" });
+          if (!resp.ok) {
+            const err = await resp.json().catch(() => ({}));
+            window.alert(err.detail || err.error || "Unable to delete user.");
+            return;
+          }
+          renderCeoDashboard();
+        };
+      });
+
+      const genOtpBtn = body.querySelector("#entGenOtpBtn");
+      if (genOtpBtn) {
+        genOtpBtn.onclick = async () => {
+          const targetUser = window.prompt("Generate 1-time code for username:", "admin");
+          if (!targetUser) return;
+          const resp = await fetch("/api/v1/team/otp/generate", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ username: targetUser.trim(), ttl_minutes: 15 }),
+          });
+          if (resp.ok) {
+            const out = await resp.json();
+            try { await navigator.clipboard.writeText(out.code); } catch {}
+            window.alert(`One-Time Code created & copied:\n${out.code}\n(Valid 15 min, single use only)`);
+          }
+          renderCeoDashboard();
+        };
+      }
+
+      body.querySelectorAll("[data-copy-otp]").forEach((btn) => {
+        btn.onclick = async () => {
+          try { await navigator.clipboard.writeText(btn.dataset.copyOtp); } catch {}
+          btn.textContent = "Copied!";
+          setTimeout(() => (btn.textContent = "Copy"), 1200);
         };
       });
     }

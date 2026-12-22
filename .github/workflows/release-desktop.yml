@@ -55,16 +55,30 @@ jobs:
       - name: Build FastAPI Sidecar (macOS)
         if: runner.os == 'macOS'
         shell: bash
-        run: bash packaging/build_sidecar.sh
+        run: |
+          mkdir -p packaging/tauri/src-tauri/binaries
+          python -m PyInstaller --onefile --name ai-workroom-backend-aarch64-apple-darwin \
+            --distpath packaging/tauri/src-tauri/binaries \
+            --paths backend \
+            --add-data "packaging/tauri/dist:frontend" \
+            --hidden-import uvicorn.logging \
+            --hidden-import uvicorn.loops.auto \
+            --hidden-import uvicorn.protocols.http.auto \
+            packaging/sidecar_entry.py
 
       - name: Build FastAPI Sidecar (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path packaging/tauri/src-tauri/binaries | Out-Null
-          python -m PyInstaller --onefile --name ai-workroom-backend-x86_64-pc-windows-msvc `
+          python -m PyInstaller --onefile --noconsole --name ai-workroom-backend-x86_64-pc-windows-msvc `
             --distpath packaging/tauri/src-tauri/binaries `
-            --paths backend backend/app/main.py
+            --paths backend `
+            --add-data "packaging/tauri/dist;frontend" `
+            --hidden-import uvicorn.logging `
+            --hidden-import uvicorn.loops.auto `
+            --hidden-import uvicorn.protocols.http.auto `
+            packaging/sidecar_entry.py
 
       - name: Build Tauri v2 App & Upload to GitHub Releases
         uses: tauri-apps/tauri-action@v0

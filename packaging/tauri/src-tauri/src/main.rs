@@ -34,22 +34,34 @@ fn app_data_dir() -> PathBuf {
     p
 }
 
-fn spawn_backend_sidecar() -> Option<Child> {
+fn find_sidecar() -> Option<PathBuf> {
     let exe_dir = std::env::current_exe().ok()?.parent()?.to_path_buf();
-    let bin_name = if cfg!(target_os = "windows") {
-        "ai-workroom-backend.exe"
+    let names: &[&str] = if cfg!(target_os = "windows") {
+        &[
+            "ai-workroom-backend.exe",
+            "ai-workroom-backend-x86_64-pc-windows-msvc.exe",
+        ]
     } else {
-        "ai-workroom-backend"
+        &[
+            "ai-workroom-backend",
+            "ai-workroom-backend-aarch64-apple-darwin",
+        ]
     };
-    let candidate = exe_dir.join(bin_name);
-    let target = if candidate.exists() {
-        candidate
-    } else {
-        exe_dir.join("binaries").join(bin_name)
-    };
-    if !target.exists() {
-        return None;
+    for name in names {
+        let p1 = exe_dir.join(name);
+        if p1.exists() {
+            return Some(p1);
+        }
+        let p2 = exe_dir.join("binaries").join(name);
+        if p2.exists() {
+            return Some(p2);
+        }
     }
+    None
+}
+
+fn spawn_backend_sidecar() -> Option<Child> {
+    let target = find_sidecar()?;
     let data_dir = app_data_dir();
     Command::new(target)
         .env("WORKROOM_HOST", "127.0.0.1")
@@ -72,7 +84,7 @@ fn wait_for_backend(addr: &str, timeout: Duration) {
 fn main() {
     let child = spawn_backend_sidecar();
     if child.is_some() {
-        wait_for_backend("127.0.0.1:4173", Duration::from_secs(12));
+        wait_for_backend("127.0.0.1:4173", Duration::from_secs(20));
     }
     tauri::Builder::default()
         .manage(BackendState(Mutex::new(child)))

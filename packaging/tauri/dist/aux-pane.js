@@ -75,15 +75,133 @@
       display: inline-block; font-size: 10px; font-weight: 700; padding: 2px 7px;
       border-radius: 999px; background: rgba(52,209,122,0.16); color: #3ce085;
     }
-    .wr-think-pill {
-      display: inline-flex; align-items: center; gap: 4px;
-      height: 28px; padding: 0 9px; border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.14);
-      background: rgba(255,255,255,0.06); color: #d4d4d8;
-      font: 600 11px/1 "Plus Jakarta Sans", -apple-system, sans-serif;
-      cursor: pointer; white-space: nowrap;
+    /* Pixel-matched Antigravity Model + Thinking Effort paired popovers */
+    #modelMenu.modelmenu {
+      min-width: 300px !important;
+      max-width: 360px !important;
+      padding: 6px !important;
+      background: #161618 !important;
+      border: 1px solid rgba(255,255,255,0.12) !important;
+      border-radius: 14px !important;
+      box-shadow: 0 20px 52px rgba(0,0,0,0.72) !important;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, Inter, sans-serif !important;
+      backdrop-filter: blur(18px) !important;
     }
-    .wr-think-pill:hover { border-color: rgba(182,232,120,0.45); color: #e4f7be; }
+    #modelMenu.modelmenu::before {
+      content: "Model";
+      display: block;
+      padding: 7px 10px 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: #8e8e93;
+    }
+    #modelMenu.modelmenu button {
+      display: flex !important;
+      align-items: center !important;
+      gap: 9px !important;
+      width: 100% !important;
+      height: 36px !important;
+      padding: 0 10px !important;
+      border-radius: 9px !important;
+      color: #e4e4e7 !important;
+      font: 500 13.5px/1 "Plus Jakarta Sans", -apple-system, sans-serif !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      background: transparent !important;
+      transition: background .12s ease, color .12s ease !important;
+    }
+    #modelMenu.modelmenu button:hover {
+      background: rgba(255,255,255,0.08) !important;
+      color: #ffffff !important;
+      padding-left: 10px !important;
+    }
+    #modelMenu.modelmenu button span {
+      color: #f4f4f5 !important;
+      font-weight: 500 !important;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #modelMenu.modelmenu button small {
+      margin-left: 4px !important;
+      font: 400 12px/1 "Plus Jakarta Sans", sans-serif !important;
+      color: #8e8e93 !important;
+      white-space: nowrap !important;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      text-align: left;
+    }
+    #modelMenu.modelmenu button .tick {
+      order: 3 !important;
+      margin-left: auto !important;
+      width: 15px !important;
+      height: 15px !important;
+      color: #ffffff !important;
+      opacity: 0 !important;
+      flex-shrink: 0 !important;
+    }
+    #modelMenu.modelmenu button[aria-checked="true"] .tick {
+      opacity: 1 !important;
+    }
+    #modelMenu.modelmenu button[aria-checked="true"] span {
+      color: #ffffff !important;
+      font-weight: 600 !important;
+    }
+    #modelMenu.modelmenu button[aria-checked="false"]::after {
+      content: "›";
+      order: 4;
+      margin-left: auto;
+      color: rgba(255,255,255,0.4);
+      font-size: 16px;
+      line-height: 1;
+    }
+    #wrThinkPill { display: none !important; }
+    .wr-model-effort {
+      font-weight: 400;
+      color: #8e8e93;
+      margin-left: 5px;
+      font-size: inherit;
+    }
+    .wr-think-pill {
+      display: none !important;
+    }
+    .wr-think-pop {
+      position: fixed; z-index: 1250;
+      width: 214px;
+      background: #161618;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: 0 20px 52px rgba(0,0,0,0.72);
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, Inter, sans-serif;
+      display: none;
+    }
+    .wr-think-pop.open { display: block; animation: wrThinkIn .14s cubic-bezier(.22,1,.36,1); }
+    @keyframes wrThinkIn { from { opacity: 0; transform: translateY(6px) scale(.97); } to { opacity: 1; transform: none; } }
+    .wr-think-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px 6px;
+      font-size: 12px; font-weight: 500; color: #8e8e93;
+    }
+    .wr-think-info {
+      width: 15px; height: 15px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.28); color: #8e8e93;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; font-style: normal; cursor: help;
+    }
+    .wr-think-opt {
+      width: 100%; height: 34px; padding: 0 10px;
+      border: 0; border-radius: 9px;
+      background: transparent; color: #d4d4d8;
+      font: 500 13.5px/1 "Plus Jakarta Sans", -apple-system, sans-serif;
+      display: flex; align-items: center; justify-content: space-between;
+      cursor: pointer; text-align: left;
+      transition: background .12s ease, color .12s ease;
+    }
+    .wr-think-opt:hover { background: rgba(255,255,255,0.07); color: #fff; }
+    .wr-think-opt.active { color: #ffffff; font-weight: 600; }
+    .wr-think-check { opacity: 0; width: 15px; height: 15px; stroke: #ffffff; fill: none; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+    .wr-think-opt.active .wr-think-check { opacity: 1; }
   `;
   document.head.appendChild(style);
 
@@ -201,15 +319,95 @@
   toggleBtn.onclick = () => { pane.classList.toggle('open'); if (pane.classList.contains('open')) renderTab(); };
   pane.querySelector('#wrAuxClose').onclick = () => pane.classList.remove('open');
 
-  // Inject Thinking Level selector pill into prompt bar
-  window.__wrThinkingLevel = localStorage.getItem('agentos:thinkingLevel') || 'balanced';
-  window.__setWrThinkingLevel = (lvl) => {
-    const valid = ['fast', 'balanced', 'deep'].includes(lvl) ? lvl : 'balanced';
-    window.__wrThinkingLevel = valid;
-    localStorage.setItem('agentos:thinkingLevel', valid);
-    const pill = document.getElementById('wrThinkPill');
-    if (pill) pill.textContent = `⚡ ${valid[0].toUpperCase() + valid.slice(1)}`;
+  // Antigravity-style Thinking Effort popover (Low / Medium / High / Extra High)
+  const EFFORT_LEVELS = [
+    { id: 'low', label: 'Low' },
+    { id: 'medium', label: 'Medium' },
+    { id: 'high', label: 'High' },
+    { id: 'xhigh', label: 'Extra High' },
+  ];
+  const normalizeEffort = (v) => {
+    const k = String(v || 'medium').toLowerCase();
+    if (k === 'fast') return 'low';
+    if (k === 'balanced') return 'medium';
+    if (k === 'deep') return 'high';
+    return EFFORT_LEVELS.some(x => x.id === k) ? k : 'medium';
   };
+  const effortLabel = (id) => (EFFORT_LEVELS.find(x => x.id === id) || EFFORT_LEVELS[1]).label;
+
+  window.__wrThinkingLevel = normalizeEffort(localStorage.getItem('agentos:thinkingLevel') || 'medium');
+
+  let thinkPop = document.getElementById('wrThinkPop');
+  if (!thinkPop) {
+    thinkPop = document.createElement('div');
+    thinkPop.id = 'wrThinkPop';
+    thinkPop.className = 'wr-think-pop';
+    thinkPop.setAttribute('role', 'menu');
+    thinkPop.setAttribute('aria-label', 'Thinking effort');
+    thinkPop.innerHTML = `
+      ${EFFORT_LEVELS.map(l => `
+        <button type="button" class="wr-think-opt" data-effort="${l.id}" role="menuitemradio">
+          <span>${l.label}</span>
+          <svg class="wr-think-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+        </button>
+      `).join('')}
+    `;
+    document.body.appendChild(thinkPop);
+  }
+
+  const syncModelBtnEffort = () => {
+    const mb = document.getElementById('modelBtn');
+    if (!mb) return;
+    let tag = mb.querySelector('#wrModelEffort');
+    if (!tag) {
+      tag = document.createElement('span');
+      tag.id = 'wrModelEffort';
+      tag.className = 'wr-model-effort';
+      const chev = mb.querySelector('.chev');
+      if (chev) mb.insertBefore(tag, chev);
+      else mb.appendChild(tag);
+    }
+    const label = effortLabel(window.__wrThinkingLevel);
+    if (tag.textContent !== label) tag.textContent = label;
+  };
+
+  function syncThinkPop() {
+    const cur = window.__wrThinkingLevel;
+    thinkPop.querySelectorAll('.wr-think-opt').forEach(b => {
+      const active = b.dataset.effort === cur;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-checked', String(active));
+    });
+    const pill = document.getElementById('wrThinkPill');
+    if (pill) pill.textContent = effortLabel(cur);
+    syncModelBtnEffort();
+  }
+
+  setTimeout(syncModelBtnEffort, 250);
+  setTimeout(syncModelBtnEffort, 900);
+
+  window.__setWrThinkingLevel = (lvl) => {
+    window.__wrThinkingLevel = normalizeEffort(lvl);
+    localStorage.setItem('agentos:thinkingLevel', window.__wrThinkingLevel);
+    syncThinkPop();
+  };
+
+  thinkPop.querySelectorAll('.wr-think-opt').forEach(b => {
+    b.onclick = (e) => {
+      e.stopPropagation();
+      window.__setWrThinkingLevel(b.dataset.effort);
+      thinkPop.classList.remove('open');
+    };
+  });
+  document.addEventListener('click', (e) => {
+    if (!thinkPop.classList.contains('open')) return;
+    if (e.target.closest('#wrThinkPop') || e.target.closest('#wrThinkPill')) return;
+    thinkPop.classList.remove('open');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') thinkPop.classList.remove('open');
+  });
+
   const mountThinkPill = () => {
     if (document.getElementById('wrThinkPill')) return;
     const anchor = document.getElementById('ctxRingBtn') || document.getElementById('voiceButton');
@@ -218,13 +416,18 @@
     btn.id = 'wrThinkPill';
     btn.type = 'button';
     btn.className = 'wr-think-pill';
-    btn.title = 'Cycle thinking depth: Fast / Balanced / Deep';
-    const cur = window.__wrThinkingLevel || 'balanced';
-    btn.textContent = `⚡ ${cur[0].toUpperCase() + cur.slice(1)}`;
-    btn.onclick = () => {
-      const order = ['fast', 'balanced', 'deep'];
-      const next = order[(order.indexOf(window.__wrThinkingLevel) + 1) % order.length];
-      window.__setWrThinkingLevel(next);
+    btn.title = 'Thinking effort';
+    btn.textContent = effortLabel(window.__wrThinkingLevel);
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const willOpen = !thinkPop.classList.contains('open');
+      if (willOpen) {
+        const r = btn.getBoundingClientRect();
+        thinkPop.style.left = `${Math.max(12, Math.min(window.innerWidth - 222, r.left - 40))}px`;
+        thinkPop.style.bottom = `${Math.max(12, window.innerHeight - r.top + 8)}px`;
+        syncThinkPop();
+      }
+      thinkPop.classList.toggle('open', willOpen);
     };
     anchor.parentElement.insertBefore(btn, anchor);
   };
@@ -232,5 +435,46 @@
     document.addEventListener('DOMContentLoaded', () => setTimeout(mountThinkPill, 400));
   } else {
     setTimeout(mountThinkPill, 400);
+  }
+
+  // Cascade Thinking Effort panel right beside #modelMenu (top-aligned, Antigravity-style)
+  const positionBesideModelMenu = () => {
+    const mm = document.getElementById('modelMenu');
+    if (!mm || !mm.classList.contains('open')) return;
+    const r = mm.getBoundingClientRect();
+    const popW = 214;
+    const left = (r.right + 8 + popW <= window.innerWidth - 12) ? (r.right + 8) : Math.max(12, r.left - popW - 8);
+    thinkPop.style.left = `${left}px`;
+    thinkPop.style.top = `${Math.max(12, r.top)}px`;
+    thinkPop.style.bottom = 'auto';
+    syncThinkPop();
+    thinkPop.classList.add('open');
+  };
+
+  const attachToModelMenu = () => {
+    const mm = document.getElementById('modelMenu');
+    if (!mm || mm.dataset.thinkBound === '1') return;
+    mm.dataset.thinkBound = '1';
+
+    // Show side panel whenever user hovers a model item inside #modelMenu
+    mm.addEventListener('pointerover', (e) => {
+      if (e.target.closest('[data-m]')) positionBesideModelMenu();
+    });
+
+    // Also auto-show side panel when #modelMenu opens, and close when it closes
+    const obs = new MutationObserver(() => {
+      if (mm.classList.contains('open')) {
+        setTimeout(positionBesideModelMenu, 20);
+      } else {
+        thinkPop.classList.remove('open');
+      }
+    });
+    obs.observe(mm, { attributes: true, attributeFilter: ['class'] });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(attachToModelMenu, 300));
+  } else {
+    setTimeout(attachToModelMenu, 300);
   }
 })();

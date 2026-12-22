@@ -3,7 +3,8 @@ from pathlib import Path
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-FRONTEND_DIR = Path(__file__).resolve().parents[2]  # 01_Workroom/
+import os
+FRONTEND_DIR = Path(os.environ.get("WORKROOM_FRONTEND_DIR") or Path(__file__).resolve().parents[2])  # 01_Workroom/
 
 
 class Settings(BaseSettings):
