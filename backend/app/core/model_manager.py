@@ -15,8 +15,8 @@ from ..providers.ollama_provider import ProviderError
 from . import app_settings, memory_manager
 
 EMBED_HINT = re.compile(r"embed|bge|nomic|e5", re.I)
-ALWAYS_HOT_MODELS = {"qwen2.5vl:7b"}
-LARGE_SPECIALIST_MODELS = {"qwen3-coder:30b", "gemma3:27b", "deepseek-r1:32b"}
+ALWAYS_HOT_MODELS = {"qwen2.5vl:7b", "qwen3:14b"}
+LARGE_SPECIALIST_MODELS: set[str] = set()
 
 SEARCH_HINT = re.compile(
     r"(?:\b(google|twitter|x\.com|facebook|fb\.com|search|news|latest|today|weather|price)\b|"

@@ -1,0 +1,29 @@
+services:
+  ai-workroom:
+    build:
+      context: ..
+      dockerfile: packaging/Dockerfile
+    container_name: ai-workroom-enterprise
+    restart: unless-stopped
+    ports:
+      - "${WORKROOM_PORT:-4173}:4173"
+    env_file:
+      - .env
+    environment:
+      - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      - WORKROOM_CONTAINER=1
+      - APP_HOST=0.0.0.0
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - workroom_data:/app/data
+      - workroom_uploads:/root/.ai_workroom_uploads
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:4173/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  workroom_data:
+  workroom_uploads:

@@ -79,6 +79,10 @@ class DB:
             conn.backup(dst)
             dst.close()
         conn.executescript(SCHEMA)
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(conversations)").fetchall()}
+        if "user_id" not in cols:
+            conn.execute("ALTER TABLE conversations ADD COLUMN user_id TEXT NOT NULL DEFAULT '__local__'")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_conv_user ON conversations(user_id, updated_at DESC)")
         conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         conn.commit()
         conn.close()
@@ -95,39 +99,50 @@ class DB:
         with self._conn() as c:
             return c.execute("SELECT 1").fetchone()[0] == 1
 
-    # conversations
-    def create_conversation(self, title: str = "New chat") -> dict:
+    # conversations (user-scoped for 5-10 department users)
+    def create_conversation(self, title: str = "New chat", user_id: str = "__local__") -> dict:
         cid, ts = str(uuid.uuid4()), now()
         with self._conn() as c:
-            c.execute("INSERT INTO conversations VALUES (?,?,?,?)", (cid, title, ts, ts))
-        return {"id": cid, "title": title, "created_at": ts, "updated_at": ts}
+            c.execute("INSERT INTO conversations (id, title, created_at, updated_at, user_id) VALUES (?,?,?,?,?)", (cid, title, ts, ts, user_id))
+        return {"id": cid, "title": title, "created_at": ts, "updated_at": ts, "user_id": user_id}
 
-    def list_conversations(self, q: str | None = None, limit: int = 100) -> list[dict]:
-        sql, args = "SELECT * FROM conversations", []
+    def list_conversations(self, q: str | None = None, limit: int = 100, user_id: str | None = None) -> list[dict]:
+        sql, args = "SELECT * FROM conversations WHERE 1=1", []
+        if user_id:
+            sql += " AND user_id = ?"
+            args.append(user_id)
         if q:
-            sql += " WHERE title LIKE ?"
+            sql += " AND title LIKE ?"
             args.append(f"%{q}%")
         sql += " ORDER BY updated_at DESC LIMIT ?"
         args.append(limit)
         with self._conn() as c:
             return [dict(r) for r in c.execute(sql, args)]
 
-    def get_conversation(self, cid: str) -> dict | None:
+    def get_conversation(self, cid: str, user_id: str | None = None) -> dict | None:
         with self._conn() as c:
-            r = c.execute("SELECT * FROM conversations WHERE id=?", (cid,)).fetchone()
+            if user_id:
+                r = c.execute("SELECT * FROM conversations WHERE id=? AND user_id=?", (cid, user_id)).fetchone()
+            else:
+                r = c.execute("SELECT * FROM conversations WHERE id=?", (cid,)).fetchone()
             if not r:
                 return None
             msgs = [dict(m) for m in c.execute(
                 "SELECT * FROM messages WHERE conversation_id=? ORDER BY created_at, rowid", (cid,))]
         return {**dict(r), "messages": msgs}
 
-    def rename_conversation(self, cid: str, title: str) -> bool:
+    def rename_conversation(self, cid: str, title: str, user_id: str | None = None) -> bool:
         with self._conn() as c:
+            if user_id:
+                return c.execute("UPDATE conversations SET title=?, updated_at=? WHERE id=? AND user_id=?",
+                                 (title, now(), cid, user_id)).rowcount == 1
             return c.execute("UPDATE conversations SET title=?, updated_at=? WHERE id=?",
                              (title, now(), cid)).rowcount == 1
 
-    def delete_conversation(self, cid: str) -> bool:
+    def delete_conversation(self, cid: str, user_id: str | None = None) -> bool:
         with self._conn() as c:
+            if user_id:
+                return c.execute("DELETE FROM conversations WHERE id=? AND user_id=?", (cid, user_id)).rowcount == 1
             return c.execute("DELETE FROM conversations WHERE id=?", (cid,)).rowcount == 1
 
     def add_message(self, cid: str, role: str, content: str, **meta) -> str:

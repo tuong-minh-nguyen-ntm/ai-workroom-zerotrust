@@ -14,7 +14,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, StreamingResponse
 
 from ..config import FRONTEND_DIR, settings
-from ..core import antigravity_bridge, connectors, macos_controller, memory_store, risk_gate, tailscale_manager, web_research
+from ..core import antigravity_bridge, auth_context, connectors, macos_controller, memory_store, risk_gate, tailscale_manager, team_auth, web_research
 from ..core.model_manager import EMBED_HINT
 from ..providers.ollama_provider import ProviderError
 
@@ -115,7 +115,7 @@ async def health(request: Request):
     st = request.app.state
     try:
         all_models = [m["name"] for m in await st.ollama.list_models() if not EMBED_HINT.search(m["name"])]
-        order = {"qwen2.5vl:7b": 0, "qwen3:14b": 1, "qwen3-coder:30b": 2, "gemma3:27b": 3, "deepseek-r1:32b": 4}
+        order = {"qwen2.5vl:7b": 0, "qwen3:14b": 1}
         all_models.sort(key=lambda n: (order.get(n, 99), n))
         local = {"connected": True, "models": all_models, "detail": "Ollama API ready (via FastAPI)"}
     except ProviderError as e:
@@ -190,32 +190,59 @@ async def gemini_models() -> list[dict]:
     return list(VERIFIED_GEMINI_MODELS)
 
 
-async def gemini_chat(model: str, prompt: str) -> str:
+async def gemini_chat(
+    model: str,
+    prompt: str,
+    *,
+    thinking_level: str = "balanced",
+    images: list[dict] | None = None,
+) -> str:
     key = gemini_key()
     if not key:
         raise ProviderError("Google AI Studio key is not saved in macOS Keychain.", 400)
     requested = model if model in VERIFIED_GEMINI_IDS else VERIFIED_GEMINI_IDS[0]
     candidates = [requested] + [m for m in VERIFIED_GEMINI_IDS if m != requested]
     last_err = "Gemini API request failed."
+
+    parts_in: list[dict] = [{"text": prompt}]
+    for img in (images or [])[:4]:
+        b64 = str(img.get("data") or "").strip()
+        mime = str(img.get("mime_type") or "image/png").strip()
+        if b64:
+            if "," in b64 and b64.startswith("data:"):
+                b64 = b64.split(",", 1)[1]
+            parts_in.append({"inline_data": {"mime_type": mime, "data": b64}})
+
+    tl = (thinking_level or "balanced").strip().lower()
+    budget_map = {"fast": 0, "balanced": 1024, "deep": 4096}
+    gen_cfg = {"thinkingConfig": {"thinkingBudget": budget_map.get(tl, 1024)}} if tl in ("fast", "deep") else None
+
     async with httpx.AsyncClient(timeout=60) as c:
         for cand in candidates:
-            try:
-                r_gc = await c.post(
-                    f"{GEMINI_BASE}/models/{cand}:generateContent",
-                    headers={"x-goog-api-key": key},
-                    json={"contents": [{"parts": [{"text": prompt}]}]},
-                )
-                if r_gc.status_code == 200:
-                    d_gc = r_gc.json()
-                    parts = d_gc.get("candidates", [{}])[0].get("content", {}).get("parts", [])
-                    txt = "\n".join(p.get("text", "") for p in parts if p.get("text")).strip()
-                    if txt:
-                        return txt
-                else:
-                    d_err = r_gc.json() if r_gc.content else {}
-                    last_err = d_err.get("error", {}).get("message") or f"Gemini API HTTP {r_gc.status_code}"
-            except Exception as e:  # noqa: BLE001
-                last_err = str(e)
+            base_body: dict = {"contents": [{"parts": parts_in}]}
+            if gen_cfg:
+                base_body["generationConfig"] = gen_cfg
+            grounded_body = {**base_body, "tools": [{"google_search": {}}]}
+            plain_no_think = {"contents": [{"parts": parts_in}]}
+            # Prefer live Google Search Grounding; gracefully fall back if model rejects tools or thinkingConfig
+            for payload in (grounded_body, base_body, plain_no_think):
+                try:
+                    r_gc = await c.post(
+                        f"{GEMINI_BASE}/models/{cand}:generateContent",
+                        headers={"x-goog-api-key": key},
+                        json=payload,
+                    )
+                    if r_gc.status_code == 200:
+                        d_gc = r_gc.json()
+                        parts = d_gc.get("candidates", [{}])[0].get("content", {}).get("parts", [])
+                        txt = "\n".join(p.get("text", "") for p in parts if p.get("text")).strip()
+                        if txt:
+                            return txt
+                    else:
+                        d_err = r_gc.json() if r_gc.content else {}
+                        last_err = d_err.get("error", {}).get("message") or f"Gemini API HTTP {r_gc.status_code}"
+                except Exception as e:  # noqa: BLE001
+                    last_err = str(e)
     raise ProviderError(last_err)
 
 
@@ -287,9 +314,16 @@ async def gemini_models_ep():
 
 
 def _caller_status(req: Request, d: dict | None = None) -> dict:
+    ctx_caller = auth_context.current_device.get()
+    if ctx_caller and ctx_caller.get("zone") == "team_session":
+        return ctx_caller
     ip = (req.client.host if req.client else "127.0.0.1") or "127.0.0.1"
     sim = (d or {}).get("caller_device_id") or req.headers.get("x-caller-device-id")
-    return tailscale_manager.get_status(req.app.state.db, client_ip=ip, simulated_device_id=sim)["caller"]
+    st = tailscale_manager.get_status(req.app.state.db, client_ip=ip, simulated_device_id=sim)["caller"]
+    st.setdefault("is_owner", bool(st.get("is_admin")))
+    st.setdefault("can_use_antigravity", bool(st.get("is_admin")))
+    st.setdefault("access_level", 5 if st.get("is_admin") else 1)
+    return st
 
 
 @router.post("/desktop/handoffs", status_code=201)
@@ -360,19 +394,26 @@ async def run(req: Request):
     if len(prompt) > settings.max_prompt_chars:
         return err(413, "Request cannot exceed 12,000 characters.")
     provider = d.get("provider")
-    if not caller.get("is_admin") and provider not in ("ollama", "gemini"):
-        return err(403, "This provider is locked for regular users. You may only use Gemini and Local AI.")
+    allowed_providers = ("ollama", "gemini", "antigravity-desktop", "antigravity") if caller.get("can_use_antigravity") else ("ollama", "gemini")
+    if not caller.get("is_owner") and provider not in allowed_providers:
+        return err(403, "Tài khoản này không được phép dùng nhà cung cấp này. Chỉ dùng Local AI / Gemini (hoặc Antigravity khi được cấp quyền).")
+    thinking_level = str(d.get("thinking_level") or "balanced").strip().lower()
+    raw_images = d.get("images") if isinstance(d.get("images"), list) else []
+    images_clean = [
+        {"mime_type": str(im.get("mime_type") or "image/png"), "data": str(im.get("data") or "")}
+        for im in raw_images[:4]
+        if isinstance(im, dict) and im.get("data")
+    ]
     user_label = caller.get("display_name") or "Local"
+    t0_run = time.perf_counter()
 
-    # Grant ALL Agents (Ollama, Gemini, Codex, Claude, Antigravity, Multi-Agent) permission
-    # to open, close, save files, execute macOS remote actions, and share Long-Term Personal Memory
-    # strictly for Administrators (MacBook Pro M4 Pro & iPhone 16 Pro Max).
+    # Physical macOS host automation & personal owner memory are STRICTLY isolated to `is_owner`!
     auto_logs: list[str] = []
     memory_notes: list[str] = []
     connector_reads: list[str] = []
     connector_drafts: list[str] = []
     memory_ctx = ""
-    if caller.get("is_admin"):
+    if caller.get("is_owner"):
         try:
             memory_notes = memory_store.extract_and_store_from_prompt(req.app.state.db, prompt)
             memory_ctx = await asyncio.wait_for(
@@ -418,6 +459,13 @@ async def run(req: Request):
                 auto_logs.append(f"⚠ {act}: {e}")
 
     effective_prompt = prompt
+    try:
+        from ..core import dynamic_extensions
+        ext_match = dynamic_extensions.match_extensions_for_prompt(prompt)
+        if ext_match.get("injected_context"):
+            effective_prompt = f"{ext_match['injected_context']}\n\n{effective_prompt}"
+    except Exception:  # noqa: BLE001
+        pass
     if memory_ctx:
         effective_prompt = f"{memory_ctx}\n\nUser request:\n{effective_prompt}"
     if connector_reads:
@@ -458,15 +506,21 @@ async def run(req: Request):
                 try:
                     base_opts: dict = {"max_tokens": settings.default_max_output_tokens}
                     if "deepseek-r1" not in model:
-                        base_opts["think"] = False
+                        base_opts["think"] = thinking_level == "deep"
                     opts = req.app.state.models.options_for(model, base_opts)
-                    text = await req.app.state.ollama.chat(model, [{"role": "user", "content": effective_prompt}], opts)
+                    user_msg: dict = {"role": "user", "content": effective_prompt}
+                    if images_clean:
+                        user_msg["images"] = [
+                            im["data"].split(",", 1)[1] if im["data"].startswith("data:") and "," in im["data"] else im["data"]
+                            for im in images_clean
+                        ]
+                    text = await req.app.state.ollama.chat(model, [user_msg], opts)
                 finally:
                     req.app.state.models.release(model)
     elif provider == "gemini":
         gmodel = str(d.get("model") or "")
         async with req.app.state.queue.slot(prompt=prompt, provider="gemini", model=gmodel, user=user_label):
-            text = await gemini_chat(gmodel, effective_prompt)
+            text = await gemini_chat(gmodel, effective_prompt, thinking_level=thinking_level, images=images_clean)
     elif provider == "codex":
         async with req.app.state.queue.slot(prompt=prompt, provider="codex", model="codex-cli", user=user_label):
             text = await codex_review(effective_prompt, req.app.state)
@@ -493,7 +547,8 @@ async def run(req: Request):
                 "approvalRequired": True,
                 "pendingApproval": ap,
             }
-        async with req.app.state.queue.slot(prompt=prompt, provider="antigravity-desktop", model=ag_model, user=user_label):
+        ag_queue = getattr(req.app.state, "antigravity_queue", req.app.state.queue)
+        async with ag_queue.slot(prompt=prompt, provider="antigravity-desktop", model=ag_model, user=user_label):
             try:
                 ag_res = await antigravity_bridge.dispatch_command(
                     req.app.state.db,
@@ -597,21 +652,23 @@ async def run_stream(req: Request):
     if len(prompt) > settings.max_prompt_chars:
         return err(413, "Request cannot exceed 12,000 characters.")
     provider = d.get("provider")
-    if not caller.get("is_admin") and provider not in ("ollama", "gemini"):
-        return err(403, "This provider is locked for regular users. You may only use Gemini and Local AI.")
+    allowed_providers = ("ollama", "gemini", "antigravity-desktop", "antigravity") if caller.get("can_use_antigravity") else ("ollama", "gemini")
+    if not caller.get("is_owner") and provider not in allowed_providers:
+        return err(403, "Tài khoản này không được phép dùng nhà cung cấp này.")
     user_label = caller.get("display_name") or "Local"
 
     def _sse(event: str, payload: dict) -> str:
         return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
     async def gen():
+        t0_stream = time.perf_counter()
         auto_logs: list[str] = []
         memory_notes: list[str] = []
         connector_reads: list[str] = []
         connector_drafts: list[str] = []
         memory_ctx = ""
 
-        if caller.get("is_admin"):
+        if caller.get("is_owner"):
             try:
                 memory_notes = memory_store.extract_and_store_from_prompt(req.app.state.db, prompt)
                 memory_ctx = await asyncio.wait_for(
@@ -751,7 +808,8 @@ async def run_stream(req: Request):
                     yield _sse("approval", {"pendingApproval": ap, "text": msg})
                     yield _sse("done", {"text": msg, "spoken_summary": "Lệnh Antigravity cần xác nhận Face ID.", "ok": True})
                     return
-                async with req.app.state.queue.slot(prompt=prompt, provider="antigravity-desktop", model=ag_model, user=user_label):
+                ag_queue = getattr(req.app.state, "antigravity_queue", req.app.state.queue)
+                async with ag_queue.slot(prompt=prompt, provider="antigravity-desktop", model=ag_model, user=user_label):
                     try:
                         ag_res = await antigravity_bridge.dispatch_command(
                             req.app.state.db, handoffs, prompt=effective_prompt, model=ag_model, wait_for_completion=True, timeout_seconds=80.0

@@ -73,10 +73,10 @@
       cloudTex: '/assets/planets/earth_clouds.png',
       rim: [0.32, 0.74, 1.0],
       sunset: [1.0, 0.46, 0.22],
-      ambient: 0.06,
-      specular: 0.42,
-      spin: 0.11,
-      tilt: 0.32,
+      ambient: 0.08,
+      specular: 0.45,
+      spin: 0.13,
+      tilt: 0.28,
       ring: null,
       satColor: [0.85, 0.93, 1.0],
       satCount: 3000
@@ -92,8 +92,8 @@
       ambient: 0.09,
       specular: 0.20,
       spin: 0.16,
-      tilt: -0.32,
-      ring: { inner: 1.36, outer: 1.72, tint: [0.45, 0.72, 1.0], opacity: 0.68, cassini: false },
+      tilt: -0.26,
+      ring: { inner: 1.30, outer: 1.86, tint: [0.36, 0.72, 1.0], opacity: 0.92, cassini: false, pitch: 0.36 },
       satColor: [0.68, 0.86, 1.0],
       satCount: 2400
     },
@@ -119,54 +119,63 @@
   if (!AGENT_MODES[agentView]) agentView = 'local';
   if (agentSelector) agentSelector.value = agentView;
 
-  // Add subtle interaction hint inside spherepanel
-  if (panel && !panel.querySelector('.globe-hint')) {
-    const hint = document.createElement('div');
-    hint.className = 'globe-hint';
-    hint.textContent = 'Drag to turn · Scroll to zoom';
-    hint.style.cssText = 'position:absolute;left:16px;top:14px;z-index:5;font:500 10px var(--mono,monospace);letter-spacing:.08em;color:rgba(220,214,205,.46);pointer-events:none;text-transform:uppercase';
-    panel.appendChild(hint);
-  }
-
-  // Position coreWord & coreSub cleanly near bottom-center above prompt bar so the photorealistic 3D planet shines unobstructed in the center
+  // Minimalist planet stage: no corner hint; crisp white title anchored along the lower rim of the planet
   if (wordEl) {
     wordEl.style.top = 'auto';
-    wordEl.style.bottom = '158px';
-    wordEl.style.fontSize = 'clamp(18px, 2.2vw, 28px)';
-    wordEl.style.letterSpacing = '.26em';
+    wordEl.style.bottom = '136px';
+    wordEl.style.fontSize = 'clamp(20px, 2.2vw, 28px)';
+    wordEl.style.letterSpacing = '.28em';
+    wordEl.style.color = '#f6f3ec';
   }
   if (subEl) {
-    subEl.style.top = 'auto';
-    subEl.style.bottom = '136px';
+    subEl.style.display = 'none';
+  }
+
+  function toTitleCase(str) {
+    return String(str || '').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
   }
 
   function drawChips(key) {
     if (!chips) return;
     const order = ['multi', 'claude', 'codex', 'gemini', 'antigravity', 'local'];
-    chips.innerHTML = order.map(k => `<button type="button" class="${k === key ? 'on' : ''}" data-pick-agent="${k}" style="color:${k === key ? '#fff' : AGENT_MODES[k].color}"><i></i><span>${AGENT_MODES[k].label}</span></button>`).join('');
+    chips.innerHTML = order.map(k => `<button type="button" class="${k === key ? 'on' : ''}" data-pick-agent="${k}" style="color:${AGENT_MODES[k].color}"><i></i><span>${toTitleCase(AGENT_MODES[k].label)}</span></button>`).join('');
   }
 
   let isWorking = false;
   let spinKick = 0;
   let switchPulse = 0;
   let camYaw = 0.45, camPitch = 0.16, velYaw = 0, velPitch = 0;
-  let camDist = 3.15, targetDist = 3.15;
+  let camDist = 3.62, targetDist = 3.62;
+
+  // Optional static photorealistic backdrop for Gemini (replaces WebGL globe cleanly)
+  let geminiHero = panel?.querySelector('#geminiHeroBackdrop');
+  if (panel && !geminiHero) {
+    geminiHero = document.createElement('img');
+    geminiHero.id = 'geminiHeroBackdrop';
+    geminiHero.src = '/assets/planets/gemini_earth.jpg';
+    geminiHero.alt = 'Gemini Earth';
+    geminiHero.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 46%;z-index:1;pointer-events:none;display:none;';
+    panel.insertBefore(geminiHero, cv);
+  }
 
   function applyAgentUI(key) {
     const m = AGENT_MODES[key] || AGENT_MODES.local;
     switchPulse = 1.0;
     spinKick = 2.4;
+    if (geminiHero) {
+      geminiHero.style.display = m.staticHero ? 'block' : 'none';
+      cv.style.opacity = m.staticHero ? '0' : '1';
+    }
     if (panel) panel.style.setProperty('--core', m.color);
     document.documentElement.style.setProperty('--core', m.color);
     if (wordEl) {
-      wordEl.style.color = m.color;
+      wordEl.style.color = '#f6f3ec';
       wordEl.textContent = m.label;
       wordEl.classList.remove('swap'); void wordEl.offsetWidth; wordEl.classList.add('swap');
     }
     if (subEl) {
-      subEl.style.color = m.color;
-      subEl.textContent = m.sub;
-      subEl.classList.remove('swap'); void subEl.offsetWidth; subEl.classList.add('swap');
+      subEl.style.display = 'none';
+      subEl.textContent = '';
     }
     drawChips(key);
   }
@@ -191,30 +200,10 @@
   window.addEventListener('agentos:thinking-start', () => { isWorking = true; spinKick = 2.0; switchPulse = 0.7; });
   window.addEventListener('agentos:thinking-stop', () => { isWorking = false; switchPulse = 0.35; });
 
-  // Interactive 3D orbital camera: Drag to turn, Scroll to zoom
-  let drag = null;
-  cv.style.cursor = 'grab';
-  cv.addEventListener('pointerdown', e => {
-    drag = { x: e.clientX, y: e.clientY };
-    cv.style.cursor = 'grabbing';
-    try { cv.setPointerCapture(e.pointerId); } catch {}
-  });
-  cv.addEventListener('pointermove', e => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    drag = { x: e.clientX, y: e.clientY };
-    velYaw = dx * 0.0075;
-    velPitch = dy * 0.0065;
-    camYaw += velYaw;
-    camPitch = Math.max(-1.15, Math.min(1.15, camPitch + velPitch));
-  });
-  const endDrag = () => { drag = null; cv.style.cursor = 'grab'; };
-  cv.addEventListener('pointerup', endDrag);
-  cv.addEventListener('pointercancel', endDrag);
-  cv.addEventListener('wheel', e => {
-    e.preventDefault();
-    targetDist = Math.max(2.05, Math.min(4.75, targetDist + e.deltaY * 0.0022));
-  }, { passive: false });
+  // Planet interaction locked: pure ambient 3D orbital animation (no drag, no zoom)
+  const drag = null;
+  cv.style.cursor = 'default';
+  cv.style.pointerEvents = 'none';
 
   // ================= WebGL Initialization =================
   const gl = cv.getContext('webgl', { antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -366,12 +355,20 @@
     uniform vec3 uSunDir;
     void main() {
       vec4 c = texture2D(uCloudTex, vUv);
-      float alpha = max(c.a, (c.r + c.g + c.b) / 3.0);
-      float ndotl = dot(normalize(vNormalView), normalize(uSunDir));
-      float light = smoothstep(-0.18, 0.30, ndotl);
-      vec3 sunset = vec3(1.0, 0.50, 0.25) * exp(-pow((ndotl + 0.03) * 5.0, 2.0)) * 0.45;
-      vec3 col = vec3(0.96, 0.98, 1.0) * (0.04 + light * 1.05) + sunset;
-      gl_FragColor = vec4(col, alpha * 0.78);
+      vec4 c2 = texture2D(uCloudTex, vUv * 2.0 + vec2(0.13, -0.07));
+      float d1 = max(c.a, (c.r + c.g + c.b) / 3.0);
+      float d2 = max(c2.a, (c2.r + c2.g + c2.b) / 3.0);
+      // Crisp billowing contrast: keep deep oceans & continents sharp between clouds
+      float alpha = smoothstep(0.16, 0.74, mix(d1, d2, 0.28));
+      vec3 N = normalize(vNormalView);
+      float ndotl = dot(N, normalize(uSunDir));
+      float light = smoothstep(-0.14, 0.34, ndotl);
+      float fres = pow(1.0 - max(N.z, 0.0), 3.0);
+      vec3 shadowTint = vec3(0.16, 0.28, 0.48);
+      vec3 litWhite = vec3(1.0, 1.0, 1.0);
+      vec3 sunset = vec3(1.0, 0.52, 0.28) * exp(-pow((ndotl + 0.03) * 5.2, 2.0)) * 0.32;
+      vec3 col = mix(shadowTint, litWhite, light) * (0.10 + light * 1.05) + sunset + vec3(0.35, 0.72, 1.0) * fres * 0.30;
+      gl_FragColor = vec4(col, alpha * 0.94);
     }
   `);
 
@@ -647,7 +644,9 @@
       velYaw *= 0.92;
       velPitch *= 0.92;
     }
-    camDist += (targetDist - camDist) * 0.12;
+    const desiredDist = agentView === 'multi' ? 4.35 : (agentView === 'antigravity' ? 3.85 : (agentView === 'gemini' ? 3.82 : 3.62));
+    camDist += (desiredDist - camDist) * 0.12;
+    const desiredY = agentView === 'multi' ? 0.22 : (agentView === 'antigravity' ? 0.12 : (agentView === 'gemini' ? 0.14 : 0.04));
 
     gl.clearColor(0.025, 0.023, 0.021, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -655,8 +654,8 @@
     gl.depthFunc(gl.LEQUAL);
 
     const proj = mat4Perspective(0.68, w / h, 0.1, 30.0);
-    // Shift planet slightly upward so it sits gracefully above the prompt composer
-    const viewBase = mat4Mul(mat4Translate(0, 0.14, -camDist + switchPulse * 0.14), mat4Mul(mat4RotX(camPitch), mat4RotY(camYaw)));
+    // Shift planet upward so full rings sit cleanly above the label and prompt composer
+    const viewBase = mat4Mul(mat4Translate(0, desiredY, -camDist + switchPulse * 0.14), mat4Mul(mat4RotX(camPitch), mat4RotY(camYaw)));
     const sunDir = [0.76, 0.24, 0.60];
 
     // 1. Background starfield
@@ -741,7 +740,9 @@
       gl.depthMask(false);
       gl.useProgram(ringProg);
       const ringObj = m.ring.cassini ? saturnRing : neptuneRing;
-      const ringMV = mat4Mul(viewBase, mat4RotZ(m.tilt));
+      const ringMV = m.ring.pitch
+        ? mat4Mul(viewBase, mat4Mul(mat4RotZ(m.tilt), mat4RotX(m.ring.pitch)))
+        : mat4Mul(viewBase, mat4RotZ(m.tilt));
       gl.uniformMatrix4fv(gl.getUniformLocation(ringProg, 'uProj'), false, proj);
       gl.uniformMatrix4fv(gl.getUniformLocation(ringProg, 'uModelView'), false, ringMV);
       gl.uniform1f(gl.getUniformLocation(ringProg, 'uInner'), m.ring.inner);

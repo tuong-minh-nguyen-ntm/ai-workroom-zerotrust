@@ -40,12 +40,9 @@ CREATE TABLE IF NOT EXISTS workstation_overrides (
 """
 
 SIX_SPECIALISTS = [
-    ("qwen2.5vl:7b", "qwen2.5vl:7b (~6GB · Automation & Vision)"),
-    ("qwen3:14b", "qwen3:14b (9.3GB · Web/X/FB Search)"),
-    ("qwen3-coder:30b", "qwen3-coder:30b (18GB · Coding)"),
-    ("gemma3:27b", "gemma3:27b (17GB · Viết luận & Tiếng Việt)"),
-    ("deepseek-r1:32b", "deepseek-r1:32b (19GB · Nghiên cứu sâu)"),
-    ("bge-m3:latest", "bge-m3:latest (1.2GB · 10-Block Memory)"),
+    ("qwen2.5vl:7b", "qwen2.5vl:7b (6.0GB · Nhanh, Vision & Automation)"),
+    ("qwen3:14b", "qwen3:14b (9.3GB · Phân tích, RAG & Báo cáo Tiếng Việt)"),
+    ("bge-m3:latest", "bge-m3:latest (1.2GB · Semantic RAG & Memory)"),
 ]
 
 

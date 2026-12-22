@@ -483,6 +483,63 @@ async def _execute_primitive(
         _last_opened_file = found
         return f"✔ Found and opened '{found}' on MacBook Pro M4 Pro."
 
+    if action == "edit_file":
+        query = str(params.get("query") or params.get("path") or "").strip().strip("\"'`")
+        content = str(params.get("content", ""))
+        target = str(params.get("target", ""))
+        mode = str(params.get("mode", "append")).strip().lower()
+        found = find_file_on_mac(query)
+        if not found or not found.is_file():
+            raise ValueError(f"Could not find file '{query}' to edit on MacBook Pro.")
+        if mode == "replace" and target:
+            original = found.read_text(encoding="utf-8")
+            if target not in original:
+                raise ValueError(f"Target text not found in '{found.name}'.")
+            updated = original.replace(target, content, 1)
+            found.write_text(updated, encoding="utf-8")
+        elif mode == "overwrite":
+            found.write_text(content, encoding="utf-8")
+        else:
+            existing = found.read_text(encoding="utf-8")
+            sep = "" if (not existing or existing.endswith("\n")) else "\n"
+            found.write_text(existing + sep + content, encoding="utf-8")
+        return f"✔ Edited '{found}' (mode={mode}) after Face ID verification."
+
+    if action == "send_file":
+        query = str(params.get("query") or params.get("path") or "").strip().strip("\"'`")
+        recipient = str(params.get("recipient", "")).strip()
+        via_app = str(params.get("app", "Mail")).strip()
+        found = find_file_on_mac(query)
+        if not found or not found.exists():
+            raise ValueError(f"Could not find file '{query}' to send on MacBook Pro.")
+        resolved_app = _resolve_app_name(via_app) if via_app else "Mail"
+        await asyncio.create_subprocess_exec("/usr/bin/open", "-a", resolved_app, str(found), env=ENRICHED_ENV)
+        dest_note = f" to {recipient}" if recipient else ""
+        return f"✔ Prepared '{found.name}' in {resolved_app}{dest_note} after Face ID verification."
+
+    if action == "send_message":
+        via_app = _resolve_app_name(str(params.get("app") or "Zalo").strip())
+        recipient = str(params.get("recipient") or "").strip()
+        msg_text = str(params.get("message") or params.get("text") or params.get("content") or "").strip()
+        if not msg_text:
+            raise ValueError("Missing message text for send_message.")
+        await asyncio.create_subprocess_exec("/usr/bin/open", "-a", via_app, env=ENRICHED_ENV)
+        await asyncio.sleep(0.6)
+        pb = await asyncio.create_subprocess_exec(
+            "/usr/bin/pbcopy",
+            stdin=asyncio.subprocess.PIPE,
+            env=ENRICHED_ENV,
+        )
+        await pb.communicate(msg_text.encode("utf-8"))
+        paste_script = (
+            f'tell application "{via_app}" to activate\n'
+            'delay 0.2\n'
+            'tell application "System Events" to keystroke "v" using command down'
+        )
+        await asyncio.create_subprocess_exec("/usr/bin/osascript", "-e", paste_script, env=ENRICHED_ENV)
+        dest_note = f" to {recipient}" if recipient else ""
+        return f"✔ Pasted message into {via_app}{dest_note} after Face ID verification."
+
     if action == "close_file":
         from . import macos_screen
 
@@ -733,6 +790,15 @@ async def _execute_primitive(
     if action == "antigravity_gui":
         return await _run_antigravity_gui_automation(db, ollama, models, params)
 
+    if action == "summarize_screen":
+        return await _summarize_screen_content(db, ollama, models, params)
+
+    if action == "compose_message":
+        return await _compose_and_paste_message(db, ollama, models, params)
+
+    if action == "ax_batch_operate":
+        return await _run_ax_batch_automation(db, ollama, models, params)
+
     raise ValueError(f"Unsupported macOS action: {action}")
 
 
@@ -871,6 +937,253 @@ async def _run_antigravity_gui_automation(db, ollama, models, params: dict) -> s
     return "\n".join(str(x) for x in logs)
 
 
+async def _summarize_screen_content(db, ollama, models, params: dict) -> str:
+    """Reads live visible text (AX Tree) + optional screenshot (Vision) of ANY open window
+    (specific app, frontmost app, or ALL open windows) and returns a grounded summary."""
+    import base64
+    from . import macos_screen, untrusted
+
+    target_app = str(params.get("app") or "").strip()
+    instruction = str(params.get("instruction") or "Tóm tắt ngắn gọn, rõ ràng nội dung chính đang hiển thị trên màn hình.").strip()
+    is_all_windows = target_app.lower() in {"all", "tất cả", "tat ca"}
+    resolved_app = "all" if is_all_windows else (_resolve_app_name(target_app) if target_app else "")
+
+    screen_text = ""
+    detected_app = "Tất cả cửa sổ đang bật" if is_all_windows else (resolved_app or "Cửa sổ đang mở")
+    ui_bin = Path(__file__).resolve().parents[2] / "bin" / "antigravity_ui"
+    if ui_bin.exists():
+        try:
+            payload = json.dumps({"mode": "read_text", "target_app": resolved_app}, ensure_ascii=False).encode("utf-8")
+            proc = await asyncio.create_subprocess_exec(
+                str(ui_bin),
+                stdin=asyncio.subprocess.PIPE,
+                stdout=asyncio.subprocess.PIPE,
+                stderr=asyncio.subprocess.PIPE,
+                env=ENRICHED_ENV,
+            )
+            out_b, _ = await asyncio.wait_for(proc.communicate(payload), timeout=18.0)
+            out_str = out_b.decode("utf-8", errors="replace").strip()
+            if out_str:
+                parsed = json.loads(out_str.splitlines()[-1])
+                if parsed.get("ok"):
+                    if is_all_windows and isinstance(parsed.get("windows"), list):
+                        parts = [
+                            f"=== Ứng dụng: {w.get('app')} {'(Đang mở chính)' if w.get('active') else ''} ===\n{w.get('text', '')}"
+                            for w in parsed["windows"]
+                            if w.get("text")
+                        ]
+                        screen_text = "\n\n".join(parts)
+                        detected_app = f"{len(parts)} cửa sổ đang bật"
+                    else:
+                        detected_app = str(parsed.get("app") or detected_app)
+                        screen_text = str(parsed.get("screen_text") or "").strip()
+        except Exception:  # noqa: BLE001
+            pass
+
+    img_b64: str | None = None
+    if len(screen_text) < 80 and not is_all_windows:
+        try:
+            jpeg_bytes, _, _, _ = await macos_screen.capture_screen_jpeg(max_width=1440, quality=76)
+            if jpeg_bytes:
+                img_b64 = base64.b64encode(jpeg_bytes).decode("ascii")
+        except Exception:  # noqa: BLE001
+            img_b64 = None
+
+    if not screen_text and not img_b64:
+        return f"⚠ Không đọc được nội dung đang hiển thị trên '{detected_app}' (hãy kiểm tra quyền Accessibility / Screen Recording)."
+
+    assigned_model = get_assigned_automation_model(db)
+    wrapped_screen = untrusted.wrap(f"screen:{detected_app}", screen_text[-7500:], max_chars=7500) if screen_text else ""
+    sys_msg = (
+        f"{untrusted.SYSTEM_RULE}\n"
+        "Bạn là trợ lý tóm tắt nội dung màn hình macOS.\n"
+        "Hãy đọc kỹ nội dung thực tế đang hiển thị trên ứng dụng/các cửa sổ (ưu tiên nội dung hoặc tin nhắn mới nhất ở cuối), "
+        "sau đó tóm tắt ngắn gọn, rõ ràng bằng gạch đầu dòng theo đúng ngôn ngữ của yêu cầu.\n"
+        "TUYỆT ĐỐI chỉ dựa trên dữ liệu thực tế trên màn hình, không bịa đặt."
+    )
+    user_msg: dict = {
+        "role": "user",
+        "content": (
+            f"Nguồn đang đọc: {detected_app}\n"
+            f"Yêu cầu người dùng: {instruction}\n\n"
+            f"{wrapped_screen if wrapped_screen else '(Xem ảnh chụp màn hình đính kèm để đọc nội dung hiển thị.)'}"
+        ),
+    }
+    if img_b64:
+        user_msg["images"] = [img_b64]
+
+    try:
+        await models.ensure(assigned_model)
+        models.acquire(assigned_model)
+        try:
+            opts = {"temperature": 0.15, "max_tokens": 750, "keep_alive": "30m"}
+            if "deepseek-r1" not in assigned_model:
+                opts["think"] = False
+            summary = await asyncio.wait_for(
+                ollama.chat(assigned_model, [{"role": "system", "content": sys_msg}, user_msg], opts),
+                timeout=35,
+            )
+            return f"👁️ [Tóm tắt màn hình · {detected_app} · {assigned_model}]\n\n{summary.strip()}"
+        finally:
+            models.release(assigned_model)
+    except Exception as exc:  # noqa: BLE001
+        snippet = screen_text[-900:] if screen_text else "(chỉ có ảnh chụp màn hình)"
+        return f"👁️ [Nội dung đọc từ {detected_app}] (Model tóm tắt tạm bận: {exc})\n\n{snippet}"
+
+
+async def _compose_and_paste_message(db, ollama, models, params: dict) -> str:
+    """Drafts a message/email with the local AI model and pastes it into ANY app (visible or opened from background).
+    Defaults to safe draft-only paste (`send=False`); requires Face ID gate if `send=True`."""
+    target_app = str(params.get("app") or "").strip()
+    resolved_app = _resolve_app_name(target_app) if target_app else ""
+    instruction = str(params.get("instruction") or params.get("prompt") or "").strip()
+    recipient = str(params.get("recipient") or "").strip()
+    auto_send = bool(params.get("send", False))
+    dry_run = bool(params.get("dry_run", False))
+
+    if not instruction:
+        raise ValueError("Vui lòng nhập nội dung hoặc yêu cầu cần soạn tin nhắn.")
+
+    if auto_send and not dry_run:
+        gate = risk_gate.evaluate_gate(
+            db,
+            action="send_message",
+            params={"app": resolved_app or "Frontmost", "recipient": recipient, "instruction": instruction[:200]},
+            raw_text=instruction,
+            source="macos_control",
+            created_by="macOS_Automation",
+        )
+        if not gate["allowed"]:
+            raise risk_gate.RiskApprovalRequired(gate["approval"])
+
+    assigned_model = get_assigned_automation_model(db)
+    drafted = instruction
+    if not dry_run:
+        sys_msg = (
+            "Bạn là trợ lý soạn thảo tin nhắn & email chuyên nghiệp.\n"
+            "Chỉ trả về NỘI DUNG TIN NHẮN HOÀN CHỈNH để dán trực tiếp vào khung chat/email "
+            "(không giải thích thừa, không bọc dấu ngoặc kép, đúng ngôn ngữ người dùng yêu cầu)."
+        )
+        user_prompt = (
+            f"Ứng dụng đích: {resolved_app or 'Ứng dụng đang mở'}\n"
+            + (f"Người nhận: {recipient}\n" if recipient else "")
+            + f"Yêu cầu soạn thảo: {instruction}"
+        )
+        try:
+            await models.ensure(assigned_model)
+            models.acquire(assigned_model)
+            try:
+                opts = {"temperature": 0.35, "max_tokens": 500, "keep_alive": "30m"}
+                if "deepseek-r1" not in assigned_model:
+                    opts["think"] = False
+                reply = await asyncio.wait_for(
+                    ollama.chat(assigned_model, [{"role": "system", "content": sys_msg}, {"role": "user", "content": user_prompt}], opts),
+                    timeout=30,
+                )
+                if reply.strip():
+                    drafted = reply.strip()
+            finally:
+                models.release(assigned_model)
+        except Exception:  # noqa: BLE001
+            drafted = instruction
+
+    if dry_run:
+        return f"✍️ [Draft Preview · {resolved_app or 'Frontmost App'}]\n{drafted}"
+
+    ui_bin = Path(__file__).resolve().parents[2] / "bin" / "antigravity_ui"
+    if not ui_bin.exists():
+        raise RuntimeError("antigravity_ui helper binary is missing.")
+    payload = json.dumps(
+        {"mode": "compose_paste", "target_app": resolved_app, "prompt": drafted, "send": auto_send},
+        ensure_ascii=False,
+    ).encode("utf-8")
+    proc = await asyncio.create_subprocess_exec(
+        str(ui_bin),
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+        env=ENRICHED_ENV,
+    )
+    out_b, err_b = await asyncio.wait_for(proc.communicate(payload), timeout=18.0)
+    out_str = out_b.decode("utf-8", errors="replace").strip()
+    parsed = json.loads(out_str.splitlines()[-1]) if out_str else {}
+    if not parsed.get("ok"):
+        raise RuntimeError(parsed.get("error") or err_b.decode("utf-8", errors="replace").strip() or "Compose paste failed")
+    app_used = parsed.get("app") or resolved_app or "Frontmost App"
+    status_label = "đã dán & gửi" if auto_send else "đã dán bản nháp (chờ bạn kiểm tra trước khi gửi)"
+    return f"✍️ [Soạn tin nhắn · {app_used} · {parsed.get('method', 'AX')}] ({status_label})\n\n{drafted}"
+
+
+async def _run_ax_batch_automation(db, ollama, models, params: dict) -> str:
+    """AX-First Element Indexer + Single-Pass Action Batching (<1s, zero frame-by-frame screenshots)."""
+    target_app = str(params.get("app") or "").strip()
+    resolved_app = _resolve_app_name(target_app) if target_app else ""
+    goal = str(params.get("goal") or params.get("instruction") or "").strip()
+    explicit_steps = params.get("steps")
+
+    ui_bin = Path(__file__).resolve().parents[2] / "bin" / "antigravity_ui"
+    if not ui_bin.exists():
+        raise RuntimeError("antigravity_ui helper binary is missing.")
+
+    if isinstance(explicit_steps, list) and explicit_steps:
+        steps_to_run = explicit_steps
+        app_used = resolved_app or "Frontmost"
+    else:
+        # 1. Fast AX-First scan (<50ms)
+        idx_payload = json.dumps({"mode": "index_elements", "target_app": resolved_app}, ensure_ascii=False).encode("utf-8")
+        proc = await asyncio.create_subprocess_exec(
+            str(ui_bin), stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, env=ENRICHED_ENV
+        )
+        out_b, _ = await asyncio.wait_for(proc.communicate(idx_payload), timeout=12.0)
+        idx_res = json.loads(out_b.decode("utf-8", errors="replace").strip().splitlines()[-1])
+        if not idx_res.get("ok"):
+            raise RuntimeError(idx_res.get("error") or "AX element scan failed")
+        app_used = idx_res.get("app") or resolved_app or "Frontmost"
+        elem_lines = [
+            f"[#{e['id']}] {e['role']} \"{e['label']}\" ({e['x']},{e['y']})"
+            for e in (idx_res.get("elements") or [])[:90]
+        ]
+
+        # 2. Ask local Text LLM to emit a single batched action sequence
+        assigned_model = get_assigned_automation_model(db)
+        plan_sys = (
+            "You are a fast AX-First macOS UI controller. Given numbered UI elements, return ONLY JSON:\n"
+            '{"steps": [{"op":"click_id","id":21}, {"op":"paste","text":"..."}, {"op":"key","key_code":36}]}\n'
+            "Allowed ops: click_id (id), click_xy (x,y), paste (text), key (key_code, cmd), wait_ms (ms)."
+        )
+        await models.ensure(assigned_model)
+        models.acquire(assigned_model)
+        try:
+            reply = await asyncio.wait_for(
+                ollama.chat(
+                    assigned_model,
+                    [
+                        {"role": "system", "content": plan_sys},
+                        {"role": "user", "content": f"App: {app_used}\nGoal: {goal}\nElements:\n" + "\n".join(elem_lines)},
+                    ],
+                    {"temperature": 0.0, "max_tokens": 350, "keep_alive": "30m"},
+                ),
+                timeout=22,
+            )
+        finally:
+            models.release(assigned_model)
+        jm = re.search(r"\{.*\}", reply, re.DOTALL)
+        steps_to_run = (json.loads(jm.group(0)).get("steps") or []) if jm else []
+        if not steps_to_run:
+            return f"⚠ Không lập được chuỗi thao tác AX cho '{goal}' trên {app_used}."
+
+    # 3. Execute entire batch in ONE pass
+    run_payload = json.dumps({"mode": "batch_actions", "target_app": resolved_app, "steps": steps_to_run}, ensure_ascii=False).encode("utf-8")
+    proc2 = await asyncio.create_subprocess_exec(
+        str(ui_bin), stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, env=ENRICHED_ENV
+    )
+    out2_b, _ = await asyncio.wait_for(proc2.communicate(run_payload), timeout=15.0)
+    run_res = json.loads(out2_b.decode("utf-8", errors="replace").strip().splitlines()[-1])
+    if not run_res.get("ok"):
+        raise RuntimeError(run_res.get("error") or "AX batch execution failed")
+    return "⚡ [AX-First Action Batch]\n" + "\n".join(run_res.get("logs") or ["✔ Batch completed."])
+
+
 _SKIP_DIRS = {"node_modules", ".git", ".venv", "venv", "DerivedData", "__pycache__", ".build", "build"}
 
 
@@ -878,8 +1191,101 @@ def _norm_name(s: str) -> str:
     return re.sub(r"[\s_\-]+", "", s.lower())
 
 
+_FILE_INDEX_DB = Path.home() / ".ai_workroom_file_index.db"
+_UPLOADS_DIR = Path.home() / ".ai_workroom_uploads"
+_FILE_INDEX_TTL_SEC = 120.0
+_last_file_index_sync: float = 0.0
+
+
+def register_uploaded_db(saved_path: Path) -> dict:
+    """Forces FTS5 re-index and inspects SQLite tables if the uploaded file is a database."""
+    import sqlite3
+
+    global _last_file_index_sync
+    _last_file_index_sync = 0.0
+    tables: list[str] = []
+    if saved_path.suffix.lower() in {".db", ".sqlite", ".sqlite3"}:
+        try:
+            conn = sqlite3.connect(str(saved_path), timeout=2.0)
+            rows = conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").fetchall()
+            tables = [r[0] for r in rows]
+            conn.close()
+        except Exception:
+            tables = []
+    return {
+        "ok": True,
+        "filename": saved_path.name,
+        "path": str(saved_path),
+        "tables": tables,
+    }
+
+
+def _search_file_index_fts(query: str) -> Path | None:
+    """Queries a lightweight local SQLite FTS5 file index for fast fuzzy/partial filename lookup."""
+    import sqlite3
+    import time
+
+    global _last_file_index_sync
+    home = Path.home()
+    priority_roots = [_UPLOADS_DIR, home / "Documents", home / "Downloads", home / "Desktop", home / "Projects"]
+    now = time.time()
+
+    try:
+        conn = sqlite3.connect(str(_FILE_INDEX_DB), timeout=2.0)
+        conn.execute(
+            "CREATE VIRTUAL TABLE IF NOT EXISTS file_fts USING fts5(path UNINDEXED, name, stem_norm, ext UNINDEXED, mtime UNINDEXED, tokenize='unicode61')"
+        )
+        count_row = conn.execute("SELECT count(*) FROM file_fts").fetchone()
+        if (count_row and count_row[0] == 0) or (now - _last_file_index_sync > _FILE_INDEX_TTL_SEC):
+            rows: list[tuple[str, str, str, str, float]] = []
+            for root in priority_roots:
+                if not root.exists():
+                    continue
+                for dirpath, dirnames, filenames in os.walk(root):
+                    dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS and not d.startswith(".")]
+                    for fn in filenames:
+                        p = Path(dirpath) / fn
+                        try:
+                            mtime = p.stat().st_mtime
+                        except OSError:
+                            mtime = 0.0
+                        rows.append((str(p), fn, _norm_name(p.stem), p.suffix.lower(), mtime))
+            conn.execute("DELETE FROM file_fts")
+            conn.executemany("INSERT INTO file_fts(path, name, stem_norm, ext, mtime) VALUES (?, ?, ?, ?, ?)", rows)
+            conn.commit()
+            _last_file_index_sync = now
+
+        tokens = [re.sub(r"[^a-zA-Z0-9\u00C0-\u1EF9]", "", t) for t in re.split(r"[\s_\-\.]+", query.lower())]
+        tokens = [t for t in tokens if len(t) >= 2]
+        if not tokens:
+            conn.close()
+            return None
+
+        and_expr = " AND ".join(f"{t}*" for t in tokens)
+        candidates = conn.execute(
+            "SELECT path, ext, mtime FROM file_fts WHERE file_fts MATCH ? ORDER BY bm25(file_fts), CAST(mtime AS REAL) DESC LIMIT 10",
+            (and_expr,),
+        ).fetchall()
+        if not candidates and len(tokens) > 1:
+            or_expr = " OR ".join(f"{t}*" for t in tokens)
+            candidates = conn.execute(
+                "SELECT path, ext, mtime FROM file_fts WHERE file_fts MATCH ? ORDER BY bm25(file_fts), CAST(mtime AS REAL) DESC LIMIT 10",
+                (or_expr,),
+            ).fetchall()
+        conn.close()
+
+        doc_exts = {".pdf", ".docx", ".md", ".txt", ".pages", ".xlsx", ".pptx"}
+        valid = [(Path(p), ext) for p, ext, _ in candidates if Path(p).is_file()]
+        if not valid:
+            return None
+        valid.sort(key=lambda item: (0 if item[1] in doc_exts else 1))
+        return valid[0][0]
+    except Exception:
+        return None
+
+
 def find_file_on_mac(query: str) -> Path | None:
-    """Finds a file on MacBook Pro with exact, stem, and fuzzy (space/underscore-insensitive) matching
+    """Finds a file on MacBook Pro with SQLite FTS5 index, exact, stem, and fuzzy matching
     across ~/Documents, ~/Downloads, ~/Desktop, ~/Projects, and Spotlight."""
     clean = query.strip().strip("\"'`.,!?")
     if not clean:
@@ -888,6 +1294,10 @@ def find_file_on_mac(query: str) -> Path | None:
     if direct.exists() and direct.is_file():
         return direct.resolve()
 
+    fts_hit = _search_file_index_fts(clean)
+    if fts_hit:
+        return fts_hit
+
     target_name = Path(clean).name
     target_low = target_name.lower()
     target_norm = _norm_name(target_name)
@@ -895,7 +1305,7 @@ def find_file_on_mac(query: str) -> Path | None:
     tokens = [t for t in re.split(r"[\s_\-\.]+", target_low) if len(t) >= 2]
 
     home = Path.home()
-    priority_roots = [home / "Documents", home / "Downloads", home / "Desktop", home / "Projects"]
+    priority_roots = [_UPLOADS_DIR, home / "Documents", home / "Downloads", home / "Desktop", home / "Projects"]
 
     best_exact: Path | None = None
     best_stem: Path | None = None
@@ -993,6 +1403,92 @@ def parse_natural_macos_intent(prompt: str) -> list[tuple[str, dict]]:
     raw = prompt.strip()
     low = raw.lower()
     steps: list[tuple[str, dict]] = []
+
+    _KNOWN_UI_APPS = [
+        ("antigravity", "Antigravity"),
+        ("safari", "Safari"),
+        ("chrome", "Google Chrome"),
+        ("zalo", "Zalo"),
+        ("slack", "Slack"),
+        ("discord", "Discord"),
+        ("telegram", "Telegram"),
+        ("messenger", "Messenger"),
+        ("claude", "Claude"),
+        ("chatgpt", "ChatGPT"),
+        ("xcode", "Xcode"),
+        ("terminal", "Terminal"),
+        ("mail", "Mail"),
+        ("messages", "Messages"),
+        ("notes", "Notes"),
+        ("finder", "Finder"),
+    ]
+
+    # 00A. Read & Summarize ANY Open Window (specific app, frontmost app, or ALL open windows)
+    is_summarize_screen = any(
+        w in low
+        for w in [
+            "tóm tắt màn hình", "tom tat man hinh", "đọc màn hình", "doc man hinh",
+            "nội dung trên màn hình", "noi dung tren man hinh", "đang hiển thị", "dang hien thi",
+            "tóm tắt cửa sổ", "tom tat cua so", "tóm tắt ứng dụng", "tom tat ung dung",
+            "tóm tắt tất cả", "tom tat tat ca", "tóm tắt toàn bộ", "tom tat toan bo",
+            "cửa sổ đang bật", "cua so dang bat", "cửa sổ đang mở", "cua so dang mo",
+            "tóm tắt trang", "tom tat trang", "tóm tắt tab", "tom tat tab",
+            "summarize screen", "summarize window", "read screen", "what is on screen", "what's on screen",
+            "tóm tắt tin nhắn", "tom tat tin nhan", "tóm tắt câu trả lời", "tom tat cau tra loi",
+            "tóm tắt nội dung", "tom tat noi dung",
+            "tóm tắt phản hồi", "tom tat phan hoi", "tóm tắt trả lời", "tom tat tra loi",
+            "summarize antigravity", "summarize reply", "summarize response",
+        ]
+    )
+    # Never hijack document/file/RAG summarization requests into macOS screen-reading automation!
+    is_doc_summary = any(
+        w in low
+        for w in [
+            "tài liệu", "tai lieu", "tệp", "tep", "file", ".pdf", ".docx", ".xlsx", ".pptx", ".txt", ".md",
+            "database", "vault", "đính kèm", "dinh kem", "attached", "<untrusted_data", "báo cáo", "bao cao",
+            "document", "paper", "report",
+        ]
+    )
+    has_explicit_screen_kw = any(
+        w in low
+        for w in [
+            "màn hình", "man hinh", "cửa sổ", "cua so", "screen", "window",
+            "đang hiển thị", "dang hien thi", "đang bật", "dang bat", "đang mở", "dang mo",
+        ]
+    )
+    wants_explicit_paste = any(w in low for w in ["dán ", "dan ", "paste ", "nhập prompt", "dán câu", "dán lệnh"])
+    if is_summarize_screen and not wants_explicit_paste and (not is_doc_summary or has_explicit_screen_kw):
+        target_app = ""
+        if any(k in low for k in ["tất cả cửa sổ", "tat ca cua so", "toàn bộ cửa sổ", "toan bo cua so", "all windows"]):
+            target_app = "all"
+        else:
+            for kw, app_name in _KNOWN_UI_APPS:
+                if kw in low:
+                    target_app = app_name
+                    break
+        steps.append(("summarize_screen", {"app": target_app, "instruction": raw}))
+        return steps
+
+    # 00B. Universal Compose & Draft Message into ANY App (visible or opened from background)
+    is_compose_msg = any(
+        w in low
+        for w in [
+            "soạn tin nhắn", "soan tin nhan", "soạn tin", "soan tin", "soạn email", "soan email",
+            "soạn thư", "soan thu", "viết tin nhắn", "viet tin nhan", "draft message", "compose message",
+            "compose email", "draft email",
+        ]
+    )
+    if is_compose_msg:
+        target_app = ""
+        for kw, app_name in _KNOWN_UI_APPS:
+            if kw in low:
+                target_app = app_name
+                break
+        if not target_app and ("email" in low or "thư" in low):
+            target_app = "Mail"
+        auto_send = any(w in low for w in ["và gửi luôn", "va gui luon", "gửi ngay", "gui ngay", "and send now"])
+        steps.append(("compose_message", {"app": target_app, "instruction": raw, "send": auto_send}))
+        return steps
 
     # 0. Antigravity Desktop GUI Automation (controlled by Local AI Model, e.g.
     # "hãy mở antigravity vào mục AI Local và dán prompt này vào khung chat sau đó gửi đi cho tôi, chọn models gemini 4 carbon")
@@ -1101,10 +1597,10 @@ def parse_natural_macos_intent(prompt: str) -> list[tuple[str, dict]]:
             elif is_open and not (kw == "safari" and steps):
                 steps.append(("open_app", {"app": app_title}))
 
-    # 3. Volume & Mute control
-    vol_match = re.search(r"(?:âm lượng|volume|loa|tiếng)[^\d]{0,15}(\d{1,3})\s*%?", low)
+    # 3. Volume & Mute control (never match "tiếng Việt / tiếng Anh / 2 tiếng")
+    vol_match = re.search(r"(?:âm lượng|volume|loa)[^\d]{0,15}(\d{1,3})\s*%?", low)
     if not vol_match:
-        vol_match = re.search(r"(?:set|chỉnh|tăng|giảm|đặt)\s+(?:âm lượng|volume|loa)\s+(?:lên|xuống|to|at)?\s*(\d{1,3})", low)
+        vol_match = re.search(r"(?:set|chỉnh|tăng|giảm|đặt)\s+(?:âm lượng|volume|loa|tiếng)\s+(?:lên|xuống|to|at)?\s*(\d{1,3})", low)
     if vol_match:
         steps.append(("set_volume", {"volume": int(vol_match.group(1))}))
     elif any(w in low for w in ["tắt tiếng", "mute", "im lặng"]):
@@ -1212,9 +1708,15 @@ async def execute_ai_automation_command(
         "Available action_name values:\n"
         '- "open_app": {"app": "Xcode"|"Safari"|"Antigravity"|"Claude"|"ChatGPT"|"Zalo"|"Terminal"|"Finder"|"Activity Monitor"|"Music"|"Notes"|"System Settings"|"Tailscale"}\n'
         '- "antigravity_gui": {"section": "<conversation/project name e.g. AI Local>", "new_conversation": false, "model": "<e.g. Gemini 4 Carbon>", "prompt": "<text to paste>", "send": true}\n'
+        '- "summarize_screen": {"app": "<any app name e.g. Antigravity|Safari|Zalo|Mail|all or empty for frontmost>", "instruction": "<what to read/summarize from screen>"}\n'
+        '- "compose_message": {"app": "<any app name e.g. Zalo|Mail|Messages|Slack|Safari or empty for frontmost>", "instruction": "<message topic to draft & paste>", "send": false}\n'
+        '- "ax_batch_operate": {"app": "<target app>", "goal": "<multi-step UI action goal>"}\n'
         '- "quit_app": {"app": "<AppName>"}\n'
         '- "open_url": {"url": "https://..."}\n'
         '- "open_file": {"query": "Agent.md", "app": ""}\n'
+        '- "edit_file": {"query": "notes.txt", "mode": "append"|"replace"|"overwrite", "target": "<optional text to replace>", "content": "<new text>"}\n'
+        '- "send_file": {"query": "report.pdf", "app": "Mail"|"Messages"|"Zalo", "recipient": "<optional>"}\n'
+        '- "send_message": {"app": "Zalo"|"Messages", "recipient": "<optional>", "message": "<text>"}\n'
         '- "open_path": {"path": "~/Projects/AI Workroom"}\n'
         '- "set_volume": {"volume": 0..100}\n'
         '- "toggle_mute": {}\n'
@@ -1236,7 +1738,7 @@ async def execute_ai_automation_command(
         await models.ensure(assigned_model)
         models.acquire(assigned_model)
         try:
-            opts = {"temperature": 0.1, "max_tokens": 350, "keep_alive": "30m"}
+            opts = {"temperature": 0.1, "max_tokens": 900, "keep_alive": "30m"}
             if "deepseek-r1" not in assigned_model:
                 opts["think"] = False
             raw_reply = await asyncio.wait_for(
@@ -1248,7 +1750,7 @@ async def execute_ai_automation_command(
                     ],
                     opts,
                 ),
-                timeout=25,
+                timeout=45,
             )
             m = re.search(r"\{.*\}", raw_reply, re.DOTALL)
             if m:

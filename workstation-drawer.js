@@ -324,17 +324,20 @@
       display: inline-flex !important;
       align-items: center;
       gap: 7px;
-      padding: 6px 12px !important;
+      padding: 6px 14px !important;
       border-radius: 999px !important;
-      background: rgba(18, 16, 14, 0.92) !important;
-      border: 1px solid rgba(255, 255, 255, 0.22) !important;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      background: rgba(16, 14, 11, 0.88) !important;
+      border: 1px solid color-mix(in srgb, var(--core) 68%, rgba(255,255,255,.2)) !important;
+      box-shadow: 0 0 18px -2px color-mix(in srgb, var(--core) 42%, transparent), 0 6px 18px rgba(0, 0, 0, 0.5) !important;
+      font-size: 11px !important;
+      font-weight: 500 !important;
+      letter-spacing: .02em !important;
     }
     #agentChips button.on::after {
       content: '▾';
       font-size: 10px;
       margin-left: 3px;
-      opacity: 0.8;
+      opacity: 0.78;
     }
     #agentChips.dropdown-open {
       background: rgba(18, 16, 14, 0.96);
@@ -356,13 +359,7 @@
       margin-left: auto;
     }
     .spherepanel .corestatus {
-      top: 48px !important;
-      right: 16px !important;
-      left: auto !important;
-      width: auto !important;
-      justify-content: flex-end !important;
-      z-index: 6 !important;
-      pointer-events: none;
+      display: none !important;
     }
     #coreState {
       display: inline-flex;
@@ -461,15 +458,20 @@
       cursor: pointer;
     }
     .spherepanel > .output-pane .answer-entry::after {
-      content: 'Click pop-up to expand split view ⤢';
-      display: block;
-      padding: 4px 12px 8px;
-      font: 500 9.5px var(--mono, monospace);
-      color: #8f877d;
-      text-align: right;
+      display: none !important;
+      content: none !important;
     }
     .spherepanel > .output-pane .answer-entry-head {
-      height: 34px !important;
+      height: 36px !important;
+      padding: 0 10px !important;
+      gap: 8px;
+    }
+    .spherepanel > .output-pane .answer-entry-head b {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
       padding: 0 11px !important;
     }
     .spherepanel > .output-pane .answer-text {
@@ -1270,6 +1272,7 @@
       ${currentIsAdmin ? '<button type="button" data-view="connectors" id="menu-connectors-btn">🔌 Connectors &amp; Approvals</button>' : ''}
       ${currentIsAdmin ? '<button type="button" data-view="memory" id="menu-memory-btn">🧠 Long-Term Memory</button>' : ''}
     `;
+    window.__mountEnterpriseMenuItems?.();
   }
   installHamburgerChannels();
 

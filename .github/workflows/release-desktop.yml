@@ -1,0 +1,70 @@
+name: Release AI Workroom Desktop (0đ)
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install Python deps & PyInstaller
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          if [ -f backend/requirements.txt ]; then pip install -r backend/requirements.txt; fi
+
+      - name: Build FastAPI Sidecar (macOS)
+        if: runner.os == 'macOS'
+        run: bash packaging/build_sidecar.sh
+
+      - name: Build FastAPI Sidecar (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path packaging/tauri/src-tauri/binaries | Out-Null
+          python -m PyInstaller --onefile --name ai-workroom-backend-x86_64-pc-windows-msvc `
+            --distpath packaging/tauri/src-tauri/binaries `
+            --paths backend backend/app/main.py
+
+      - name: Build Tauri v2 App & Upload to GitHub Releases
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: packaging/tauri
+          tagName: ${{ github.ref_name }}
+          releaseName: "AI Workroom ${{ github.ref_name }}"
+          releaseBody: "Free 0đ desktop release (macOS .dmg + Windows .exe) built automatically via GitHub Actions."
+          releaseDraft: false
+          prerelease: false

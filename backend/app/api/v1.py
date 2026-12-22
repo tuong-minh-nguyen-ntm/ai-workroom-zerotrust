@@ -17,6 +17,7 @@ from ..config import settings
 from ..core import (
     antigravity_bridge,
     app_settings,
+    auth_context,
     companion_events,
     connectors,
     macos_controller,
@@ -629,6 +630,231 @@ async def macos_remote_control(request: Request, body: MacOSControlReq):
     except ValueError as e:
         raise HTTPException(400, str(e))
 
+
+
+@router.post("/macos/upload-db")
+async def macos_upload_db(
+    request: Request,
+    file: UploadFile = File(...),
+    folder: str | None = None,
+    tag: str | None = None,
+    tenant_id: str = "default",
+    access_level: int | None = None,
+    caller_device_id: str | None = None,
+):
+    st = request.app.state
+    caller = auth_context.current_device.get()
+    if caller and caller.get("zone") == "team_session":
+        caller_lvl = int(caller.get("access_level", 1))
+        actor_label = caller.get("username") or caller.get("display_name") or "staff"
+    else:
+        try:
+            macos_controller.verify_macos_control_permission(st.db, _caller_ip(request), caller_device_id)
+        except PermissionError as e:
+            raise HTTPException(403, str(e))
+        caller_lvl = int((caller or {}).get("access_level", 5))
+        actor_label = caller_device_id or "macOS_WebUI"
+
+    from pathlib import Path
+    import re
+    from ..core import team_auth
+
+    safe_name = Path(file.filename or "uploaded.db").name
+    if not safe_name or safe_name in {".", ".."}:
+        raise HTTPException(400, "Invalid filename.")
+
+    safe_folder = re.sub(r"[^a-zA-Z0-9_\-\u00C0-\u1EF9 ]+", "", (folder or "").strip()).strip() or "Mac_Default"
+    tstore = team_auth.get_team_store()
+    folder_lvl = tstore.get_folder_access_level(safe_folder)
+    if caller_lvl < folder_lvl:
+        raise HTTPException(403, f"Tài khoản cấp L{caller_lvl} không được tải tài liệu lên thư mục '{safe_folder}' (yêu cầu L{folder_lvl}).")
+    uploads_dir = macos_controller._UPLOADS_DIR
+    target_dir = (uploads_dir / safe_folder).resolve()
+    if not target_dir.is_relative_to(uploads_dir.resolve()):
+        raise HTTPException(400, "Invalid folder path.")
+    target_dir.mkdir(parents=True, exist_ok=True)
+
+    dest = (target_dir / safe_name).resolve()
+    if not dest.is_relative_to(uploads_dir.resolve()):
+        raise HTTPException(400, "Path traversal rejected.")
+
+    content = await file.read()
+
+    # Zero-Trust Pre-Upload Security Gate: scan document content before writing to DB Vault / FTS5
+    from .orchestrator_routes import _extract_file_text
+    from ..core import zerotrust_orchestrator as zt_orch
+
+    extracted_text = _extract_file_text(safe_name, content)
+    scan_res = zt_orch.scan_and_sanitize(
+        f"DB Vault Upload: {safe_name}",
+        inline_documents=[{"name": safe_name, "content": extracted_text}],
+    )
+    if scan_res["blocked"]:
+        zt_orch.get_orchestrator_store().append_audit(
+            event_type="DB_UPLOAD_BLOCKED",
+            actor=caller_device_id or "macOS_WebUI",
+            latency_ms=scan_res["latency_ms"],
+            payload={"filename": safe_name, "folder": safe_folder, "reasons": scan_res["blocked_reasons"]},
+        )
+        raise HTTPException(
+            403,
+            detail={
+                "error": "Zero-Trust Pre-Upload Gate BLOCKED this document.",
+                "filename": safe_name,
+                "blocked_reasons": scan_res["blocked_reasons"],
+                "stages": scan_res["stages"],
+            },
+        )
+
+    dest.write_bytes(content)
+    res = macos_controller.register_uploaded_db(dest)
+    from ..core import hybrid_rag
+
+    inferred_lvl = access_level
+    if inferred_lvl is None:
+        m_lvl = re.search(r"role_l([1-5])", (tag or "").lower())
+        inferred_lvl = int(m_lvl.group(1)) if m_lvl else folder_lvl
+    inferred_lvl = max(1, min(5, int(inferred_lvl)))
+    if caller_lvl < inferred_lvl:
+        inferred_lvl = caller_lvl
+    tstore.upsert_vault_folder(
+        folder_name=safe_folder,
+        role_id=(tag or f"role_l{inferred_lvl}"),
+        access_level=inferred_lvl,
+        created_by=actor_label,
+    )
+
+    rag_info = hybrid_rag.get_hybrid_rag().index_document(
+        doc_name=safe_name,
+        folder=safe_folder,
+        text=extracted_text,
+        tenant_id=tenant_id or "default",
+        access_level=inferred_lvl,
+    )
+    res["folder"] = safe_folder
+    res["tag"] = (tag or "").strip()
+    res["hybrid_rag"] = rag_info
+    res["security_scan"] = {
+        "status": "VERIFIED",
+        "latency_ms": scan_res["latency_ms"],
+        "stages": scan_res["stages"],
+    }
+    zt_orch.get_orchestrator_store().append_audit(
+        event_type="DB_UPLOAD_VERIFIED",
+        actor=caller_device_id or "macOS_WebUI",
+        latency_ms=scan_res["latency_ms"],
+        payload={"filename": safe_name, "folder": safe_folder},
+    )
+    return res
+
+
+@router.get("/macos/uploads")
+async def macos_list_uploads(request: Request):
+    from ..core import team_auth
+
+    caller = auth_context.current_device.get() or {}
+    caller_lvl = int(caller.get("access_level", 5 if caller.get("is_admin", True) else 1))
+    tstore = team_auth.get_team_store()
+    uploads_dir = macos_controller._UPLOADS_DIR
+    if not uploads_dir.exists():
+        return {"folders": [], "caller_access_level": caller_lvl}
+    folders = []
+    for entry in sorted(uploads_dir.iterdir()):
+        if entry.is_dir() and not entry.name.startswith("."):
+            # Never expose private per-user Chat_Attachments folder in shared Database Vault listing
+            if entry.name == "Chat_Attachments":
+                continue
+            flvl = tstore.get_folder_access_level(entry.name)
+            if flvl > caller_lvl:
+                continue
+            files = [
+                {
+                    "name": f.name,
+                    "size": f.stat().st_size,
+                    "mtime": f.stat().st_mtime,
+                    "folder": entry.name,
+                    "access_level": flvl,
+                    "path": str(f),
+                }
+                for f in sorted(entry.iterdir(), key=lambda x: x.stat().st_mtime, reverse=True)
+                if f.is_file() and not f.name.startswith(".")
+            ]
+            folders.append({"name": entry.name, "access_level": flvl, "files": files})
+    return {"folders": folders, "caller_access_level": caller_lvl}
+
+
+@router.get("/macos/uploads/download")
+async def macos_download_upload(
+    request: Request,
+    folder: str,
+    filename: str,
+    caller_device_id: str | None = None,
+):
+    from pathlib import Path
+    from fastapi.responses import FileResponse
+    from ..core import team_auth
+
+    st = request.app.state
+    caller = auth_context.current_device.get()
+    if caller and caller.get("zone") == "team_session":
+        caller_lvl = int(caller.get("access_level", 1))
+    else:
+        try:
+            macos_controller.verify_macos_control_permission(st.db, _caller_ip(request), caller_device_id)
+        except PermissionError as e:
+            raise HTTPException(403, str(e))
+        caller_lvl = int((caller or {}).get("access_level", 5))
+
+    safe_folder = Path(folder).name
+    if safe_folder == "Chat_Attachments":
+        raise HTTPException(403, "Tệp đính kèm chat riêng tư không được phép tải qua Vault chung.")
+    flvl = team_auth.get_team_store().get_folder_access_level(safe_folder)
+    if caller_lvl < flvl:
+        raise HTTPException(403, f"Từ chối truy cập: tài khoản cấp L{caller_lvl} không được tải tệp trong '{safe_folder}' (yêu cầu L{flvl}).")
+
+    uploads_root = macos_controller._UPLOADS_DIR.resolve()
+    target = (uploads_root / safe_folder / Path(filename).name).resolve()
+    if not target.is_relative_to(uploads_root) or not target.is_file():
+        raise HTTPException(404, "File not found in Database Vault.")
+    return FileResponse(path=str(target), filename=target.name)
+
+
+@router.delete("/macos/uploads")
+async def macos_delete_upload(
+    request: Request,
+    folder: str,
+    filename: str,
+    tenant_id: str = "default",
+):
+    """Synchronized Right-to-Delete: removes file from disk AND purges its FTS5 + bge-m3 vectors."""
+    from pathlib import Path
+    from ..core import hybrid_rag, zerotrust_orchestrator as zt_orch
+
+    caller = auth_context.current_device.get() or {}
+    if not (caller.get("is_owner") or caller.get("is_manager") or caller.get("is_admin")):
+        raise HTTPException(403, "Chỉ Quản lý hoặc Giám đốc (Manager/Owner) mới được xóa tài liệu khỏi Database Vault.")
+
+    safe_folder = Path(folder).name
+    safe_name = Path(filename).name
+    uploads_root = macos_controller._UPLOADS_DIR.resolve()
+    target = (uploads_root / safe_folder / safe_name).resolve()
+    if not target.is_relative_to(uploads_root):
+        raise HTTPException(400, "Invalid path.")
+    disk_deleted = False
+    if target.is_file():
+        target.unlink()
+        disk_deleted = True
+
+    rag_del = hybrid_rag.get_hybrid_rag().delete_document(
+        doc_name=safe_name, folder=safe_folder, tenant_id=tenant_id or "default"
+    )
+    zt_orch.get_orchestrator_store().append_audit(
+        event_type="DB_FILE_DELETED",
+        actor=caller.get("username") or caller.get("display_name") or "owner",
+        latency_ms=0.0,
+        payload={"folder": safe_folder, "filename": safe_name, "disk_deleted": disk_deleted, "rag_chunks_deleted": rag_del["chunks_deleted"]},
+    )
+    return {"ok": True, "folder": safe_folder, "filename": safe_name, "disk_deleted": disk_deleted, "hybrid_rag": rag_del}
 
 
 @router.get("/macos/screen/stream")

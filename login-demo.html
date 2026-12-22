@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Workroom — Login Gate Demo</title>
+<link rel="stylesheet" href="/assets/fonts/fonts.css?v=2">
+<style>
+  :root {
+    --bg: #050507;
+    --ink: #f4f2ee;
+    --soft: rgba(244, 242, 238, 0.62);
+    --dim: rgba(244, 242, 238, 0.34);
+    --line: rgba(255, 255, 255, 0.16);
+    --green: #b6e878;
+    --red: #ff6b6b;
+    --heading: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+    --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: 'SF Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); overflow: hidden; font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+
+  /* Live starfield canvas */
+  #starfield { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+  .vignette {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background: radial-gradient(ellipse 68% 58% at 50% 50%, rgba(18, 16, 22, 0.18) 0%, rgba(5, 5, 7, 0.72) 68%, #040406 100%);
+  }
+
+  /* Telemetry HUD corners */
+  .hud {
+    position: fixed; z-index: 5; font: 500 10px/1.5 var(--mono); letter-spacing: 0.14em;
+    color: var(--dim); text-transform: uppercase; pointer-events: none;
+    transition: opacity 0.6s ease;
+  }
+  .hud strong { color: var(--soft); font-weight: 600; display: block; letter-spacing: 0.2em; }
+  .hud-tl { top: 24px; left: 28px; }
+  .hud-tr { top: 24px; right: 28px; text-align: right; }
+  .hud-bl { bottom: 24px; left: 28px; }
+  .hud-br { bottom: 24px; right: 28px; text-align: right; }
+  .hud-line {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 5;
+    width: min(320px, 44vw); height: 1px; background: rgba(255, 255, 255, 0.14); overflow: hidden;
+  }
+  .hud-line i { display: block; height: 100%; width: 25%; background: var(--ink); transition: width 0.6s cubic-bezier(.16,1,.3,1); }
+  .hud-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); margin-right: 6px; vertical-align: middle; }
+
+  /* Center stage */
+  .stage {
+    position: fixed; inset: 0; z-index: 10;
+    display: grid; place-items: center; padding: 24px;
+  }
+  .scene {
+    position: absolute; display: flex; flex-direction: column; align-items: center; text-align: center;
+    width: min(460px, 92vw);
+    opacity: 0; pointer-events: none; transform: translateY(14px) scale(0.985);
+    transition: opacity 0.55s cubic-bezier(.16,1,.3,1), transform 0.65s cubic-bezier(.16,1,.3,1);
+  }
+  .scene.active { opacity: 1; pointer-events: auto; transform: none; }
+
+  /* Brand mark */
+  .brand-mark { width: 42px; height: 42px; margin-bottom: 14px; }
+  .brand-word {
+    font: 600 13px var(--heading); letter-spacing: 0.42em; text-transform: uppercase;
+    color: var(--ink); padding-left: 0.42em;
+  }
+  .brand-sub {
+    margin-top: 8px; font: 500 9.5px var(--mono); letter-spacing: 0.24em;
+    color: var(--dim); text-transform: uppercase;
+  }
+
+  /* Headings */
+  .gate-title {
+    font: 600 clamp(22px, 3vw, 28px) var(--heading); letter-spacing: 0.26em;
+    text-transform: uppercase; color: var(--ink); padding-left: 0.26em;
+  }
+  .gate-sub {
+    margin-top: 10px; font: 400 11px var(--mono); letter-spacing: 0.16em;
+    color: var(--soft); text-transform: uppercase;
+  }
+
+  /* Ghost bordered button (Scene 2) */
+  .ghost-btn {
+    margin-top: 30px; padding: 12px 26px; background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.28); color: var(--ink);
+    font: 600 11px var(--mono); letter-spacing: 0.2em; text-transform: uppercase;
+    cursor: pointer; transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.2s;
+  }
+  .ghost-btn:hover { background: var(--ink); color: #050507; border-color: var(--ink); transform: translateY(-1px); }
+
+  /* Solid white primary button (Scene 3) */
+  .solid-btn {
+    width: 100%; margin-top: 8px; padding: 12px 18px;
+    background: var(--ink); color: #060608; border: 1px solid var(--ink);
+    font: 700 11px var(--mono); letter-spacing: 0.2em; text-transform: uppercase;
+    cursor: pointer; transition: opacity 0.2s, transform 0.18s;
+  }
+  .solid-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+  .solid-btn:active { transform: scale(0.985); }
+
+  /* Minimalist verification form */
+  .verify-form { width: min(340px, 100%); margin-top: 26px; display: grid; gap: 12px; text-align: left; }
+  .field label {
+    display: block; font: 500 9.5px var(--mono); letter-spacing: 0.18em;
+    color: var(--dim); text-transform: uppercase; margin-bottom: 6px;
+  }
+  .field input {
+    width: 100%; padding: 11px 12px; background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--line); color: var(--ink);
+    font: 400 13.5px var(--sans); outline: none; transition: border-color 0.2s, background 0.2s;
+  }
+  .field input:focus { border-color: rgba(255, 255, 255, 0.58); background: rgba(255, 255, 255, 0.06); }
+  .verify-status {
+    margin-top: 18px; width: min(340px, 100%); display: grid; gap: 7px;
+    font: 500 10px var(--mono); letter-spacing: 0.12em; color: var(--dim); text-transform: uppercase;
+  }
+  .verify-row { display: flex; justify-content: space-between; align-items: center; padding: 3px 0; border-bottom: 1px dashed rgba(255,255,255,.08); }
+  .verify-row b { color: var(--soft); font-weight: 600; }
+  .verify-row.ok b { color: var(--green); }
+  .verify-err { font: 500 11px var(--sans); color: var(--red); text-align: center; min-height: 16px; }
+
+  /* Welcome pill (Scene 4) */
+  .welcome-kicker {
+    font: 500 11px var(--mono); letter-spacing: 0.34em; color: var(--soft);
+    text-transform: uppercase; padding-left: 0.34em; margin-bottom: 14px;
+  }
+  .welcome-pill {
+    display: inline-block; padding: 10px 28px; background: var(--ink); color: #050507;
+    font: 700 clamp(18px, 2.8vw, 24px) var(--heading); letter-spacing: 0.28em;
+    text-transform: uppercase; padding-left: calc(28px + 0.28em);
+  }
+  .welcome-meta {
+    margin-top: 22px; font: 500 10px var(--mono); letter-spacing: 0.18em;
+    color: var(--dim); text-transform: uppercase;
+  }
+  .replay-bar {
+    position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 20;
+    display: flex; gap: 6px; padding: 4px; background: rgba(18, 18, 20, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; backdrop-filter: blur(10px);
+  }
+  .replay-bar button {
+    border: 0; background: transparent; color: var(--soft); cursor: pointer;
+    font: 500 10px var(--mono); letter-spacing: 0.08em; padding: 5px 10px; border-radius: 999px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .replay-bar button:hover, .replay-bar button.on { background: rgba(255,255,255,.14); color: #fff; }
+</style>
+</head>
+<body>
+<canvas id="starfield" aria-hidden="true"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- Preview switcher (only in demo) -->
+<div class="replay-bar" role="tablist" aria-label="Preview login stages">
+  <button type="button" data-go="1" class="on">1 · Intro</button>
+  <button type="button" data-go="2">2 · Access</button>
+  <button type="button" data-go="3">3 · Verify</button>
+  <button type="button" data-go="4">4 · Welcome</button>
+</div>
+
+<!-- HUD Corners -->
+<div class="hud hud-tl"><strong>AI WORKROOM</strong></div>
+<div class="hud hud-br" id="hudStep">STAGE 01 / 04</div>
+<div class="hud-line"><i id="hudBar"></i></div>
+
+<main class="stage">
+  <!-- Stage 1: Boot Intro -->
+  <section class="scene active" id="scene-1">
+    <svg class="brand-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="agGrad" x1="8" y1="40" x2="40" y2="8" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#3b82f6"/>
+          <stop offset="50%" stop-color="#b6e878"/>
+          <stop offset="100%" stop-color="#f59e0b"/>
+        </linearGradient>
+      </defs>
+      <path d="M12 36L24 10L36 36" stroke="url(#agGrad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="24" cy="28" r="2.6" fill="#f4f2ee"/>
+    </svg>
+    <div class="brand-word">AI Workroom</div>
+    <div class="brand-sub">Initializing Zero-Trust Session…</div>
+  </section>
+
+  <!-- Stage 2: Access Required -->
+  <section class="scene" id="scene-2">
+    <h1 class="gate-title">Access Required</h1>
+    <p class="gate-sub">Protected Department Workspace</p>
+    <button type="button" class="ghost-btn" id="enterBtn">Enter / Grant Access</button>
+  </section>
+
+  <!-- Stage 3: Identity Verification -->
+  <section class="scene" id="scene-3">
+    <h1 class="gate-title">Identity Verification</h1>
+    <p class="gate-sub">Sign in with your RBAC account</p>
+
+    <form class="verify-form" id="demoLoginForm" autocomplete="off">
+      <div class="field">
+        <label for="uInput">Username</label>
+        <input id="uInput" value="admin" placeholder="Enter username" required>
+      </div>
+      <div class="field">
+        <label for="pInput">Password</label>
+        <input id="pInput" type="password" value="workroom2026" placeholder="Enter password" required>
+      </div>
+      <div class="verify-err" id="verifyErr"></div>
+      <button type="submit" class="solid-btn" id="verifyBtn">Verify &amp; Enter Workspace</button>
+    </form>
+
+    <div class="verify-status" id="verifyChecks">
+      <div class="verify-row" data-k="node"><span>Local Node</span><b>mac-m4-pro</b></div>
+      <div class="verify-row" data-k="zt"><span>Zero-Trust 4-Layer</span><b>Standby</b></div>
+      <div class="verify-row" data-k="rbac"><span>RBAC Clearance</span><b>Pending</b></div>
+    </div>
+  </section>
+
+  <!-- Stage 4: Welcome -->
+  <section class="scene" id="scene-4">
+    <div class="welcome-kicker">Welcome To</div>
+    <div class="welcome-pill">AI Workroom</div>
+    <svg class="brand-mark" style="margin-top:22px;margin-bottom:0" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path d="M12 36L24 10L36 36" stroke="url(#agGrad)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="24" cy="28" r="2.6" fill="#f4f2ee"/>
+    </svg>
+    <div class="welcome-meta" id="welcomeMeta">OWNER · CLEARANCE L5 · ACCESS GRANTED</div>
+  </section>
+</main>
+
+<script>
+  // Subtle cosmic starfield canvas
+  const cv = document.getElementById('starfield');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, stars = [];
+  function resize() {
+    W = cv.width = window.innerWidth * devicePixelRatio;
+    H = cv.height = window.innerHeight * devicePixelRatio;
+    stars = Array.from({ length: 140 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: (Math.random() * 1.4 + 0.35) * devicePixelRatio,
+      a: Math.random() * 0.55 + 0.15,
+      s: (Math.random() * 0.14 + 0.03) * devicePixelRatio,
+    }));
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    for (const st of stars) {
+      st.y -= st.s;
+      if (st.y < 0) { st.y = H; st.x = Math.random() * W; }
+      ctx.fillStyle = `rgba(244,242,238,${st.a})`;
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  // Stage controller
+  let introTimer = null;
+  function go(step) {
+    clearTimeout(introTimer);
+    document.querySelectorAll('.scene').forEach((el, i) => el.classList.toggle('active', i + 1 === step));
+    document.querySelectorAll('.replay-bar button').forEach((b) => b.classList.toggle('on', Number(b.dataset.go) === step));
+    document.getElementById('hudStep').textContent = `STAGE 0${step} / 04`;
+    document.getElementById('hudBar').style.width = `${step * 25}%`;
+    if (step === 1) {
+      introTimer = setTimeout(() => go(2), 1600);
+    }
+  }
+  document.querySelectorAll('.replay-bar button').forEach((b) => b.onclick = () => go(Number(b.dataset.go)));
+  document.getElementById('enterBtn').onclick = () => go(3);
+
+  // Animated verification flow (demo)
+  document.getElementById('demoLoginForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const u = document.getElementById('uInput').value.trim() || 'admin';
+    const btn = document.getElementById('verifyBtn');
+    const err = document.getElementById('verifyErr');
+    err.textContent = '';
+    btn.disabled = true;
+    btn.textContent = 'Verifying…';
+
+    const setRow = (k, txt, ok) => {
+      const row = document.querySelector(`[data-k="${k}"]`);
+      if (!row) return;
+      row.classList.toggle('ok', !!ok);
+      row.querySelector('b').textContent = txt;
+    };
+    await new Promise(r => setTimeout(r, 320));
+    setRow('node', 'ONLINE · M4 PRO', true);
+    await new Promise(r => setTimeout(r, 360));
+    setRow('zt', '4/4 LAYERS CLEAN', true);
+    await new Promise(r => setTimeout(r, 380));
+    setRow('rbac', `${u.toUpperCase()} · VERIFIED`, true);
+    await new Promise(r => setTimeout(r, 420));
+
+    document.getElementById('welcomeMeta').textContent = `${u.toUpperCase()} · CLEARANCE L5 · ACCESS GRANTED`;
+    btn.disabled = false;
+    btn.textContent = 'Verify & Enter Workspace';
+    go(4);
+  };
+
+  go(1);
+</script>
+</body>
+</html>

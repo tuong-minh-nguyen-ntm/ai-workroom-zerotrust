@@ -8,9 +8,11 @@ from fastapi.exceptions import HTTPException
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 from .agents.service import AgentService
-from .api import legacy, v1, v3_routes
+from .api import legacy, orchestrator_routes, team_routes, v1, v3_routes, workflow_routes
+from .sandbox import get_sandbox_manager
+from .sandbox import router as sandbox_router
 from .config import FRONTEND_DIR, settings
-from .core import auth_context, macos_controller, mission_scheduler, tailscale_manager
+from .core import auth_context, macos_controller, mission_scheduler, tailscale_manager, workflow_engine
 from .core.model_manager import ModelManager
 from .core.queue import GenerationQueue
 from .db import DB
@@ -53,18 +55,23 @@ async def lifespan(app: FastAPI):
     app.state.db = DB(settings.db_path)
     app.state.ollama = OllamaProvider(settings.ollama_base_url, settings.ollama_keep_alive, settings.ollama_timeout_s)
     app.state.queue = GenerationQueue(settings.max_concurrent_generations, settings.max_queued_generations)
+    app.state.antigravity_queue = GenerationQueue(2, 12)  # Isolated queue so heavy Antigravity tasks never block local chat
     app.state.models = ModelManager(app.state.ollama, app.state.db)
     app.state.rag = RagService(app.state.db, app.state.ollama, settings.data_dir)
     app.state.agents = AgentService(app.state.db, app.state.ollama, app.state.models, app.state.rag)
+    app.state.sandbox = get_sandbox_manager()
     macos_controller.ensure_system_awake_for_remote()
     app.state.scheduler = mission_scheduler.MissionScheduler(app.state.db, app.state.ollama, app.state.models)
     app.state.scheduler.start()
+    app.state.workflow_queue = workflow_engine.get_workflow_queue()
+    app.state.workflow_queue.start(app.state)
     log.info("db=%s ollama=%s", settings.db_path, settings.ollama_base_url)
     bg_warm = asyncio.create_task(_prewarm_automation_model(app))
     bg_net = asyncio.create_task(_always_connected_watchdog(app))
     yield
     bg_warm.cancel()
     bg_net.cancel()
+    await app.state.workflow_queue.stop()
     app.state.scheduler.stop()
     await app.state.ollama.client.aclose()
 
@@ -73,6 +80,10 @@ app = FastAPI(title="LocalAI Workstation", version="3.0.0", lifespan=lifespan)
 app.include_router(legacy.router)
 app.include_router(v1.router)
 app.include_router(v3_routes.router)
+app.include_router(orchestrator_routes.router)
+app.include_router(team_routes.router)
+app.include_router(workflow_routes.router)
+app.include_router(sandbox_router.router)
 
 
 def _host_ok(host_header: str) -> bool:
@@ -121,10 +132,15 @@ async def identity_guard(request: Request, call_next):
     caller = auth_context.resolve_caller(request.app.state.db, client_ip=client_ip, headers=request.headers, tailnet_zone=zone)
     path = request.url.path
 
-    # Shared Tailnet (`shared_public`) members keep non-admin chat access; blocked from all admin APIs
+    # Team Staff/Manager (`team_session`) get safe productivity APIs (RAG, Vault, SQL, Export, History)
+    # while STRICTLY blocked from physical macOS host control; Shared Tailnet members keep chat-only access.
     if caller is not None and not caller.get("is_admin"):
-        if path.startswith("/api/") and path not in auth_context.PUBLIC_PATHS and path not in auth_context.SHARED_MEMBER_PATHS:
-            return JSONResponse({"error": "Shared Tailnet member access is restricted to Gemini and Local AI chat"}, status_code=403)
+        if path.startswith("/api/"):
+            if caller.get("zone") == "team_session":
+                if not auth_context.path_allowed_for_team_member(path):
+                    return JSONResponse({"error": "Quyền nhân viên (Staff/Manager) không được phép điều khiển máy chủ macOS vật lý."}, status_code=403)
+            elif path not in auth_context.PUBLIC_PATHS and path not in auth_context.SHARED_MEMBER_PATHS:
+                return JSONResponse({"error": "Shared Tailnet member access is restricted to Gemini and Local AI chat"}, status_code=403)
     elif caller is None and path.startswith("/api/") and path not in auth_context.PUBLIC_PATHS:
         # Allow Workstation read-only sync on private Admin Tailnet or Home LAN even before pairing Workstation
         if not (
@@ -140,6 +156,13 @@ async def identity_guard(request: Request, call_next):
     finally:
         auth_context.current_device.reset(token)
     resp.headers["x-content-type-options"] = "nosniff"
+    resp.headers["x-frame-options"] = "DENY"
+    resp.headers["referrer-policy"] = "no-referrer"
+    resp.headers.setdefault(
+        "content-security-policy",
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'",
+    )
     return resp
 
 
@@ -176,6 +199,15 @@ async def planet_asset(name: str):
     pdir = (FRONTEND_DIR / "assets" / "planets").resolve()
     f = (pdir / name).resolve()
     if f.parent != pdir or f.suffix.lower() not in {".jpg", ".jpeg", ".png"} or not f.is_file():
+        return PlainTextResponse("Not found", status_code=404)
+    return FileResponse(f, headers={"cache-control": "public, max-age=86400"})
+
+
+@app.get("/assets/fonts/{name}")
+async def font_asset(name: str):
+    fdir = (FRONTEND_DIR / "assets" / "fonts").resolve()
+    f = (fdir / name).resolve()
+    if f.parent != fdir or f.suffix.lower() not in {".css", ".woff2", ".woff", ".ttf"} or not f.is_file():
         return PlainTextResponse("Not found", status_code=404)
     return FileResponse(f, headers={"cache-control": "public, max-age=86400"})
 

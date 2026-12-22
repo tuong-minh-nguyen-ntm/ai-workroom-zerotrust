@@ -109,6 +109,9 @@ _CRITICAL_ACTIONS = {
     "reboot_mac",
     "format_disk",
     "sudo_command",
+    "edit_file",
+    "send_file",
+    "send_message",
 }
 
 _ANTIGRAVITY_ACTIONS = {
@@ -216,6 +219,11 @@ def classify_action(action: str, params: dict | None = None, raw_text: str = "")
         if isinstance(v, str) and v.strip():
             inspect_parts.append(v.strip())
     combined = "\n".join(p for p in inspect_parts if p)
+    if act == "ai_command" and "<untrusted_data" in combined:
+        # Strip read-only Hybrid RAG reference blocks before critical-keyword matching
+        # so summarizing security/research PDFs that mention "keychain" or "credential"
+        # doesn't falsely trigger a Face ID gate.
+        combined = re.sub(r"<untrusted_data\b[^>]*>[\s\S]*?</untrusted_data>", "", combined, flags=re.I)
 
     if act in _CRITICAL_ACTIONS:
         return "red_critical", f"Critical system action '{act}' requires Face ID confirmation"

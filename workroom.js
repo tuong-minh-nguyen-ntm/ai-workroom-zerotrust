@@ -17,8 +17,8 @@
     return !staleNews;
   });
   if (repairedHistory) { try { write('workHistory',retainedHistory); } catch {} }
-  const views = ['home','skills','automations','research'];
-  const viewLabels = { home: 'Workspace', skills: 'Skills', automations: 'Automations', research: 'AI research news' };
+  const views = ['home','skills','automations','research','sandbox'];
+  const viewLabels = { home: 'Workspace', skills: 'Skills', automations: 'Automations', research: 'AI research news', sandbox: 'Zero-Trust Sandbox' };
   const hiddenViews = ['intel','backbone','settings'];
   hiddenViews.forEach(v => document.getElementById('view-'+v)?.remove());
   const menu = $('#overflowMenu');
@@ -74,6 +74,53 @@
     .answer-actions{display:flex;align-items:center;gap:6px}.answer-copy{height:25px;padding:0 9px;border:1px solid #465237;border-radius:6px;background:#1d2217;color:#c7ea99;font:500 9px var(--mono);cursor:pointer}.answer-copy:hover{border-color:#8cae67;color:#fff}
     .answer-close{width:25px;height:25px;border:1px solid #3c352e;border-radius:6px;background:#1a1714;color:var(--soft);font:15px/1 var(--sans);cursor:pointer}.answer-close:hover{border-color:var(--red);color:#fff;background:#2d1917}
     .answer-text{padding:14px;color:#ebe4da;font:13px/1.68 var(--sans);white-space:pre-wrap;overflow-wrap:anywhere}.answer-entry.failed .answer-text{color:#f2ada8}.answer-entry.handoff .answer-text{color:#ebe4da}.answer-entry.pending .answer-text{color:#cbe89e}
+    /* Spring Copy Button (DesignBookmark motion physics) & Code Cards */
+    .wr-cp{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px 0 8px;border:1px solid rgba(255,255,255,.11);border-radius:9px;background:rgba(255,255,255,.07);color:#f2ece3;cursor:pointer;font:500 11.5px var(--sans);overflow:hidden;flex:none;user-select:none;-webkit-user-select:none;transition:background .15s,border-color .15s}
+    .wr-cp:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.22)}
+    .wr-cp.compact{height:25px;padding:0 8px 0 7px;border-radius:7px;font-size:11px}
+    .wr-cp-ic{position:relative;width:15px;height:15px;flex:none}
+    .wr-cp-ic svg{position:absolute;inset:0;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;will-change:transform,opacity}
+    .wr-cp-ok{color:#3ce085;stroke-width:2.4;opacity:0;transform:scale(.4)}
+    .wr-cp-roll{position:relative;height:16px;overflow:hidden;display:block}
+    .wr-cp-w{display:flex;flex-direction:column;will-change:transform}
+    .wr-cp-w b{display:block;height:16px;line-height:16px;font-weight:500;white-space:nowrap}
+    .wr-cp-w b+b{color:#3ce085}
+    .wr-code-card{margin:10px 0;border-radius:12px;background:#0e0d0c;border:1px solid rgba(255,255,255,.1);overflow:hidden;white-space:normal}
+    .wr-code-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px 6px 12px;background:#1a1816;border-bottom:1px solid rgba(255,255,255,.08)}
+    .wr-code-lang{font:600 10px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:#a89f94}
+    .wr-code-pre{margin:0;padding:12px 14px;overflow-x:auto;font:12.5px/1.6 var(--mono);color:#e9e4dc;white-space:pre;tab-size:2;scrollbar-width:thin;scrollbar-color:#3f3932 transparent}
+    .wr-inline-code{font:12px var(--mono);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.09);border-radius:5px;padding:1px 5px;color:#d6f5a3}
+    .wr-prose{white-space:pre-wrap;overflow-wrap:anywhere}
+    /* Slash Command Mirror (bold /commands inside prompt input) & Sleek Slash Picker */
+    .cmd-input-wrap{position:relative;width:100%}
+    .cmd-mirror{
+      position:absolute;inset:0;padding:0 4px;font:14px/1.55 var(--sans);color:#f5f0e8;
+      white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;pointer-events:none;
+      overflow:hidden;z-index:1;
+    }
+    .cmd-mirror .slash-bold{font-weight:700;color:#ffffff}
+    .cmd-input-wrap textarea{
+      position:relative;z-index:2;color:transparent!important;-webkit-text-fill-color:transparent;
+      caret-color:#f5f0e8;background:transparent!important;
+    }
+    .cmd-input-wrap textarea::placeholder{-webkit-text-fill-color:var(--dim);color:var(--dim)}
+    .slash-picker{
+      position:fixed!important;left:auto;bottom:auto;margin:0;z-index:9996!important;
+      width:min(620px,calc(100vw - 28px))!important;max-height:360px!important;overflow-y:auto;
+      padding:6px!important;background:#161618!important;backdrop-filter:blur(16px);
+      border:1px solid rgba(255,255,255,.12)!important;border-radius:12px!important;
+      box-shadow:0 22px 54px rgba(0,0,0,.85)!important;
+    }
+    .slash-picker button{
+      display:flex!important;align-items:center;gap:10px;width:100%;padding:8px 11px!important;
+      border:0;border-radius:8px;background:transparent;text-align:left;cursor:pointer;
+      transition:background .12s ease;
+    }
+    .slash-picker button:hover,.slash-picker button[aria-selected=true]{background:rgba(255,255,255,.09)!important}
+    .slash-picker .sl-ico{width:16px;height:16px;flex:none;color:#b4b4bc;display:grid;place-items:center}
+    .slash-picker .sl-ico svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .slash-picker .sl-name{font:700 13.5px var(--sans)!important;color:#ffffff!important;white-space:nowrap;flex:none}
+    .slash-picker .sl-desc{font:400 13px var(--sans)!important;color:#9a9aa2!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;margin:0!important}
     .thinking-card{display:flex;align-items:center;gap:12px;padding:14px;color:#cbe89e;font:500 10px var(--mono);border:1px solid #465237;border-radius:10px;background:#161a11;margin-bottom:10px;animation:answerIn3D .28s cubic-bezier(.16,1,.3,1)}.thinking-dots{display:flex;gap:5px}.thinking-dots i{width:6px;height:6px;background:var(--green);border-radius:50%;animation:thinkDot 1s ease-in-out infinite}.thinking-dots i:nth-child(2){animation-delay:.14s}.thinking-dots i:nth-child(3){animation-delay:.28s}@keyframes thinkDot{0%,60%,100%{opacity:.3;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
     @keyframes answerIn3D{from{opacity:0;transform:perspective(700px) rotateX(-10deg) translateY(-8px) scale(.98)}to{opacity:1;transform:none}}
     .output-pane:not([hidden]){transform-origin:right center;animation:outputFromRight3D .5s cubic-bezier(.16,1,.3,1) both}@keyframes outputFromRight3D{from{opacity:0;transform:perspective(1100px) rotateY(-12deg) translateX(44px) scale(.97);filter:blur(3px)}65%{opacity:1;filter:blur(0)}to{opacity:1;transform:none;filter:blur(0)}}.output-pane:focus-within{border-color:#51483c}.workroom-layout button{transition:transform .18s cubic-bezier(.16,1,.3,1),border-color .18s ease,background-color .18s ease,box-shadow .18s ease}.workroom-layout button:hover{transform:translateY(-1px)}.workroom-layout button:active{transform:scale(.97)}
@@ -82,15 +129,191 @@
   `;
   document.head.append(roomStyle);
   const answerStack=$('#answerStack');
+
+  // ===== Demand-driven Spring Copy Button Engine (0% idle CPU) =====
+  const springAnimators = new Set();
+  let springRaf = 0;
+  let springLast = 0;
+  const springClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const springStep = (s, dt) => { const a = -s.k * (s.x - s.t) - s.c * s.v; s.v += a * dt; s.x += s.v * dt; };
+  function ensureSpringLoop() {
+    if (springRaf) return;
+    springLast = performance.now();
+    const tick = (now) => {
+      const dt = Math.min((now - springLast) / 1000, 1 / 30);
+      springLast = now;
+      for (const anim of Array.from(springAnimators)) {
+        const keep = anim(dt);
+        if (!keep) springAnimators.delete(anim);
+      }
+      if (springAnimators.size > 0) {
+        springRaf = requestAnimationFrame(tick);
+      } else {
+        springRaf = 0;
+      }
+    };
+    springRaf = requestAnimationFrame(tick);
+  }
+
+  async function writeClipboardSafe(text) {
+    const str = String(text ?? '');
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(str);
+        return true;
+      }
+    } catch {}
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = str;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+
+  function createSpringCopyButton(getText, opts = {}) {
+    const label = opts.label || 'Copy';
+    const copiedLabel = opts.copiedLabel || 'Copied';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `wr-cp${opts.compact ? ' compact' : ''}`;
+    btn.setAttribute('aria-label', opts.ariaLabel || `Copy ${label}`);
+    btn.innerHTML = `<span class="wr-cp-ic"><svg class="wr-cp-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="11" rx="3"/><path d="M15.5 8.5V7a2.5 2.5 0 0 0-2.5-2.5H7A2.5 2.5 0 0 0 4.5 7v6A2.5 2.5 0 0 0 7 15.5h1.5"/></svg><svg class="wr-cp-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="wr-cp-roll"><span class="wr-cp-w"><b>${esc(label)}</b><b>${esc(copiedLabel)}</b></span></span>`;
+    const iCopy = btn.querySelector('.wr-cp-copy');
+    const iOk = btn.querySelector('.wr-cp-ok');
+    const roll = btn.querySelector('.wr-cp-roll');
+    const w = btn.querySelector('.wr-cp-w');
+    const [a, b] = w.children;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const R = { x: 0, v: 0, t: 0, k: 260, c: reduceMotion ? 32 : 20 };
+    const I = { x: 0, v: 0, t: 0, k: 420, c: reduceMotion ? 41 : 18 };
+    const RW = { x: 0, v: 0, t: 0, k: 300, c: reduceMotion ? 35 : 24 };
+    let resetTimer = null;
+
+    const getWidths = () => [a.offsetWidth || 32, b.offsetWidth || 44];
+    const render = () => {
+      if (RW.x > 0) roll.style.width = RW.x.toFixed(2) + 'px';
+      w.style.transform = `translateY(${(-16 * R.x).toFixed(2)}px)`;
+      const i = springClamp(I.x, -0.2, 1.2);
+      iCopy.style.opacity = springClamp(1 - i * 1.6, 0, 1).toFixed(3);
+      iCopy.style.transform = `scale(${(1 - 0.5 * springClamp(i, 0, 1)).toFixed(3)}) rotate(${(-40 * springClamp(i, 0, 1)).toFixed(1)}deg)`;
+      iOk.style.opacity = springClamp(i * 1.6 - 0.4, 0, 1).toFixed(3);
+      iOk.style.transform = `scale(${(0.4 + 0.6 * i).toFixed(3)})`;
+    };
+    const animator = (dt) => {
+      if (!btn.isConnected) return false;
+      for (let sub = 0; sub < 4; sub++) {
+        springStep(R, dt / 4);
+        springStep(I, dt / 4);
+        springStep(RW, dt / 4);
+      }
+      render();
+      const settled = [R, I, RW].every(s => Math.abs(s.x - s.t) < 0.002 && Math.abs(s.v) < 0.002);
+      if (settled) {
+        R.x = R.t; R.v = 0; I.x = I.t; I.v = 0; RW.x = RW.t; RW.v = 0;
+        render();
+        return false;
+      }
+      return true;
+    };
+
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const payload = typeof getText === 'function' ? getText() : String(getText ?? '');
+      writeClipboardSafe(payload);
+      const [w0, w1] = getWidths();
+      if (!RW.x) RW.x = w0;
+      R.t = 1; I.t = 1; RW.t = w1;
+      springAnimators.add(animator);
+      ensureSpringLoop();
+      if (resetTimer) clearTimeout(resetTimer);
+      resetTimer = setTimeout(() => {
+        if (!btn.isConnected) return;
+        const [nw0] = getWidths();
+        R.t = 0; I.t = 0; RW.t = nw0;
+        springAnimators.add(animator);
+        ensureSpringLoop();
+      }, 1800);
+    });
+    return btn;
+  }
+
+  function appendProseWithInlineCode(parent, chunk) {
+    if (!chunk) return;
+    const span = document.createElement('div');
+    span.className = 'wr-prose';
+    const parts = chunk.split(/(`[^`\n]+`)/g);
+    for (const part of parts) {
+      if (part.length >= 2 && part.startsWith('`') && part.endsWith('`')) {
+        const code = document.createElement('code');
+        code.className = 'wr-inline-code';
+        code.textContent = part.slice(1, -1);
+        span.appendChild(code);
+      } else if (part) {
+        span.appendChild(document.createTextNode(part));
+      }
+    }
+    parent.appendChild(span);
+  }
+
+  function renderRichAnswer(container, rawText) {
+    const text = String(rawText || '');
+    container.innerHTML = '';
+    const fenceRe = /```([a-zA-Z0-9_+#.-]*)\n([\s\S]*?)```/g;
+    let lastIdx = 0;
+    let match;
+    let hasBlocks = false;
+    while ((match = fenceRe.exec(text)) !== null) {
+      hasBlocks = true;
+      const before = text.slice(lastIdx, match.index);
+      if (before.trim()) appendProseWithInlineCode(container, before.replace(/^\n+|\n+$/g, ''));
+      const lang = (match[1] || 'code').trim();
+      const codeBody = match[2].replace(/\n$/, '');
+      const card = document.createElement('div');
+      card.className = 'wr-code-card';
+      card.addEventListener('click', e => e.stopPropagation());
+      const head = document.createElement('div');
+      head.className = 'wr-code-head';
+      const langEl = document.createElement('span');
+      langEl.className = 'wr-code-lang';
+      langEl.textContent = lang;
+      head.append(langEl, createSpringCopyButton(() => codeBody, { label: 'Copy', copiedLabel: 'Copied', compact: true, ariaLabel: `Copy ${lang} code` }));
+      const pre = document.createElement('pre');
+      pre.className = 'wr-code-pre';
+      pre.textContent = codeBody;
+      card.append(head, pre);
+      container.appendChild(card);
+      lastIdx = fenceRe.lastIndex;
+    }
+    const tail = text.slice(lastIdx);
+    if (!hasBlocks) {
+      appendProseWithInlineCode(container, text);
+    } else if (tail.trim()) {
+      appendProseWithInlineCode(container, tail.replace(/^\n+/, ''));
+    }
+  }
+
+  window.createSpringCopyButton = createSpringCopyButton;
+  window.renderRichAnswer = renderRichAnswer;
+
   function syncAnswerLayout(){answerStack.querySelectorAll('.answer-entry').forEach((entry,index)=>entry.dataset.order=String(index+1));}
   syncAnswerLayout();
   const statusHtml = (label, detail, good, badgeText) => `<div class="panel tilt-card" style="padding:13px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:12px;color:#f0eae1">${esc(label)}</b><span class="badge ${good?'':'yellow'}">${esc(badgeText || (good?'READY':'NOT CONNECTED'))}</span></div><small style="display:block;color:var(--soft);margin-top:8px;font-size:11px;line-height:1.45">${esc(detail)}</small></div>`;
   let health = null;
-  async function refresh() {
-    const cards = $('#providerCards'); cards.innerHTML = statusHtml('Bridge','Checking…',false);
+  async function refresh(manual = false) {
+    if (!manual && document.visibilityState !== 'visible') return;
+    const cards = $('#providerCards');
+    if (manual || !cards.children.length) cards.innerHTML = statusHtml('Bridge','Checking…',false);
     try {
       const r = await fetch('/api/health',{cache:'no-store'}); health = await r.json(); if (!r.ok) throw new Error(health.error || 'Bridge error');
-      cards.innerHTML = [
+      const nextHtml = [
         statusHtml('Ollama', health.ollama.connected ? (health.ollama.models.length ? health.ollama.models.join(' · ') : 'Ollama API ready · no local models installed') : health.ollama.detail, health.ollama.connected && health.ollama.models.length > 0, health.ollama.connected ? (health.ollama.models.length ? `${health.ollama.models.length} MODELS · READY` : 'NO MODELS') : 'NOT CONNECTED'),
         statusHtml('Gemini · Google AI Studio', health.geminiApi?.configured ? 'API key stored in macOS Keychain; calls Gemini API directly.' : 'API key is not configured.', !!health.geminiApi?.configured, health.geminiApi?.configured ? 'KEYCHAIN' : 'NOT CONNECTED'),
         statusHtml('Codex CLI', health.codex?.ready ? 'CLI is responding · read-only reviews only' : (health.codex?.detail || 'CLI is not ready'), health.codex?.ready),
@@ -98,12 +321,13 @@
         statusHtml('Antigravity Desktop', health.mcp?.clients?.antigravity?.configured ? 'Local MCP is configured. After you send a prompt, Antigravity can call workroom_deliver_response to update the popup.' : 'MCP configuration was not found.', !!health.mcp?.clients?.antigravity?.configured, health.mcp?.clients?.antigravity?.configured ? 'DESKTOP · MCP' : 'NOT CONNECTED'),
         statusHtml('MCP local', `${(health.mcp?.tools || []).join(' · ')}`, !!health.mcp?.configured)
       ].join('');
+      if (cards.innerHTML !== nextHtml) cards.innerHTML = nextHtml;
       $('#mcpState').textContent = health.mcp?.configured ? `${(health.mcp.tools || []).length} MCP TOOLS · LOCAL` : 'MCP NOT RESPONDING';
       const summary = document.getElementById('connectionSummary');
       if (summary) summary.textContent = `OLLAMA ${health.ollama.connected ? (health.ollama.models.length+' MODELS · READY') : 'OFFLINE'} · CODEX ${health.codex?.ready ? 'REVIEW READY' : 'NOT AUTHENTICATED'} · MCP ${health.mcp?.configured ? 'CONFIGURED' : 'OFFLINE'}`;
     } catch (e) { cards.innerHTML = statusHtml('Bridge',e.message,false); $('#mcpState').textContent='OFFLINE'; }
   }
-  $('#refreshConnections').addEventListener('click',refresh); refresh(); setInterval(refresh, 8000);
+  $('#refreshConnections').addEventListener('click', () => refresh(true)); refresh(true);
   const historyRows = $('#historyRows');
   function persistHistory(items, keepTaskId='') {
     const rows=items.slice(0,50).map(item=>({...item}));
@@ -148,7 +372,16 @@
     if(item.taskId)entry.dataset.taskId=item.taskId;
     entry.innerHTML=`<div class="answer-entry-head"><b></b><div class="answer-actions">${item.handoff?'<button type="button" class="answer-copy">COPY PROMPT</button>':''}<button type="button" class="answer-close" aria-label="Close response">×</button></div></div><div class="answer-text"></div>`;
     entry.querySelector('.answer-entry-head b').textContent=item.title || item.provider || 'AI';
-    entry.querySelector('.answer-text').textContent=item.answer || item.preview || '';
+    const answerBody = entry.querySelector('.answer-text');
+    renderRichAnswer(answerBody, item.answer || item.preview || '');
+    const actionsEl = entry.querySelector('.answer-actions');
+    const copyFullBtn = createSpringCopyButton(() => item.answer || item.preview || answerBody.textContent || '', {
+      label: 'Copy',
+      copiedLabel: 'Copied',
+      compact: true,
+      ariaLabel: 'Copy full response',
+    });
+    actionsEl.insertBefore(copyFullBtn, actionsEl.querySelector('.answer-close'));
     entry.querySelector('.answer-copy')?.addEventListener('click',async event=>{
       const button=event.currentTarget;
       try {
@@ -184,7 +417,7 @@
           if(!r.ok)throw new Error(data.error||'Workroom session was not found.');
           if(data.status==='complete'){
             item.pendingHandoff=false;item.completed=true;item.ok=true;item.answer=data.response;item.preview=data.response.slice(0,240);
-            if(entry?.isConnected){entry.classList.remove('pending','failed');entry.querySelector('.answer-text').textContent=data.response;}
+            if(entry?.isConnected){entry.classList.remove('pending','failed');renderRichAnswer(entry.querySelector('.answer-text'), data.response);}
             const all=read('workHistory',[]);const idx=all.findIndex(x=>x.taskId===item.taskId);if(idx>=0)all[idx]={...all[idx],...item};persistHistory(all,item.taskId);drawHistory();
             break;
           }
@@ -253,29 +486,124 @@
   drawSkills(); $('#skillSearch').addEventListener('input',drawSkills);
   $('#skillsAll').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const s=skills.find(x=>x.id===b.dataset.useSkill||x.id===b.dataset.editSkill||x.id===b.dataset.delSkill);if(!s)return;if(b.dataset.useSkill){show('home');$('#commandInput').value=s.prompt+'\n\nContent/request:\n';$('#commandInput').focus();$('#commandInput').dispatchEvent(new Event('input',{bubbles:true}));return;}if(b.dataset.editSkill){const name=prompt('Skill name',s.name);if(name===null)return;const p=prompt('Prompt template',s.prompt);if(p===null)return;s.name=name;s.prompt=p;write('skillsLocal',skills);drawSkills();}else if(b.dataset.delSkill&&confirm(`Delete skill “${s.name}”?`)){skills=skills.filter(x=>x!==s);write('skillsLocal',skills);drawSkills();}});
 
-  // Slash picker inserts an installed skill's prompt into the composer.
+  // Built-in Slash Commands + Installed Skills picker, plus bold /command highlighting inside #commandInput
+  const BUILTIN_SLASH_COMMANDS = [
+    { id: 'btw', name: 'btw', desc: 'Ask a quick question without interrupting the main conversation.', icon: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9 10h6M12 7v6"/>' },
+    { id: 'goal', name: 'goal', desc: 'Run until the specified goal is completely finished.', icon: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/>' },
+    { id: 'compact', name: 'compact', desc: 'Compact the conversation now (summarize history to free up the context window).', icon: '<path d="m7 4 5 5 5-5M7 20l5-5 5 5"/>' },
+    { id: 'schedule', name: 'schedule', desc: 'Run an instruction on a recurring schedule or as a one-time timer.', icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
+    { id: 'browser', name: 'browser', desc: 'Invoke a browser agent for web tasks.', icon: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>' },
+    { id: 'plan', name: 'plan', desc: 'Plan carefully before executing a task.', icon: '<rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/>' },
+    { id: 'grill-me', name: 'grill-me', desc: 'Interview me to align on a plan.', icon: '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/>' },
+    { id: 'learn', name: 'learn', desc: 'Reflect on recent successes or corrections to capture reusable skills or rules.', icon: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/>' },
+    { id: 'boost', name: 'boost', desc: 'Invoke the Boost multi-agent orchestrator for complex tasks.', icon: '<path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/>' },
+  ];
+  window.__WORKROOM_SLASH_COMMANDS = BUILTIN_SLASH_COMMANDS;
+
   const composer=$('#promptComposer'), commandInput=$('#commandInput'), slashPicker=$('#slashPicker');
-  let slashMatches=[],slashIndex=0;
+  document.body.appendChild(slashPicker);
+
+  // Wrap textarea with synchronized mirror so /commands render BOLD directly inside the prompt bar
+  const inputWrap = document.createElement('div');
+  inputWrap.className = 'cmd-input-wrap';
+  const mirror = document.createElement('div');
+  mirror.className = 'cmd-mirror';
+  mirror.setAttribute('aria-hidden', 'true');
+  commandInput.parentNode.insertBefore(inputWrap, commandInput);
+  inputWrap.append(mirror, commandInput);
+
+  function syncCommandMirror() {
+    const raw = commandInput.value || '';
+    if (!raw) { mirror.innerHTML = ''; return; }
+    const html = esc(raw).replace(/(^|\s)(\/[a-zA-Z0-9_-]+)/g, '$1<b class="slash-bold">$2</b>');
+    mirror.innerHTML = html + (raw.endsWith('\n') ? '\n ' : '');
+    mirror.scrollTop = commandInput.scrollTop;
+  }
+  window.__syncCommandMirror = syncCommandMirror;
+  commandInput.addEventListener('input', syncCommandMirror);
+  commandInput.addEventListener('scroll', () => { mirror.scrollTop = commandInput.scrollTop; });
+  syncCommandMirror();
+
+  function positionSlashPicker() {
+    const rect = composer.getBoundingClientRect();
+    const w = Math.min(620, window.innerWidth - 28);
+    const left = Math.max(14, Math.min(window.innerWidth - w - 14, rect.left + (rect.width - w) / 2));
+    slashPicker.style.left = `${left}px`;
+    const h = Math.min(360, slashPicker.scrollHeight || 320);
+    const top = Math.max(12, rect.top - h - 10);
+    slashPicker.style.top = `${top}px`;
+  }
+
+  let slashMatches=[], slashIndex=0;
   function drawSlashPicker(){
-    const value=commandInput.value,caret=commandInput.selectionStart,before=value.slice(0,caret),match=before.match(/(?:^|\s)\/([^\s/]*)$/);
-    if(!match){slashPicker.hidden=true;return;}
-    const query=match[1].toLowerCase();slashMatches=skills.filter(s=>s.name.toLowerCase().includes(query));slashIndex=0;
-    slashPicker.innerHTML=slashMatches.length?slashMatches.map((s,i)=>`<button type="button" role="option" aria-selected="${i===0}" data-slash-skill="${esc(s.id)}"><b>/${esc(s.name)}</b><small>${esc(s.prompt.slice(0,120))}</small></button>`).join(''):'<div style="padding:10px;color:#978e83;font:9px var(--mono)">No matching skill · install a skill in Skills</div>';
-    slashPicker.hidden=false;
+    const value=commandInput.value, caret=commandInput.selectionStart, before=value.slice(0,caret);
+    const match=before.match(/(?:^|\s)\/([^\s/]*)$/);
+    if(!match){ slashPicker.hidden=true; return; }
+    const query=match[1].toLowerCase();
+    const cmdHits = BUILTIN_SLASH_COMMANDS
+      .filter(c => c.name.includes(query) || c.desc.toLowerCase().includes(query))
+      .map(c => ({ kind: 'cmd', ...c }));
+    const skillHits = skills
+      .filter(s => s.name.toLowerCase().includes(query))
+      .map(s => ({ kind: 'skill', id: s.id, name: s.name, desc: s.prompt.slice(0, 120), prompt: s.prompt, icon: '<path d="M12 3l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8z"/>' }));
+    slashMatches = [...cmdHits, ...skillHits];
+    slashIndex = 0;
+    if (!slashMatches.length) {
+      slashPicker.innerHTML = '<div style="padding:10px 12px;color:#9a9aa2;font:12px var(--sans)">No matching command or skill</div>';
+    } else {
+      slashPicker.innerHTML = slashMatches.map((item, i) => `
+        <button type="button" role="option" aria-selected="${i===0}" data-slash-idx="${i}">
+          <span class="sl-ico"><svg viewBox="0 0 24 24" aria-hidden="true">${item.icon}</svg></span>
+          <span class="sl-name">${esc(item.name)}</span>
+          <span class="sl-desc">${esc(item.desc)}</span>
+        </button>`).join('');
+    }
+    slashPicker.hidden = false;
+    positionSlashPicker();
   }
-  function chooseSlashSkill(skill){
-    if(!skill)return;const value=commandInput.value,caret=commandInput.selectionStart,before=value.slice(0,caret),match=before.match(/(?:^|\s)\/([^\s/]*)$/);if(!match)return;
-    const start=caret-match[0].length,insert=skill.prompt+'\n\nContent/request:\n';commandInput.value=value.slice(0,start)+insert+value.slice(caret);const pos=start+insert.length;commandInput.setSelectionRange(pos,pos);slashPicker.hidden=true;commandInput.focus();commandInput.dispatchEvent(new Event('input',{bubbles:true}));
+  function chooseSlashItem(item){
+    if(!item) return;
+    const value=commandInput.value, caret=commandInput.selectionStart, before=value.slice(0,caret);
+    const match=before.match(/(?:^|\s)\/([^\s/]*)$/);
+    if(!match) return;
+    const leadingSpace = match[0].startsWith(' ') || match[0].startsWith('\n') ? match[0][0] : '';
+    const start = caret - match[0].length;
+    const insert = item.kind === 'cmd'
+      ? `${leadingSpace}/${item.name} `
+      : `${leadingSpace}${item.prompt}\n\nContent/request:\n`;
+    commandInput.value = value.slice(0, start) + insert + value.slice(caret);
+    const pos = start + insert.length;
+    commandInput.setSelectionRange(pos, pos);
+    slashPicker.hidden = true;
+    commandInput.focus();
+    commandInput.dispatchEvent(new Event('input', { bubbles: true }));
+    syncCommandMirror();
   }
-  commandInput.addEventListener('input',drawSlashPicker);
-  commandInput.addEventListener('keydown',e=>{
-    if(slashPicker.hidden)return;
-    if(e.key==='Escape'){slashPicker.hidden=true;return;}
-    if((e.key==='ArrowDown'||e.key==='ArrowUp')&&slashMatches.length){e.preventDefault();slashIndex=(slashIndex+(e.key==='ArrowDown'?1:-1)+slashMatches.length)%slashMatches.length;slashPicker.querySelectorAll('[data-slash-skill]').forEach((b,i)=>b.setAttribute('aria-selected',String(i===slashIndex)));}
-    if(e.key==='Enter'&&!e.shiftKey&&slashMatches.length){e.preventDefault();chooseSlashSkill(slashMatches[slashIndex]);}
+  commandInput.addEventListener('input', drawSlashPicker);
+  commandInput.addEventListener('keydown', e => {
+    if (slashPicker.hidden) return;
+    if (e.key === 'Escape') { slashPicker.hidden = true; return; }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && slashMatches.length) {
+      e.preventDefault();
+      slashIndex = (slashIndex + (e.key === 'ArrowDown' ? 1 : -1) + slashMatches.length) % slashMatches.length;
+      const opts = slashPicker.querySelectorAll('[data-slash-idx]');
+      opts.forEach((b, i) => b.setAttribute('aria-selected', String(i === slashIndex)));
+      opts[slashIndex]?.scrollIntoView({ block: 'nearest' });
+    }
+    if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey && slashMatches.length) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      chooseSlashItem(slashMatches[slashIndex]);
+    }
+  }, true);
+  slashPicker.addEventListener('click', e => {
+    const b = e.target.closest('[data-slash-idx]');
+    if (b) chooseSlashItem(slashMatches[Number(b.dataset.slashIdx)]);
   });
-  slashPicker.addEventListener('click',e=>{const b=e.target.closest('[data-slash-skill]');if(b)chooseSlashSkill(skills.find(s=>s.id===b.dataset.slashSkill));});
-  document.addEventListener('click',e=>{if(!e.target.closest('#promptComposer'))slashPicker.hidden=true;});
+  window.addEventListener('resize', () => { if (!slashPicker.hidden) positionSlashPicker(); });
+  document.addEventListener('click', e => {
+    if (!e.target.closest('#promptComposer') && !e.target.closest('#slashPicker')) slashPicker.hidden = true;
+  });
 
   // Browser-local schedules: only run while this page is open; every new schedule starts paused.
   const isNewsAutomation=a=>a?.kind==='ai-research-news'||/AI research news/i.test(a?.name||'');

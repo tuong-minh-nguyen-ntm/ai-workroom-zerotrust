@@ -1,18 +1,24 @@
 """User-editable settings stored in SQLite, validated on write, resettable to defaults.
-Configured for the 6-Specialist Ollama lineup on MacBook Pro M4 Pro (48GB Unified Memory):
-  1) qwen2.5vl:7b     (~6 GB)  — Always-hot macOS Automation & Closed-Loop Vision Agent
-  2) qwen3:14b        (9.3 GB) — Real-Time Web Search (Google, X, Facebook) & Fast News Synthesis
-  3) qwen3-coder:30b  (18 GB)  — Coding Specialist
-  4) gemma3:27b       (17 GB)  — Essay Writing & Natural Vietnamese Specialist
-  5) deepseek-r1:32b  (19 GB)  — Deep Research & Academic Reasoning Specialist
-  6) bge-m3:latest    (1.2 GB) — Active 10-Block Memory & RAG Embeddings
+Configured for the Lean 3-Core Ollama lineup + Antigravity Escalation on MacBook Pro M4 Pro (48GB):
+  1) qwen2.5vl:7b     (~6.0 GB) — Always-hot Fast Q&A, Vision & macOS Automation
+  2) qwen3:14b        (~9.3 GB) — Always-hot Business Reasoning, RAG, SQL & Vietnamese Reports
+  3) bge-m3:latest    (~1.2 GB) — Active Memory & Vietnamese Semantic RAG Embeddings
+  *) Heavy / multi-file / deep tasks escalate to Antigravity Desktop (with user editable prompt confirmation).
 """
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-RETIRED_MODELS = {"inkling-2-mini:latest", "nemotron-3.5-lightning:latest"}
+RETIRED_MODELS = {
+    "inkling-2-mini:latest",
+    "nemotron-3.5-lightning:latest",
+    "qwen3-coder:30b",
+    "gemma3:27b",
+    "deepseek-r1:32b",
+    "qwen2.5:14b",
+}
 DEFAULT_FAST_VISION_MODEL = "qwen2.5vl:7b"
+DEFAULT_REASONING_MODEL = "qwen3:14b"
 
 
 class Roles(BaseModel):
@@ -21,29 +27,26 @@ class Roles(BaseModel):
     vision: str = "qwen2.5vl:7b"
     search: str = "qwen3:14b"
     lightweight: str = "qwen3:14b"
-    coding: str = "qwen3-coder:30b"
-    writing: str = "gemma3:27b"
-    general: str = "gemma3:27b"
-    reasoning: str = "deepseek-r1:32b"
+    coding: str = "qwen3:14b"
+    writing: str = "qwen3:14b"
+    general: str = "qwen3:14b"
+    reasoning: str = "qwen3:14b"
     embedding: str = "bge-m3:latest"
 
 
 class AppSettings(BaseModel):
     roles: Roles = Roles()
     default_model: str = "auto"
-    memory_profile: Literal["conservative", "balanced", "manual"] = "conservative"
+    memory_profile: Literal["conservative", "balanced", "manual"] = "balanced"
     max_output_tokens: int = Field(2048, ge=64, le=16384)
     default_context: int = Field(8192, ge=2048, le=131072)
     context_limits: dict[str, int] = {
         "qwen2.5vl:7b": 16384,
         "qwen3:14b": 16384,
-        "qwen3-coder:30b": 16384,
-        "gemma3:27b": 16384,
-        "deepseek-r1:32b": 16384,
     }
-    pinned_models: list[str] = []
-    keep_alive: str = "5m"
-    queue_limit: int = Field(2, ge=0, le=8)
+    pinned_models: list[str] = ["qwen2.5vl:7b", "qwen3:14b"]
+    keep_alive: str = "30m"
+    queue_limit: int = Field(3, ge=0, le=8)
     rag_top_k: int = Field(5, ge=1, le=20)
     rag_chunk_chars: int = Field(1200, ge=300, le=4000)
     rag_chunk_overlap: int = Field(150, ge=0, le=800)
@@ -92,7 +95,7 @@ def _migrate_retired(raw: dict) -> tuple[dict, bool]:
         roles = dict(roles)
         for k, v in list(roles.items()):
             if v in RETIRED_MODELS:
-                roles[k] = DEFAULT_FAST_VISION_MODEL
+                roles[k] = DEFAULT_FAST_VISION_MODEL if k in ("chat", "automation", "vision") else DEFAULT_REASONING_MODEL
                 changed = True
         data["roles"] = roles
     ctx = data.get("context_limits")

@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AI Workroom</title>
+<link rel="stylesheet" href="/assets/fonts/fonts.css?v=2">
 <style>
 
-:root{--bg:#0b0908;--ink:#ede8e0;--soft:#b8b0a6;--dim:#958d83;--line:#2d2824;--panel:#151210;--green:#b6e878;--teal:#73d8c5;--amber:#e5b368;--red:#ef7c75;--violet:#b0a2e3;--core:#9a6bff;--mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--sans:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;color-scheme:dark}
+:root{--bg:#0b0908;--ink:#ede8e0;--soft:#b8b0a6;--dim:#958d83;--line:#2d2824;--panel:#151210;--green:#b6e878;--teal:#73d8c5;--amber:#e5b368;--red:#ef7c75;--violet:#b0a2e3;--core:#9a6bff;--heading:'Space Grotesk',-apple-system,BlinkMacSystemFont,sans-serif;--mono:'SF Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--sans:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;color-scheme:dark}
 ::selection{background:color-mix(in srgb,var(--core) 32%,#1d2515);color:#fff}
 *{box-sizing:border-box}
 html{scrollbar-width:thin;scrollbar-color:#433c34 #0e0c0b}
@@ -73,19 +74,18 @@ button{cursor:pointer}
 .statfoot{font:11px var(--mono);color:var(--dim)}
 
 /* ===== 3D Interactive Sphere Panel & Orbital Stage ===== */
-.spherepanel{height:min(76vh,760px)!important;min-height:600px;position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--core) 34%,#322c26);background:radial-gradient(ellipse 75% 65% at 50% 42%,color-mix(in srgb,var(--core) 22%,#171512) 0%,#12100e 48%,#0b0a09 86%);box-shadow:0 24px 60px -12px rgba(0,0,0,.75),0 0 50px -16px color-mix(in srgb,var(--core) 25%,transparent),inset 0 1px 0 rgba(255,255,255,.08);perspective:1000px}
-.spherepanel:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 25%,rgba(10,9,8,.88) 92%);pointer-events:none;z-index:1}
+.spherepanel{height:min(76vh,760px)!important;min-height:600px;position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--core) 26%,#2c2722);background:radial-gradient(circle at 50% 42%,color-mix(in srgb,var(--core) 16%,#15120e) 0%,#0b0a08 46%,#060505 100%);box-shadow:0 24px 60px -12px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.06);perspective:1000px}
+.spherepanel:before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 42%,transparent 28%,rgba(6,5,5,.82) 92%);pointer-events:none;z-index:1}
 .spherepanel:after{display:none!important}
-.spherepanel .paneltitle{position:relative;z-index:4;background:rgba(16,14,12,.68);backdrop-filter:blur(10px)}
-.spherepanel canvas{position:absolute;inset:44px 0 32px;width:100%;height:calc(100% - 76px);z-index:1;cursor:grab;animation:none!important}
-.spherepanel canvas:active{cursor:grabbing}
+.spherepanel .paneltitle{position:relative;z-index:4;background:transparent;backdrop-filter:none}
+.spherepanel canvas{position:absolute;inset:0 0 88px;width:100%;height:calc(100% - 88px);z-index:1;cursor:default;pointer-events:none;animation:none!important}
 .field-controls{display:flex;align-items:center;gap:10px;margin-left:auto;flex-wrap:wrap}
 .field-controls select{display:none!important}
 
-.corestatus{position:absolute;z-index:3;top:56px;width:100%;display:flex;justify-content:center;gap:20px;font:500 10px var(--mono);letter-spacing:1.2px;color:var(--soft);pointer-events:none;text-shadow:0 2px 8px #000}
+.corestatus{position:absolute;z-index:3;top:56px;width:100%;display:none;justify-content:center;gap:20px;font:500 10px var(--mono);letter-spacing:1.2px;color:var(--soft);pointer-events:none;text-shadow:0 2px 8px #000}
 .corestatus b{color:var(--green);font-weight:600}
-.sphere-word{position:absolute;z-index:3;top:43%!important;bottom:auto!important;width:100%;text-align:center;font:600 clamp(24px,3.2vw,36px) var(--mono);letter-spacing:9px;color:#f3f5ec;text-shadow:0 4px 28px var(--core),0 0 60px color-mix(in srgb,var(--core) 60%,transparent);pointer-events:none;transition:text-shadow .5s,color .4s,transform .25s ease-out;will-change:transform}
-.sphere-sub{position:absolute;z-index:3;top:51%!important;bottom:auto!important;display:block!important;width:100%;text-align:center;font:500 10px var(--mono);letter-spacing:2.4px;color:var(--soft);text-transform:uppercase;pointer-events:none;text-shadow:0 2px 10px #000;transition:color .4s,transform .25s ease-out}
+.sphere-word{position:absolute;z-index:3;top:auto!important;bottom:136px!important;width:100%;text-align:center;font:600 clamp(20px,2.2vw,28px) var(--heading);letter-spacing:.28em;color:#f6f3ec!important;text-shadow:0 2px 22px rgba(0,0,0,.9),0 0 28px rgba(0,0,0,.65);pointer-events:none;transition:text-shadow .5s,color .4s,transform .25s ease-out;will-change:transform}
+.sphere-sub{display:none!important}
 .sphere-word.swap{animation:wordSwap .75s cubic-bezier(.16,1,.3,1)}
 @keyframes wordSwap{0%{opacity:0;filter:blur(10px);transform:translateY(12px) scale(.92);letter-spacing:.5em}65%{opacity:1;filter:blur(0)}100%{opacity:1;filter:none;transform:none}}
 .sphere-sub.swap{animation:subSwap .75s .06s cubic-bezier(.16,1,.3,1) both}
@@ -315,8 +315,24 @@ button{cursor:pointer}
   .tilt-card{transform:none!important}
 }
 
+/* ===== Unified Typography: Space Grotesk (Headings) + Plus Jakarta Sans (Body, Input, Output) ===== */
+h1,h2,h3,h4,h5,h6,
+.logo,.head h1,.secondaryhead h1,.paneltitle,.sphere-word,.modal h2,
+.auto-topic,.skilltop b,.statlabel,.statval,
+.ag-cm-title,.ent-m-title,.ent-drawer-head h3,.queue-pop-head,.sb-pop-head,.dbv-title{
+  font-family:var(--heading)!important;
+}
+body,button,input,select,textarea,
+.pcard textarea,.searchbox,.modal input,.modal textarea,.modal select,
+.ent-input,.ent-select,.ts-input,#agentBridge input,#agentBridge .ab-result,
+.ag-cm-textarea,.auto-review pre,.ws-output-body,.ws-item-body,.ws-body,
+.queue-item,.queue-item-body,.sb-toast-body,.sb-guide-info p,.ent-table,
+.topnav button,.topbutton,.overflowmenu button,.btn,.statuspill,.micro{
+  font-family:var(--sans)!important;
+}
+
 </style>
-</head><body><div class="app">
+<link rel="icon" type="image/png" href="/assets/icon-192.png"><link rel="apple-touch-icon" href="/assets/icon-192.png"><link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#09090b"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"></head><body><div class="app">
 <header class="top"><button class="topbutton mobile" id="mobileNav">☰</button><a class="logo" href="#home" aria-label="Go to model workspace" title="Go to home"><i></i> AI <span style="color:#726b62;font-weight:400">/ WORKROOM</span></a><nav class="topnav" id="nav" aria-label="Secondary navigation"></nav><div class="topright"><span class="statuspill"><i></i> LOCAL WORKSPACE</span><button class="topbutton" id="menuToggle" aria-expanded="false" aria-label="Open navigation" title="Menu"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h12"/></svg></button><div class="overflowmenu" id="overflowMenu"><button data-view="skills">Skills</button><button data-view="automations">Automations</button><button data-view="research">AI research news</button></div></div></header>
 <section class="view active" id="view-home"><div class="wrap"><div class="head"><div><h1>AI Workroom</h1></div><div class="head-actions"><button class="btn primary" id="newTask">＋ &nbsp; New task</button></div></div>
 <div class="panel spherepanel"><div class="paneltitle"><span>AGENT ACTIVITY FIELD</span><div class="field-controls"><small id="taskCount"></small><div class="agentchips" id="agentChips" role="radiogroup" aria-label="Choose agent mode"></div><select id="agentView" aria-label="Choose agent mode" hidden><option value="multi">Multi-Agent</option><option value="claude">Claude</option><option value="codex">Codex</option><option value="gemini">Gemini</option><option value="antigravity">Antigravity</option><option value="local">Local Agent</option></select></div></div><canvas id="particles" aria-hidden="true"></canvas><div class="corestatus"><span>● WORKSPACE · <b id="coreState">READY</b></span><span id="connectionSummary">4 AGENTS · CONNECTION NOT CONFIGURED</span></div><div class="sphere-word" id="coreWord">CLAUDE</div><div class="sphere-sub" id="coreSub" aria-hidden="true"></div><div id="taskBoard" class="task-board"></div><form class="composer" id="promptComposer" aria-label="Prompt composer"><div class="attach-tray" id="attachTray" aria-live="polite"><div class="attach-list" id="attachList"></div></div><div class="pcard"><textarea id="commandInput" rows="1" placeholder="Message Agentic OS" aria-label="Enter a request"></textarea><div class="ptools"><button type="button" class="ibtn addfile" id="addAttachment" aria-label="Add file" title="Add an image or file"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><input type="file" id="fileInput" multiple hidden><div class="seg" role="radiogroup" aria-label="Automation approval mode" id="approvalSeg"><button type="button" role="radio" aria-checked="true" data-v="manual" title="Manual"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></svg><span>Manual</span></button><button type="button" role="radio" aria-checked="false" data-v="assist" title="Ask me to approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg><span>Ask me to approve</span></button><button type="button" role="radio" aria-checked="false" data-v="full" title="Full access"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg><span>Full access</span></button></div><div class="model"><button type="button" class="modelbtn" id="modelBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Choose model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg><b id="modelLabel">Claude Sonnet</b><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="modelmenu" id="modelMenu" role="menu"></div></div><div class="wfwrap" id="wfWrap" hidden><button type="button" class="modelbtn" id="wfBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Arrange agent workflow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2"/><circle cx="5" cy="18" r="2"/><circle cx="19" cy="12" r="2"/><path d="M7 6h3a4 4 0 0 1 4 4v0M7 18h3a4 4 0 0 0 4-4v0M14 12h3"/></svg><b id="wfLabel">Workflow</b><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="modelmenu wfmenu" id="wfMenu" role="dialog" aria-label="Multi-agent workflow"><div class="wf-head"><span>WORKFLOW · DRAG TO REORDER</span><button type="button" class="wf-reset" id="wfReset">Reset</button></div><div class="wf-sum" id="wfSum"></div><div id="pipelineSteps" class="wf-list" role="list"></div><div class="wf-addlist" id="wfAddList"></div><div class="wf-foot"><button type="button" class="wf-add" id="addAgentStep">＋ Add agent</button><small>Each step passes its result to the next agent</small></div></div></div><span class="spacer"></span><button type="button" class="ibtn mic" id="voiceButton" aria-label="Turn microphone on" title="Turn microphone on"><svg class="mc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg><svg class="wave" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="8" x2="5" y2="16"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="13" y1="6" x2="13" y2="18"/><line x1="17" y1="3" x2="17" y2="21"/><line x1="21" y1="9" x2="21" y2="15"/></svg></button><button type="submit" class="send idle" id="runCommand" aria-label="Send prompt" title="Send (Enter)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div></div></form></div></div></section>
@@ -324,6 +340,7 @@ button{cursor:pointer}
 <section class="view" id="view-automations"><div class="secondary"><div class="secondaryhead"><div><h1>Automations</h1><p>Schedules run on this machine while the web bridge is active. AI research news schedules auto-approve and refresh their data.</p></div><div class="head-actions"><button class="btn" id="toggleAll">Pause all</button></div></div><div class="panel section" style="padding:10px 12px;margin:0 0 12px;color:#a49d95">Schedules run while Workroom is open. AI research news is auto-approved; stories older than 24 hours are removed automatically.</div><div class="grid simplegrid" style="margin-bottom:12px"><div class="panel stat"><div class="statlabel">ACTIVE</div><div class="statval" id="autoLive">0</div><div class="statfoot">Local schedules</div></div><div class="panel stat"><div class="statlabel">RUNS</div><div class="statval" id="autoRuns">0</div><div class="statfoot">In this browser</div></div><div class="panel stat"><div class="statlabel">NEEDS REVIEW</div><div class="statval" id="autoReview">0</div><div class="statfoot">Results are saved in history</div></div><div class="panel stat"><div class="statlabel">PAUSED</div><div class="statval" id="autoPaused">0</div><div class="statfoot">Can be resumed</div></div></div><div class="grid autosgrid" id="automationsAll"></div></div></section>
 <div class="slash-picker" id="slashPicker" role="listbox" aria-label="Installed skills" hidden></div>
 <section class="view" id="view-research"><div class="secondary"><div class="secondaryhead"><div><h1>AI research news</h1><p>AI news from Hacker News; refreshes every 15 minutes and keeps stories from the last 24 hours.</p></div><div class="head-actions"><button class="btn" id="syncResearch">Sync news</button></div></div><div class="panel section" style="padding:9px 12px;margin:0 0 10px;color:#a49d95">Source: Hacker News top stories, filtered for AI-related titles and stories from the last 24 hours. The list refreshes every 15 minutes.</div><div class="panel"><div class="paneltitle"><span>LATEST STORIES</span><small id="newsUpdated">Not synced yet</small></div><div id="hnfull" style="min-height:100px"></div></div></div></section>
+<section class="view" id="view-sandbox"><div id="sandboxApp"></div></section>
 </div>
 <div class="modalback" id="modalback"><div class="modal" id="modal"></div></div><div class="toast" id="toast"></div>
 <script>
@@ -349,7 +366,7 @@ button{cursor:pointer}
   let toastTimer;
   window.__setOllamaPipelineModels = (models, connected) => {
     const ids = ['local1','local2','local3','local4'];
-    const lastKnown = ['gemma3:4b','qwen2.5-coder:7b','gemma3:12b','qwen2.5:14b'];
+    const lastKnown = ['qwen2.5vl:7b','qwen3:14b','',''];
     ids.forEach((id, i) => {
       const model = models[i] || (!connected ? lastKnown[i] : '');
       definitions[id].name = model ? `Ollama · ${model}` : `Ollama · model ${i + 1} not installed`;
@@ -481,6 +498,8 @@ button{cursor:pointer}
     if(skipped)toast('Up to 10 files per message');syncTray();}
   function removeAttach(id){const i=attached.findIndex(a=>a.id===id);if(i<0)return;const [a]=attached.splice(i,1);if(a.url)URL.revokeObjectURL(a.url);const el=list.querySelector('[data-id="'+id+'"]');if(el){el.classList.add('out');setTimeout(()=>el.remove(),180);}syncTray();}
   function clearAttach(){[...attached].forEach(a=>removeAttach(a.id));}
+  window.__getAttachedFiles=()=>attached.map(a=>a.file);
+  window.__clearAttachedFiles=clearAttach;
   list.addEventListener('click',e=>{const x=e.target.closest('.x');if(x)removeAttach(+x.closest('.chip').dataset.id);});
   document.getElementById('addAttachment').addEventListener('click',()=>fileInput.click());
   fileInput.addEventListener('change',()=>{addFiles(fileInput.files);fileInput.value='';});
@@ -565,4 +584,4 @@ button{cursor:pointer}
   applyModel(currentModel(),false,false);
 })();
 </script><div class="modalback" id="editAutoModal" role="dialog" aria-modal="true" aria-labelledby="editAutoTitle"><div class="modal"><h2 id="editAutoTitle">Edit topic</h2><p>Change the name, tracking prompt, and refresh interval.</p><label for="editAutoName">Topic name</label><input id="editAutoName" maxlength="120"><label for="editAutoPrompt">Topic and summary instructions</label><textarea id="editAutoPrompt" maxlength="12000"></textarea><label for="editAutoMinutes">Repeat every how many minutes? (minimum 15)</label><input id="editAutoMinutes" type="number" min="15" step="15"><div class="modalactions"><button type="button" class="btn" id="cancelEditAuto">CANCEL</button><button type="button" class="btn primary" id="saveEditAuto">SAVE CHANGES</button></div></div></div>
-<script src="/planets-3d.js" defer></script><script src="/bridge-client.js" defer></script><script src="/workroom.js" defer></script></body></html>
+<script src="/planets-3d.js" defer></script><script src="/bridge-client.js" defer></script><script src="/workroom.js" defer></script><script src="/sandbox-ui.js" defer></script><script src="/goo-menu.js" defer></script><script src="/db-vault.js" defer></script><script src="/aux-pane.js" defer></script><script src="/ollama-onboarding.js" defer></script><script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));}</script></body></html>
