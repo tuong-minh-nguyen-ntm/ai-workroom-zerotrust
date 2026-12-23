@@ -3,9 +3,23 @@ from __future__ import annotations
 
 import os
 import sys
+import tempfile
+import traceback
 from pathlib import Path
 
-import uvicorn
+
+def _ensure_stdio() -> Path:
+    """Windows PyInstaller --noconsole sets sys.stdout/sys.stderr to None, which crashes uvicorn logging."""
+    log_dir = Path(os.environ.get("WORKROOM_DATA_DIR") or tempfile.gettempdir())
+    log_dir.mkdir(parents=True, exist_ok=True)
+    log_path = log_dir / "ai-workroom-sidecar.log"
+    if sys.stdout is None or sys.stderr is None:
+        log_file = open(log_path, "a", encoding="utf-8", buffering=1)  # noqa: SIM115
+        if sys.stdout is None:
+            sys.stdout = log_file
+        if sys.stderr is None:
+            sys.stderr = log_file
+    return log_path
 
 
 def _configure_runtime_paths() -> None:
@@ -23,9 +37,17 @@ def _configure_runtime_paths() -> None:
 
 
 if __name__ == "__main__":
-    _configure_runtime_paths()
-    from app.main import app  # noqa: E402
+    log_path = _ensure_stdio()
+    try:
+        _configure_runtime_paths()
+        import uvicorn  # noqa: E402
+        from app.main import app  # noqa: E402
 
-    host = os.environ.get("WORKROOM_HOST", "127.0.0.1")
-    port = int(os.environ.get("WORKROOM_PORT", "4173"))
-    uvicorn.run(app, host=host, port=port, log_level="warning")
+        host = os.environ.get("WORKROOM_HOST", "127.0.0.1")
+        port = int(os.environ.get("WORKROOM_PORT", "4173"))
+        uvicorn.run(app, host=host, port=port, log_config=None, access_log=False)
+    except Exception:
+        with open(log_path, "a", encoding="utf-8") as fh:
+            fh.write("\n=== SIDECAR STARTUP ERROR ===\n")
+            traceback.print_exc(file=fh)
+        raise
