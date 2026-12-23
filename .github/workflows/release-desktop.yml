@@ -44,7 +44,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip pyinstaller
           python -m pip install ./backend
-          python -c "import uvicorn, fastapi, pydantic, httpx, sqlite_vec; print('Backend deps OK')"
+          python -c "import uvicorn, fastapi, pydantic, httpx, sqlite_vec, cryptography, PIL, docx, pptx, openpyxl, pypdf, edge_tts, sqlglot; print('ALL Backend deps OK')"
 
       - name: Prepare isolated frontendDist for Tauri
         shell: bash
