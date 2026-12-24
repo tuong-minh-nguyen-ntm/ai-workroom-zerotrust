@@ -379,12 +379,19 @@ body,button,input,select,textarea,
         {label:'rise',field:'tilt',hue:160},
         {label:'type',field:'ripple',hue:175}
       ];
-      AGENT_MODELS.local = models.map((m, i) => ({
-        id: m,
-        name: m,
-        desc: 'Ollama · Local AI',
-        ...fx[i % fx.length]
-      }));
+      AGENT_MODELS.local = models.map((m, i) => {
+        const isSplash = String(m).startsWith('splash:');
+        const raw = isSplash ? String(m).slice(7) : String(m);
+        const prettyName = isSplash
+          ? (raw.includes('Qwen4-35B-A3B') ? 'Qwen4 35B-A3B (Splash)' : `${raw.split('/').pop().split(':')[0]} (Splash)`)
+          : m;
+        return {
+          id: m,
+          name: prettyName,
+          desc: isSplash ? 'Splash · Metal DFlash2' : 'Ollama · Local AI',
+          ...fx[i % fx.length]
+        };
+      });
       const stored = localStorage.getItem('agentos:ollamaModel');
       const match = AGENT_MODELS.local.find(m => m.id === stored) || AGENT_MODELS.local[0];
       if (match) {

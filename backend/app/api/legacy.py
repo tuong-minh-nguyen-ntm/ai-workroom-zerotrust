@@ -112,14 +112,20 @@ def mcp_configured(file: Path) -> dict:
 
 @router.get("/health")
 async def health(request: Request):
+    from ..providers import splash as splash_provider
+
     st = request.app.state
+    sp = await splash_provider.health()
     try:
         all_models = [m["name"] for m in await st.ollama.list_models() if not EMBED_HINT.search(m["name"])]
         order = {"qwen2.5vl:7b": 0, "qwen3:14b": 1}
         all_models.sort(key=lambda n: (order.get(n, 99), n))
-        local = {"connected": True, "models": all_models, "detail": "Ollama API ready (via FastAPI)"}
+        splash_ids = [f"splash:{m}" for m in (sp.get("models") or [settings.splash_default_model])]
+        all_models = splash_ids + [m for m in all_models if m not in splash_ids]
+        local = {"connected": True, "models": all_models, "detail": "Ollama + Splash ready (via FastAPI)"}
     except ProviderError as e:
-        local = {"connected": False, "models": [], "detail": str(e)}
+        splash_ids = [f"splash:{m}" for m in (sp.get("models") or [settings.splash_default_model])] if sp.get("connected") else []
+        local = {"connected": bool(splash_ids), "models": splash_ids, "detail": str(e)}
     codex = await cli_status(settings.codex_bin, ["login", "status"])
     home = Path.home()
     claude = mcp_configured(home / "Library/Application Support/Claude/claude_desktop_config.json")
@@ -127,6 +133,7 @@ async def health(request: Request):
     has_key = bool(gemini_key())
     return {
         "ollama": local,
+        "splash": sp,
         "codexCli": codex["installed"],
         "codex": codex,
         "claudeDesktop": "deep-link-prefill",
@@ -387,6 +394,13 @@ async def open_antigravity():
     return {"opened": True, "app": "Antigravity Desktop"}
 
 
+def _strip_untrusted_blocks(text: str) -> str:
+    """Strip RAG <untrusted_data> blocks before intent parsing so vault snippets never trigger macOS/FaceID gates."""
+    s = re.sub(r"<untrusted_data\b[^>]*>.*?</untrusted_data>", "", text or "", flags=re.IGNORECASE | re.DOTALL)
+    s = re.sub(r"Tài liệu liên quan trích từ Database Vault[\s\S]*$", "", s, flags=re.IGNORECASE)
+    return s.strip()
+
+
 @router.post("/run")
 async def run(req: Request):
     d = await body_json(req)
@@ -430,11 +444,12 @@ async def run(req: Request):
                 memory_ctx = memory_store.build_memory_context(req.app.state.db, prompt, limit=8)
             except Exception:  # noqa: BLE001
                 pass
+        clean_intent_prompt = _strip_untrusted_blocks(prompt)
         try:
-            connector_reads, connector_drafts = await connectors.handle_natural_connector_intent(req.app.state.db, prompt)
+            connector_reads, connector_drafts = await connectors.handle_natural_connector_intent(req.app.state.db, clean_intent_prompt)
         except Exception:  # noqa: BLE001
             pass
-        for act, prm in macos_controller.parse_natural_macos_intent(prompt):
+        for act, prm in macos_controller.parse_natural_macos_intent(clean_intent_prompt):
             try:
                 res = await macos_controller._execute_primitive(
                     req.app.state.db,
@@ -489,7 +504,19 @@ async def run(req: Request):
             f"{effective_prompt}\n\n[System Note: You HAVE full macOS file & system permissions. The following actions were ALREADY executed on MacBook Pro M4 Pro: {'; '.join(auto_logs)}. Confirm the completed action concisely in the user's language.]"
         )
 
-    if provider == "ollama":
+    from ..providers import splash as splash_provider
+
+    if provider == "splash" or (provider == "ollama" and splash_provider.is_splash_model(str(d.get("model") or ""))):
+        req_model = str(d.get("model") or settings.splash_default_model)
+        async with req.app.state.queue.slot(prompt=prompt, provider="splash", model=req_model, user=user_label):
+            sp_res = await splash_provider.chat(
+                req_model,
+                [{"role": "user", "content": effective_prompt}],
+                thinking_level=thinking_level,
+                max_tokens=settings.default_max_output_tokens,
+            )
+            text = sp_res["text"]
+    elif provider == "ollama":
         should_search, search_src = web_research.detect_web_search_intent(prompt)
         if should_search and not auto_logs:
             async with req.app.state.queue.slot(prompt=prompt, provider="ollama", model=web_research.SEARCH_MODEL, user=user_label):
@@ -685,11 +712,12 @@ async def run_stream(req: Request):
                     memory_ctx = memory_store.build_memory_context(req.app.state.db, prompt, limit=8)
                 except Exception:  # noqa: BLE001
                     pass
+            clean_intent_prompt = _strip_untrusted_blocks(prompt)
             try:
-                connector_reads, connector_drafts = await connectors.handle_natural_connector_intent(req.app.state.db, prompt)
+                connector_reads, connector_drafts = await connectors.handle_natural_connector_intent(req.app.state.db, clean_intent_prompt)
             except Exception:  # noqa: BLE001
                 pass
-            for act, prm in macos_controller.parse_natural_macos_intent(prompt):
+            for act, prm in macos_controller.parse_natural_macos_intent(clean_intent_prompt):
                 try:
                     res = await macos_controller._execute_primitive(
                         req.app.state.db,
@@ -743,7 +771,25 @@ async def run_stream(req: Request):
             yield _sse("delta", {"text": pref})
 
         try:
-            if provider == "ollama":
+            from ..providers import splash as splash_provider
+
+            req_model_stream = str(d.get("model") or "")
+            thinking_level_stream = str(d.get("thinkingLevel") or d.get("thinking_level") or "medium").strip().lower()
+            if provider == "splash" or (provider == "ollama" and splash_provider.is_splash_model(req_model_stream)):
+                sp_model = req_model_stream or settings.splash_default_model
+                yield _sse("meta", {"model": sp_model, "provider": "splash", "thinking_level": thinking_level_stream})
+                async with req.app.state.queue.slot(prompt=prompt, provider="splash", model=sp_model, user=user_label):
+                    async for ch in splash_provider.stream_chat(
+                        sp_model,
+                        [{"role": "user", "content": effective_prompt}],
+                        thinking_level=thinking_level_stream,
+                        max_tokens=settings.default_max_output_tokens,
+                    ):
+                        txt = ch.get("text")
+                        if txt:
+                            acc.append(txt)
+                            yield _sse("delta", {"text": txt})
+            elif provider == "ollama":
                 should_search, search_src = web_research.detect_web_search_intent(prompt)
                 if should_search and not auto_logs:
                     async with req.app.state.queue.slot(prompt=prompt, provider="ollama", model=web_research.SEARCH_MODEL, user=user_label):

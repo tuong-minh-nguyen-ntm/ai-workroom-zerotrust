@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     ollama_keep_alive: str = "30m"
     ollama_timeout_s: float = 300.0
 
+    splash_base_url: str = "http://127.0.0.1:8000"
+    splash_default_model: str = "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M"
+
     codex_bin: str = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
 
     max_concurrent_generations: int = 3

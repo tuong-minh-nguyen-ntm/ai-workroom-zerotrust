@@ -149,15 +149,30 @@ class TeamAuthStore:
                         "INSERT OR IGNORE INTO vault_folders (folder_name, role_id, access_level, created_by, created_at) VALUES (?, ?, ?, 'owner', ?)",
                         (f["folder_name"], f["role_id"], f["access_level"], now),
                     )
-            # Seed default owner account if no users exist yet (password changeable in CEO Dashboard)
+            # Seed the owner account on first run only. No fixed default password:
+            # use WORKROOM_ADMIN_PASSWORD if provided, otherwise generate a random one
+            # and store it once in a 0600 file next to the database.
             if conn.execute("SELECT COUNT(*) FROM team_users").fetchone()[0] == 0:
+                admin_pw = (os.environ.get("WORKROOM_ADMIN_PASSWORD") or "").strip()
+                if not admin_pw:
+                    admin_pw = secrets.token_urlsafe(9)
+                    pw_file = self.db_path.parent / "FIRST_RUN_ADMIN_PASSWORD.txt"
+                    try:
+                        pw_file.write_text(
+                            f"username: admin\npassword: {admin_pw}\n\n"
+                            "Change this password in CEO Dashboard, then delete this file.\n",
+                            encoding="utf-8",
+                        )
+                        os.chmod(pw_file, 0o600)
+                    except OSError:
+                        pass
                 conn.execute(
                     """
                     INSERT INTO team_users
                         (user_id, username, display_name, password_hash, role, access_level, can_use_antigravity, active, created_at)
                     VALUES (?, 'admin', 'Owner / Giám đốc', ?, 'owner', 5, 1, 1, ?)
                     """,
-                    (f"usr_{uuid.uuid4().hex[:10]}", hash_password("workroom2026"), now),
+                    (f"usr_{uuid.uuid4().hex[:10]}", hash_password(admin_pw), now),
                 )
             conn.commit()
         finally:
@@ -296,6 +311,33 @@ class TeamAuthStore:
             conn.execute(
                 "INSERT INTO team_sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
                 (_hash_token(raw_token), row["user_id"], now, now + SESSION_TTL_SECONDS),
+            )
+            conn.execute("UPDATE team_users SET last_login_at = ? WHERE user_id = ?", (now, row["user_id"]))
+            conn.commit()
+            refreshed = conn.execute("SELECT * FROM team_users WHERE user_id = ?", (row["user_id"],)).fetchone()
+            return self._public_user(refreshed), raw_token
+        finally:
+            conn.close()
+
+    def create_session_for_username(self, username: str, ttl_seconds: int = 12 * 3600) -> tuple[dict[str, Any], str]:
+        """Issue a real persisted session token for a username (used by One-Time Login Code / OTP)."""
+        uname = (username or "").strip().lower()
+        conn = self._connect()
+        try:
+            row = conn.execute("SELECT * FROM team_users WHERE username = ?", (uname,)).fetchone()
+            if not row:
+                # Fallback to first active admin/owner if target username isn't in team_users
+                row = conn.execute("SELECT * FROM team_users WHERE active = 1 ORDER BY access_level DESC LIMIT 1").fetchone()
+            if not row:
+                raise PermissionError(f"Không tìm thấy tài khoản '{uname}'.")
+            if not row["active"]:
+                raise PermissionError("Tài khoản đã bị quản trị viên khóa.")
+            raw_token = f"team_{secrets.token_urlsafe(32)}"
+            now = time.time()
+            conn.execute("DELETE FROM team_sessions WHERE expires_at < ?", (now,))
+            conn.execute(
+                "INSERT INTO team_sessions (token_hash, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)",
+                (_hash_token(raw_token), row["user_id"], now, now + ttl_seconds),
             )
             conn.execute("UPDATE team_users SET last_login_at = ? WHERE user_id = ?", (now, row["user_id"]))
             conn.commit()

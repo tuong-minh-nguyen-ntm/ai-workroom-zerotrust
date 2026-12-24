@@ -11,9 +11,31 @@ from typing import AsyncIterator
 
 from . import macos_controller
 
-_cg = ctypes.CDLL("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics")
-_as = ctypes.CDLL("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices")
-_cf = ctypes.CDLL("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+import sys
+
+
+class _MacOnlyLib:
+    """Placeholder for macOS frameworks on Windows/Linux so the module can import; any real call raises."""
+
+    def __init__(self, name: str) -> None:
+        object.__setattr__(self, "_name", name)
+
+    def __getattr__(self, item: str):
+        return _MacOnlyLib(f"{self._name}.{item}")
+
+    def __call__(self, *args, **kwargs):
+        raise RuntimeError(f"{self._name}: screen mirroring and mouse control are supported on macOS only.")
+
+
+def _load_framework(path: str, label: str):
+    if sys.platform != "darwin":
+        return _MacOnlyLib(label)
+    return ctypes.CDLL(path)
+
+
+_cg = _load_framework("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", "CoreGraphics")
+_as = _load_framework("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices", "ApplicationServices")
+_cf = _load_framework("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", "CoreFoundation")
 
 STREAM_BIN = Path(__file__).resolve().parents[2] / "bin" / "macos_stream"
 

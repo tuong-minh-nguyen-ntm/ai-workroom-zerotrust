@@ -62,13 +62,86 @@ class VaultFolderReq(BaseModel):
     access_level: int | None = Field(default=None, ge=1, le=5)
 
 
+# ---- Brute-force protection: lock a (client, username) pair after repeated failures ----
+_LOGIN_FAILS: dict[str, list[float]] = {}
+_LOGIN_MAX_FAILS = 5
+_LOGIN_WINDOW_S = 300.0
+_LOGIN_LOCK_S = 300.0
+
+
+def _login_key(request: Request, username: str) -> str:
+    ip = (request.client.host if request.client else "unknown") or "unknown"
+    return f"{ip}|{(username or '').strip().lower()}"
+
+
+def _login_locked_for(key: str) -> int:
+    """Seconds still locked (0 if the pair may try)."""
+    import time as _t
+    now = _t.time()
+    stamps = [t for t in _LOGIN_FAILS.get(key, []) if now - t < _LOGIN_WINDOW_S]
+    _LOGIN_FAILS[key] = stamps
+    if len(stamps) >= _LOGIN_MAX_FAILS:
+        return max(1, int(_LOGIN_LOCK_S - (now - stamps[-1])))
+    return 0
+
+
 @router.post("/team/login")
-async def team_login(body: TeamLoginReq, response: Response):
+async def team_login(request: Request, body: TeamLoginReq, response: Response):
     store = team_auth.get_team_store()
+    lock_key = _login_key(request, body.username)
+    wait = _login_locked_for(lock_key)
+    if wait:
+        raise HTTPException(429, f"Quá nhiều lần đăng nhập sai. Vui lòng thử lại sau {wait} giây.")
+    # 1. Check One-Time Username + Password first (single-use, revocable anytime by CEO)
+    now = time.time()
+    uname_in = body.username.strip().lower()
+    pw_in = body.password.strip()
+    matched_entry = None
+    for entry in _OTP_CODES.values():
+        if (
+            not entry.get("revoked")
+            and not entry.get("used")
+            and entry.get("expires_at", 0) > now
+            and entry.get("otp_username", "").lower() == uname_in
+            and secrets.compare_digest(entry.get("otp_password", ""), pw_in)
+        ):
+            matched_entry = entry
+            break
+
+    if matched_entry is not None:
+        _LOGIN_FAILS.pop(lock_key, None)
+        matched_entry["used"] = True
+        target_user = matched_entry["username"]
+        try:
+            user, token = store.create_session_for_username(target_user)
+        except PermissionError as e:
+            raise HTTPException(403, str(e))
+        matched_entry["session_token"] = token
+        matched_entry["active_session"] = True
+        matched_entry["logged_in_at"] = now
+        _mark_online(matched_entry["otp_username"])
+        response.set_cookie(
+            key="workroom_team_session",
+            value=token,
+            httponly=True,
+            samesite="lax",
+            path="/",  # Session-only cookie (not persistent)
+        )
+        return {
+            "ok": True,
+            "user": {**user, "display_name": f"{user.get('display_name') or target_user} (1x)", "zone": "team_session"},
+            "token": token,
+            "auth_method": "one_time_code",
+        }
+
+    # 2. Regular persistent username + password login
     try:
         user, token = store.authenticate(body.username, body.password)
     except PermissionError as e:
+        import time as _t
+        _LOGIN_FAILS.setdefault(lock_key, []).append(_t.time())
         raise HTTPException(401, str(e))
+    _LOGIN_FAILS.pop(lock_key, None)
     _mark_online(user.get("username") or body.username)
     response.set_cookie(
         key="workroom_team_session",
@@ -83,7 +156,7 @@ async def team_login(body: TeamLoginReq, response: Response):
 
 # ---- Online Presence & CEO-Only Credential Vault ----
 _ONLINE_USERS: dict[str, float] = {}
-_CEO_PW_MAP: dict[str, str] = {"admin": "workroom2026"}
+_CEO_PW_MAP: dict[str, str] = {}  # filled only for accounts whose password was set through the CEO Dashboard
 
 
 def _mark_online(username: str) -> None:
@@ -112,6 +185,10 @@ class TeamOtpLoginReq(BaseModel):
     code: str = Field(..., min_length=4, max_length=24)
 
 
+class TeamOtpRevokeReq(BaseModel):
+    code: str = Field(..., min_length=4, max_length=24)
+
+
 @router.post("/team/otp/generate")
 async def team_otp_generate(request: Request, body: TeamOtpGenReq):
     caller = _current_caller(request)
@@ -119,14 +196,31 @@ async def team_otp_generate(request: Request, body: TeamOtpGenReq):
         raise HTTPException(403, "Only Admin/Owner can generate one-time login codes.")
     raw = secrets.token_hex(3).upper()
     code = f"WR-{raw}"
+    otp_username = f"otp-{secrets.token_hex(2)}"
+    otp_password = secrets.token_urlsafe(6).replace("-", "A").replace("_", "9")[:8]
     expires_at = time.time() + (body.ttl_minutes * 60)
+    target = body.username.strip() or "admin"
     _OTP_CODES[code] = {
-        "username": body.username.strip() or "admin",
+        "code": code,
+        "username": target,
+        "otp_username": otp_username,
+        "otp_password": otp_password,
         "expires_at": expires_at,
         "created_by": caller.get("username") or "owner",
         "used": False,
+        "revoked": False,
+        "active_session": False,
+        "session_token": None,
     }
-    return {"ok": True, "code": code, "username": _OTP_CODES[code]["username"], "expires_at": expires_at, "ttl_minutes": body.ttl_minutes}
+    return {
+        "ok": True,
+        "code": code,
+        "username": target,
+        "otp_username": otp_username,
+        "otp_password": otp_password,
+        "expires_at": expires_at,
+        "ttl_minutes": body.ttl_minutes,
+    }
 
 
 @router.get("/team/otp/list")
@@ -135,40 +229,76 @@ async def team_otp_list(request: Request):
     if not (caller.get("is_owner") or caller.get("is_admin")):
         raise HTTPException(403, "Only Admin/Owner can view active codes.")
     now = time.time()
-    active = [
-        {"code": c, "username": v["username"], "expires_at": v["expires_at"], "used": v["used"]}
-        for c, v in _OTP_CODES.items()
-        if not v["used"] and v["expires_at"] > now
-    ]
-    return {"ok": True, "codes": active}
+    items = []
+    for c, v in _OTP_CODES.items():
+        is_live = bool(v.get("active_session")) and not v.get("revoked")
+        is_expired = (not is_live) and (v.get("revoked") or v.get("used") or v.get("expires_at", 0) <= now)
+        items.append({
+            "code": c,
+            "username": v["username"],
+            "otp_username": v.get("otp_username", ""),
+            "otp_password": v.get("otp_password", ""),
+            "expires_at": v["expires_at"],
+            "used": v["used"],
+            "active_session": is_live,
+            "expired": is_expired,
+        })
+    return {"ok": True, "codes": items}
+
+
+@router.post("/team/otp/clear-old")
+async def team_otp_clear_old(request: Request):
+    caller = _current_caller(request)
+    if not (caller.get("is_owner") or caller.get("is_admin")):
+        raise HTTPException(403, "Only Admin/Owner can clear old one-time logins.")
+    now = time.time()
+    removed = 0
+    for c in list(_OTP_CODES.keys()):
+        v = _OTP_CODES[c]
+        is_live = bool(v.get("active_session")) and not v.get("revoked")
+        if (not is_live) and (v.get("revoked") or v.get("used") or v.get("expires_at", 0) <= now):
+            _OTP_CODES.pop(c, None)
+            removed += 1
+    return {"ok": True, "removed": removed}
+
+
+@router.post("/team/otp/revoke")
+async def team_otp_revoke(request: Request, body: TeamOtpRevokeReq):
+    caller = _current_caller(request)
+    if not (caller.get("is_owner") or caller.get("is_admin")):
+        raise HTTPException(403, "Only Admin/Owner can revoke one-time logins.")
+    code = body.code.strip().upper()
+    entry = _OTP_CODES.get(code)
+    if not entry:
+        raise HTTPException(404, "One-time code not found.")
+    entry["revoked"] = True
+    entry["active_session"] = False
+    tok = entry.get("session_token")
+    if tok:
+        team_auth.get_team_store().logout(tok)
+        entry["session_token"] = None
+    _OTP_CODES.pop(code, None)
+    return {"ok": True, "revoked": code}
 
 
 @router.post("/team/otp/login")
 async def team_otp_login(body: TeamOtpLoginReq, response: Response):
     code = body.code.strip().upper()
     entry = _OTP_CODES.get(code)
-    if not entry or entry.get("used") or entry.get("expires_at", 0) <= time.time():
+    if not entry or entry.get("revoked") or entry.get("used") or entry.get("expires_at", 0) <= time.time():
         raise HTTPException(401, "Invalid, expired, or already used one-time code.")
     entry["used"] = True  # strictly single-use
-    _OTP_CODES.pop(code, None)
 
     store = team_auth.get_team_store()
-    # Create a real session token for the mapped user (or fallback to admin/owner)
     target_user = entry["username"]
-    token = secrets.token_urlsafe(32)
     try:
-        user = store.get_user_by_username(target_user) if hasattr(store, "get_user_by_username") else None
-    except Exception:
-        user = None
-    if not user:
-        user = {"user_id": f"otp_{target_user}", "username": target_user, "display_name": target_user, "role": "staff", "access_level": 2, "zone": "team_session"}
-    # Register session in store if supported
-    if hasattr(store, "create_session"):
-        try:
-            token = store.create_session(user.get("user_id") or target_user)
-        except Exception:
-            pass
-    _mark_online(target_user)
+        user, token = store.create_session_for_username(target_user)
+    except PermissionError as exc:
+        raise HTTPException(403, str(exc))
+    entry["session_token"] = token
+    entry["active_session"] = True
+    entry["logged_in_at"] = time.time()
+    _mark_online(entry.get("otp_username") or user.get("username") or target_user)
     response.set_cookie(
         key="workroom_team_session",
         value=token,

@@ -298,7 +298,7 @@
     window.location.reload();
   };
 
-  // Add One-Time Code (OTP) login link inside the login form
+  // Add inline One-Time Code (OTP) login inside the login form (no window.prompt — works in Tauri WebView)
   const formEl = gate.querySelector('#wrGateForm');
   if (formEl && !gate.querySelector('#wrGateOtpBtn')) {
     const otpBtn = document.createElement('button');
@@ -308,16 +308,39 @@
     otpBtn.style.marginTop = '8px';
     otpBtn.style.width = '100%';
     otpBtn.textContent = 'Sign In with One-Time Code';
-    otpBtn.onclick = async () => {
-      const code = window.prompt('Enter your One-Time Login Code (e.g. WR-A1B2C3):');
-      if (!code) return;
+
+    const otpRow = document.createElement('div');
+    otpRow.id = 'wrGateOtpRow';
+    otpRow.style.cssText = 'display:none;margin-top:8px;gap:6px;align-items:center;';
+    otpRow.innerHTML = `
+      <input id="wrGateOtpInput" type="text" placeholder="WR-A1B2C3" autocomplete="one-time-code"
+        style="flex:1;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:9px 12px;color:#fff;font-size:13px;letter-spacing:.08em;text-transform:uppercase;outline:none" />
+      <button type="button" id="wrGateOtpSubmit" class="wr-gate-btn" style="padding:9px 14px;font-size:12px;white-space:nowrap">Verify</button>
+    `;
+
+    otpBtn.onclick = () => {
+      const visible = otpRow.style.display === 'flex';
+      otpRow.style.display = visible ? 'none' : 'flex';
+      if (!visible) {
+        const inp = otpRow.querySelector('#wrGateOtpInput');
+        if (inp) setTimeout(() => inp.focus(), 40);
+      }
+    };
+
+    const submitOtp = async () => {
+      const inp = otpRow.querySelector('#wrGateOtpInput');
+      const code = (inp ? inp.value : '').trim();
       const errEl = gate.querySelector('#wrGateErr');
+      if (!code) {
+        errEl.textContent = 'Please enter your one-time code (e.g. WR-A1B2C3).';
+        return;
+      }
       errEl.textContent = '';
       try {
         const r = await fetch('/api/v1/team/otp/login', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ code: code.trim() }),
+          body: JSON.stringify({ code }),
         });
         const d = await r.json().catch(() => ({}));
         if (!r.ok) {
@@ -332,7 +355,14 @@
         errEl.textContent = err.message || 'Connection error.';
       }
     };
+
+    otpRow.querySelector('#wrGateOtpSubmit').onclick = submitOtp;
+    otpRow.querySelector('#wrGateOtpInput').addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); submitOtp(); }
+    });
+
     formEl.appendChild(otpBtn);
+    formEl.appendChild(otpRow);
   }
 
   // Ensure Sign In button always triggers reliably

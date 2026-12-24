@@ -517,10 +517,32 @@
         return;
       }
       const d = await r.json();
+      const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
       const otpData = (otpResp && otpResp.ok) ? await otpResp.json().catch(() => ({ codes: [] })) : { codes: [] };
       const otpListHtml = (otpData.codes || []).length
-        ? (otpData.codes || []).map(c => `<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:#181512;border:1px solid #2e2923;border-radius:7px;font:600 12px var(--mono);"><span style="color:#8ff0b7">${c.code}</span><span style="color:#9b9286;font-size:11px">for ${c.username}</span><button type="button" class="ent-btn" data-copy-otp="${c.code}" style="padding:2px 8px;font-size:10px">Copy</button></div>`).join("")
-        : `<div style="color:#8b8378;font-size:11.5px">No active one-time codes.</div>`;
+        ? (otpData.codes || []).map(c => {
+            const isLive = !!c.active_session;
+            const isExpired = !!c.expired;
+            const badge = isLive
+              ? `<span style="color:#4ade80;font-size:10.5px;font-weight:700">● ONLINE</span>`
+              : isExpired
+                ? `<span style="color:#8b8378;font-size:10.5px">EXPIRED</span>`
+                : `<span style="color:#ffd28a;font-size:10.5px">⏳ READY</span>`;
+            const copyPayload = `Username: ${c.otp_username || "-"}\nPassword: ${c.otp_password || "-"}`;
+            const actionLabel = isLive ? "Lock & Disconnect" : (isExpired ? "Delete" : "Lock & Delete");
+            return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;background:#181512;border:1px solid ${isLive ? "#22543d" : "#2e2923"};opacity:${isExpired ? ".65" : "1"};border-radius:8px;font:600 11.5px var(--mono);">
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+                ${badge}
+                <span style="color:#d6cec3">User: <b style="color:#fff">${esc(c.otp_username || "-")}</b></span>
+                <span style="color:#d6cec3">Pass: <b style="color:#ffd28a">${esc(c.otp_password || "-")}</b></span>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                ${isExpired ? "" : `<button type="button" class="ent-btn" data-copy-otp="${esc(copyPayload)}" style="padding:2px 8px;font-size:10.5px">Copy</button>`}
+                <button type="button" class="ent-btn" data-revoke-otp="${esc(c.code)}" style="padding:2px 8px;font-size:10.5px;border-color:#5a2424;color:#ff8f8f">${actionLabel}</button>
+              </div>
+            </div>`;
+          }).join("")
+        : `<div style="color:#8b8378;font-size:11.5px">No active temporary accounts. Click "+ Generate Temp Login" to auto-create a random username &amp; password.</div>`;
 
       const usersHtml = (d.users || [])
         .map(
@@ -589,10 +611,20 @@
         </div>
 
         <div style="background:#0f0d0c;border:1px solid #2b2620;border-radius:12px;padding:12px">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">
-            <div style="font:700 12px var(--mono);color:#8ff0b7">🔑 ONE-TIME LOGIN CODES (SINGLE-USE OTP · 15 MIN)</div>
-            <button type="button" class="ent-btn primary" id="entGenOtpBtn" style="padding:4px 10px;font-size:11px">+ Generate OTP</button>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+            <div style="font:700 12px var(--mono);color:#8ff0b7">🔑 TEMPORARY ACCESS (AUTO USERNAME &amp; PASSWORD · REVOCABLE)</div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <select id="entOtpTtlSelect" style="background:#181512;border:1px solid #2e2923;border-radius:7px;padding:4px 8px;color:#fff;font-size:11.5px;outline:none">
+                <option value="15" selected>15 min</option>
+                <option value="30">30 min</option>
+                <option value="60">1 hour</option>
+                <option value="120">2 hours</option>
+              </select>
+              <button type="button" class="ent-btn" id="entClearOldOtpBtn" style="padding:4px 10px;font-size:11px;border-color:#5a2424;color:#ff8f8f">Clear Old</button>
+              <button type="button" class="ent-btn primary" id="entGenOtpBtn" style="padding:4px 10px;font-size:11px">+ Generate Temp Login</button>
+            </div>
           </div>
+          <div id="entOtpStatus" style="font-size:11.5px;color:#8ff0b7;margin-bottom:6px;display:none"></div>
           <div style="display:grid;gap:6px">${otpListHtml}</div>
         </div>
 
@@ -660,19 +692,34 @@
       const genOtpBtn = body.querySelector("#entGenOtpBtn");
       if (genOtpBtn) {
         genOtpBtn.onclick = async () => {
-          const targetUser = window.prompt("Generate 1-time code for username:", "admin");
-          if (!targetUser) return;
-          const resp = await fetch("/api/v1/team/otp/generate", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ username: targetUser.trim(), ttl_minutes: 15 }),
-          });
-          if (resp.ok) {
-            const out = await resp.json();
-            try { await navigator.clipboard.writeText(out.code); } catch {}
-            window.alert(`One-Time Code created & copied:\n${out.code}\n(Valid 15 min, single use only)`);
+          const ttlSel = body.querySelector("#entOtpTtlSelect");
+          const statusEl = body.querySelector("#entOtpStatus");
+          const ttlMinutes = parseInt(ttlSel ? ttlSel.value : "15", 10) || 15;
+          genOtpBtn.disabled = true;
+          try {
+            const resp = await fetch("/api/v1/team/otp/generate", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ username: "admin", ttl_minutes: ttlMinutes }),
+            });
+            const out = await resp.json().catch(() => ({}));
+            if (resp.ok && out.otp_username) {
+              const clipText = `Username: ${out.otp_username}\nPassword: ${out.otp_password}`;
+              try { await navigator.clipboard.writeText(clipText); } catch {}
+              await renderCeoDashboard();
+              const st = body.querySelector("#entOtpStatus");
+              if (st) {
+                st.style.display = "block";
+                st.textContent = `✓ Created & copied (${ttlMinutes}m) — User: ${out.otp_username} · Pass: ${out.otp_password}`;
+              }
+            } else if (statusEl) {
+              statusEl.style.display = "block";
+              statusEl.style.color = "#ff8f8f";
+              statusEl.textContent = out.detail || out.error || "Unable to generate temporary login.";
+            }
+          } finally {
+            genOtpBtn.disabled = false;
           }
-          renderCeoDashboard();
         };
       }
 
@@ -681,6 +728,30 @@
           try { await navigator.clipboard.writeText(btn.dataset.copyOtp); } catch {}
           btn.textContent = "Copied!";
           setTimeout(() => (btn.textContent = "Copy"), 1200);
+        };
+      });
+
+      const clearOldBtn = body.querySelector("#entClearOldOtpBtn");
+      if (clearOldBtn) {
+        clearOldBtn.onclick = async () => {
+          clearOldBtn.disabled = true;
+          try {
+            await fetch("/api/v1/team/otp/clear-old", { method: "POST" });
+          } finally {
+            renderCeoDashboard();
+          }
+        };
+      }
+
+      body.querySelectorAll("[data-revoke-otp]").forEach((btn) => {
+        btn.onclick = async () => {
+          btn.disabled = true;
+          await fetch("/api/v1/team/otp/revoke", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ code: btn.dataset.revokeOtp }),
+          });
+          renderCeoDashboard();
         };
       });
     }

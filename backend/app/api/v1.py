@@ -49,18 +49,22 @@ def _record_metric(item: dict):
 # ---------- H1. Health ----------
 @router.get("/health")
 async def health(request: Request):
+    from ..providers import splash as splash_provider
+
     st = request.app.state
     try:
         db = "ok" if st.db.ping() else "error"
     except Exception:  # noqa: BLE001
         db = "error"
     oll = await st.ollama.health()
+    sp = await splash_provider.health()
     s = app_settings.load(st.db)
     return {
         "status": "ok" if db == "ok" and oll["status"] == "reachable" else "degraded",
         "database": db,
-        "providers": {"ollama": oll["status"], "mlx": "benchmark_only"},
+        "providers": {"ollama": oll["status"], "splash": sp["status"], "mlx": "benchmark_only"},
         "ollama_version": oll.get("version"),
+        "splash_models": sp.get("models", []),
         "memory_state": memory_manager.state(s.memory_profile),
         "queue": st.queue.stats(),
     }
@@ -69,11 +73,24 @@ async def health(request: Request):
 # ---------- H3. Models ----------
 @router.get("/models")
 async def list_models(request: Request):
+    from ..providers import splash as splash_provider
+
     st = request.app.state
+    models = list(await st.models.registry())
+    sp = await splash_provider.health()
+    for mid in (sp.get("models") or [settings.splash_default_model]):
+        models.insert(0, {
+            "name": f"splash:{mid}",
+            "display_name": "Qwen4 35B-A3B (Splash)",
+            "provider": "splash",
+            "status": "loaded" if sp.get("connected") else "offline",
+            "capabilities": {"streaming": True, "thinking_effort": True, "openai_compat": True},
+        })
     return {
-        "provider": "ollama",
+        "provider": "ollama+splash",
         "capabilities": st.ollama.capabilities(),
-        "models": await st.models.registry(),
+        "models": models,
+        "splash": sp,
         "roles": app_settings.load(st.db).roles.model_dump(),
     }
 
