@@ -134,6 +134,27 @@ open http://127.0.0.1:4173/security-dashboard.html
 
 ---
 
+## Demo Screenshots
+
+> All screenshots below use synthetic demo data with zero personal information, credentials, or endpoint URLs.
+
+### Zero-Trust Access Gate
+![Zero-Trust Access Gate](docs/screenshots/01-login-gate.png)
+
+### Main Workspace (Local-First 3D Agent Field)
+![Main Workspace](docs/screenshots/04-main-workspace.png)
+
+### Multi-Agent Workflow Orchestration
+![Multi-Agent Flows](docs/screenshots/05-agent-flows.png)
+
+### Enterprise Zero-Trust Shield (ClamAV + YARA + Document Guard)
+![Zero-Trust Shield](docs/screenshots/06-enterprise-shield.png)
+
+### Enterprise API Keys (Zero-Ollama Remote Access)
+![Enterprise API Keys](docs/screenshots/07-enterprise-api-keys.png)
+
+---
+
 ## Author
 
 **Tuong Minh Nguyen** — Second-Year (rising Third-Year) **B.Eng. in Integrated Circuit Design** student at **Eastern International University (EIU)**, building local-first autonomous AI systems, hardware-backed security protocols, and reproducible LLM evaluation pipelines. · [LinkedIn](https://www.linkedin.com/in/tuong-minh-nguyen-ntm/) · [GitHub](https://github.com/tuong-minh-nguyen-ntm)
